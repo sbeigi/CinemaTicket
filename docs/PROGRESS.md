@@ -7,13 +7,16 @@
 - Architecture boundary tests and foundation documentation.
 - Tactical domain foundation: entity identity, aggregate event collection, Catalog IDs and value objects, unit tests, ADR-0002, and Persian DDD notes.
 - Task 002.1 review: entity IDs reject default/change-after-init while retaining protected EF materialization; API integration coverage exercises health, Catalog status, and OpenAPI; expanded ID/value equality and validation tests.
+- Task 003: immutable Application Result/Error abstractions, RFC 9457 mapping in Presentation, global exception handling in Host, test-only failure routes, unit/integration/architecture coverage, Persian guidance, and ADR-0003.
+- Task 004: typed CQRS command/query contracts and dispatchers, scoped pipeline with deterministic logging/performance/validation order, FluentValidation integration, and tests for dispatching, behavior order, cancellation, ambiguity, and scope boundaries.
 
 ## Last verified
 
 - `dotnet restore`: succeeded.
 - `dotnet build --no-restore`: succeeded with 0 warnings and 0 errors.
-- `dotnet test --no-build`: 15 passed across unit, architecture, and integration projects.
+- `dotnet test --no-build`: 35 passed (16 unit, 6 architecture, 13 integration), 0 failed.
 - `dotnet package list --include-transitive --vulnerable`: completed; no vulnerable packages reported across the solution.
+- Task 006 verification requirement: test EF Core materialization of entities using the protected parameterless constructor and one-time protected ID setter, including identity/hash behavior after materialization.
 
 ## Pending
 

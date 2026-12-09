@@ -4,6 +4,8 @@ CinemaTicket is a Modular Monolith: one deployable API host composes modules wit
 
 DDD keeps business concepts and invariants within their owning module's domain. CQRS separates queries from commands at the use-case level when behavior is introduced; no dispatcher is required by this foundation. Vertical Slice Architecture groups future features by use case rather than technical layer.
 
+Application use cases use the lightweight CQRS dispatcher in `CinemaTicket.Application`. Commands and queries have separate contracts and handlers, share a typed pipeline, and are resolved from the current DI scope. This CQRS split does not require separate databases, Event Sourcing, messaging, or microservices. See ADR-0004 for the custom dispatcher trade-offs.
+
 Dependencies point inward: Domain has no framework dependencies; Application depends on Domain, Contracts, and application building blocks; Infrastructure depends on Application and Domain; Presentation depends on Application and Contracts. The API host is the composition root. Modules do not reference another module's internal implementation.
 
 PostgreSQL schema ownership belongs to each module's infrastructure. Cross-module data access must use public contracts, not another module's tables or persistence models. No database connectivity or migrations are implemented yet.

@@ -30,7 +30,7 @@ public sealed class DependencyRulesTests
             ("tests/CinemaTicket.IntegrationTests/CinemaTicket.IntegrationTests.csproj", "Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj")
         };
 
-        Assert.Subset(allowed, edges);
+        Assert.All(edges, edge => Assert.Contains(edge, allowed));
     }
 
     [Theory]
@@ -50,6 +50,38 @@ public sealed class DependencyRulesTests
     {
         var xml = XDocument.Load(Path.Combine(FindRoot(), "src/Modules/Catalog/Catalog.Presentation/Catalog.Presentation.csproj"));
         Assert.Contains(xml.Descendants("FrameworkReference"), reference => (string?)reference.Attribute("Include") == "Microsoft.AspNetCore.App");
+    }
+
+    [Fact]
+    public void Application_result_abstractions_are_http_and_persistence_independent()
+    {
+        var root = FindRoot();
+        var project = XDocument.Load(Path.Combine(root, "src/BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"));
+        Assert.Empty(project.Descendants("FrameworkReference"));
+        var files = Directory.GetFiles(Path.Combine(root, "src/BuildingBlocks/CinemaTicket.Application/Results"), "*.cs");
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            var source = File.ReadAllText(file);
+            Assert.DoesNotContain("Microsoft.AspNetCore", source, StringComparison.Ordinal);
+            Assert.DoesNotContain("Microsoft.EntityFrameworkCore", source, StringComparison.Ordinal);
+            Assert.DoesNotContain("Microsoft.Extensions.Logging", source, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void Application_building_block_has_no_http_or_ef_dependencies()
+    {
+        var root = FindRoot();
+        var project = XDocument.Load(Path.Combine(root, "src/BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"));
+        Assert.DoesNotContain(project.Descendants("PackageReference"), reference => ((string?)reference.Attribute("Include"))?.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) == true);
+        var files = Directory.GetFiles(Path.Combine(root, "src/BuildingBlocks/CinemaTicket.Application"), "*.cs", SearchOption.AllDirectories);
+        foreach (var file in files)
+        {
+            var source = File.ReadAllText(file);
+            Assert.DoesNotContain("Microsoft.AspNetCore", source, StringComparison.Ordinal);
+            Assert.DoesNotContain("Microsoft.EntityFrameworkCore", source, StringComparison.Ordinal);
+        }
     }
 
     private static IEnumerable<string> ProjectReferences(string project) =>
