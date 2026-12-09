@@ -25,13 +25,15 @@ public sealed class ApiEndpointTests : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData("/health/live")]
-    [InlineData("/health/ready")]
-    public async Task Health_endpoints_return_healthy(string path)
+    [InlineData("/health/live", HttpStatusCode.OK, "Healthy")]
+    [InlineData("/health/ready", HttpStatusCode.ServiceUnavailable, "Unhealthy")]
+    public async Task Health_endpoints_report_liveness_and_database_readiness(string path, HttpStatusCode status, string body)
     {
         using var response = await _client.GetAsync(path);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal(body, await response.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("Password", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("127.0.0.1", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -122,7 +124,11 @@ public sealed class ApiEndpointTests : IClassFixture<ApiFactory>
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["EnableErrorTestEndpoints"] = "true" }));
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["EnableErrorTestEndpoints"] = "true"
+            }));
+            builder.UseSetting("ConnectionStrings:Catalog", "Host=127.0.0.1;Port=1;Database=unavailable;Username=test;Password=do-not-expose-this");
         });
         using var response = await factory.CreateClient().GetAsync("/__test/errors/throw");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -202,6 +208,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Production");
+        builder.UseSetting("ConnectionStrings:Catalog", "Host=127.0.0.1;Port=1;Database=unavailable;Username=test;Password=do-not-expose-this");
         builder.ConfigureLogging(logging => logging.AddProvider(Logs).SetMinimumLevel(LogLevel.Debug));
         builder.ConfigureServices(services => services
             .AddSingleton<RequestProbe>()

@@ -15,13 +15,26 @@ public sealed record AuditoriumDeactivated(AuditoriumId AuditoriumId, DateTimeOf
 
 public sealed class Seat : Entity<SeatId>
 {
-    public SeatNumber Number { get; }
-    public int Row { get; }
-    public int Position { get; }
-    public SeatType Type { get; }
-    public bool Enabled { get; }
+    public SeatNumber Number { get; private set; } = null!;
+    public int Row { get; private set; }
+    public int Position { get; private set; }
+    public SeatType Type { get; private set; }
+    public bool Enabled { get; private set; }
+
+    // Materialization path; domain-created seats still use validated specifications.
+    private Seat() : base() { }
+
     internal Seat(SeatSpecification specification) : base(specification.Id) =>
         (Number, Row, Position, Type, Enabled) = (specification.Number, specification.Row, specification.Position, specification.Type, specification.Enabled);
+
+    internal void UpdateFromLayout(SeatSpecification specification)
+    {
+        if (specification.Id != Id)
+            throw new InvalidOperationException("A seat identity cannot be changed.");
+
+        (Number, Row, Position, Type, Enabled) =
+            (specification.Number, specification.Row, specification.Position, specification.Type, specification.Enabled);
+    }
 }
 
 public sealed class Auditorium : AggregateRoot<AuditoriumId>
@@ -53,23 +66,85 @@ public sealed class Auditorium : AggregateRoot<AuditoriumId>
     {
         ArgumentNullException.ThrowIfNull(seats);
         if (Status == AuditoriumStatus.Active) return AuditoriumOutcome.ActiveLayoutCannotChange;
+
         var proposed = seats.ToArray();
-        if (proposed.Any(seat => seat is null || !seat.Id.IsValid || seat.Number is null || seat.Row <= 0 || seat.Position <= 0 || !Enum.IsDefined(seat.Type)))
-            throw new ArgumentException("Invalid seat specification.", nameof(seats));
-        if (proposed.Select(s => s.Id).Distinct().Count() != proposed.Length || proposed.Select(s => s.Number).Distinct().Count() != proposed.Length || proposed.Select(s => (s.Row, s.Position)).Distinct().Count() != proposed.Length)
-            throw new ArgumentException("Seat IDs, numbers and positions must be unique.", nameof(seats));
+
+        var proposedIds = new HashSet<SeatId>();
+        var proposedNumbers = new HashSet<SeatNumber>();
+        var proposedPositions = new HashSet<(int Row, int Position)>();
+        foreach (var seat in proposed)
+        {
+            if (seat is null || !seat.Id.IsValid || seat.Number is null || seat.Row <= 0 || seat.Position <= 0 || !Enum.IsDefined(seat.Type))
+                throw new ArgumentException("Invalid seat specification.", nameof(seats));
+
+            if (!proposedIds.Add(seat.Id) || !proposedNumbers.Add(seat.Number) || !proposedPositions.Add((seat.Row, seat.Position)))
+                throw new ArgumentException("Seat IDs, numbers and positions must be unique.", nameof(seats));
+        }
+
         var ordered = proposed.OrderBy(s => s.Row).ThenBy(s => s.Position).ToArray();
-        if (_seats.Select(s => new SeatSpecification(s.Id, s.Number, s.Row, s.Position, s.Type, s.Enabled)).SequenceEqual(ordered)) return AuditoriumOutcome.Unchanged;
-        // A seat in the same position with the same attributes is retained, not replaced.
-        if (ordered.Any(candidate => _seats.Any(existing => existing.Id != candidate.Id &&
-            existing.Row == candidate.Row && existing.Position == candidate.Position &&
-            existing.Number == candidate.Number && existing.Type == candidate.Type && existing.Enabled == candidate.Enabled)))
-            return AuditoriumOutcome.SeatIdentityReplacement;
+
+        var existingById = _seats.ToDictionary(seat => seat.Id);
+        if (_seats.Count == ordered.Length && ordered.All(candidate =>
+                existingById.TryGetValue(candidate.Id, out var existing) && Matches(existing, candidate)))
+            return AuditoriumOutcome.Unchanged;
+
+        // Preserve the established rejection for a new ID whose full prior layout signature
+        // matches another existing seat. This signature is only a rejection check, never identity matching.
+        var existingIdsBySignature = new Dictionary<SeatSignature, HashSet<SeatId>>();
+        foreach (var existing in _seats)
+        {
+            var signature = SeatSignature.From(existing);
+            if (!existingIdsBySignature.TryGetValue(signature, out var ids))
+            {
+                ids = [];
+                existingIdsBySignature.Add(signature, ids);
+            }
+            ids.Add(existing.Id);
+        }
+
+        foreach (var candidate in ordered)
+        {
+            if (existingIdsBySignature.TryGetValue(SeatSignature.From(candidate), out var matchingIds) &&
+                (matchingIds.Count > 1 || !matchingIds.Contains(candidate.Id)))
+                return AuditoriumOutcome.SeatIdentityReplacement;
+        }
+
         var version = checked(LayoutVersion + 1);
-        var replacement = ordered.Select(s => new Seat(s)).ToArray();
-        _seats.Clear(); _seats.AddRange(replacement); LayoutVersion = version;
-        RegisterDomainEvent(new AuditoriumLayoutChanged(Id, version, now.ToUniversalTime()));
+
+        // Construct additions and compute event data before mutating retained seats.
+        var additions = ordered
+            .Where(specification => !existingById.ContainsKey(specification.Id))
+            .Select(specification => new Seat(specification))
+            .ToArray();
+        var occurredAtUtc = now.ToUniversalTime();
+
+        foreach (var specification in ordered)
+            if (existingById.TryGetValue(specification.Id, out var existing))
+                existing.UpdateFromLayout(specification);
+
+        _seats.RemoveAll(existing => !proposedIds.Contains(existing.Id));
+        _seats.AddRange(additions);
+        _seats.Sort(static (left, right) =>
+        {
+            var rowOrder = left.Row.CompareTo(right.Row);
+            return rowOrder != 0 ? rowOrder : left.Position.CompareTo(right.Position);
+        });
+        LayoutVersion = version;
+        RegisterDomainEvent(new AuditoriumLayoutChanged(Id, version, occurredAtUtc));
         return AuditoriumOutcome.Changed;
+    }
+
+    private static bool Matches(Seat seat, SeatSpecification specification) =>
+        seat.Number == specification.Number &&
+        seat.Row == specification.Row &&
+        seat.Position == specification.Position &&
+        seat.Type == specification.Type &&
+        seat.Enabled == specification.Enabled;
+
+    private readonly record struct SeatSignature(SeatNumber Number, int Row, int Position, SeatType Type, bool Enabled)
+    {
+        public static SeatSignature From(Seat seat) => new(seat.Number, seat.Row, seat.Position, seat.Type, seat.Enabled);
+        public static SeatSignature From(SeatSpecification seat) => new(seat.Number, seat.Row, seat.Position, seat.Type, seat.Enabled);
     }
     public AuditoriumOutcome Activate()
     {

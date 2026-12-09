@@ -20,6 +20,64 @@ public sealed class LayoutRegressionTests
         Assert.Equal(1, hall.LayoutVersion); Assert.Equal(2, hall.PendingEvents.Count);
     }
 
+    [Fact]
+    public void Meaningful_updates_preserve_retained_seat_objects_and_emit_one_layout_event()
+    {
+        var hall = Create();
+        var first = Seat(1);
+        var second = Seat(2);
+        hall.ConfigureLayout([first, second], Now);
+        var firstObject = Assert.Single(hall.Seats, seat => seat.Id == first.Id);
+        var secondObject = Assert.Single(hall.Seats, seat => seat.Id == second.Id);
+        var eventCount = hall.PendingEvents.Count;
+        var added = Seat(3);
+
+        Assert.Equal(AuditoriumOutcome.Changed, hall.ConfigureLayout(
+        [
+            first with { Number = SeatNumber.Create("VIP-1"), Type = SeatType.VIP },
+            second,
+            added
+        ], Now));
+
+        Assert.Same(firstObject, Assert.Single(hall.Seats, seat => seat.Id == first.Id));
+        Assert.Same(secondObject, Assert.Single(hall.Seats, seat => seat.Id == second.Id));
+        Assert.Equal("VIP-1", firstObject.Number.Value);
+        Assert.Equal(SeatType.VIP, firstObject.Type);
+        Assert.Equal(3, hall.PhysicalCapacity);
+        Assert.Equal(3, hall.EnabledCapacity);
+        Assert.Equal(2, hall.LayoutVersion);
+        Assert.Equal(eventCount + 1, hall.PendingEvents.Count);
+        Assert.Single(hall.PendingEvents.Skip(eventCount), domainEvent => domainEvent is AuditoriumLayoutChanged);
+    }
+
+    [Fact]
+    public void Validation_failure_after_a_proposed_retained_seat_change_is_atomic()
+    {
+        var hall = Create();
+        var first = Seat(1);
+        var second = Seat(2);
+        hall.ConfigureLayout([first, second], Now);
+        var firstObject = Assert.Single(hall.Seats, seat => seat.Id == first.Id);
+        var secondObject = Assert.Single(hall.Seats, seat => seat.Id == second.Id);
+        var events = hall.PendingEvents.ToArray();
+
+        Assert.Throws<ArgumentException>(() => hall.ConfigureLayout(
+        [
+            first with { Number = SeatNumber.Create("CHANGED"), Enabled = false },
+            second with { Position = first.Position }
+        ], Now));
+
+        Assert.Same(firstObject, Assert.Single(hall.Seats, seat => seat.Id == first.Id));
+        Assert.Same(secondObject, Assert.Single(hall.Seats, seat => seat.Id == second.Id));
+        Assert.Equal(first.Number, firstObject.Number);
+        Assert.Equal(first.Enabled, firstObject.Enabled);
+        Assert.Equal(second.Position, secondObject.Position);
+        Assert.Equal(2, hall.PhysicalCapacity);
+        Assert.Equal(2, hall.EnabledCapacity);
+        Assert.Equal(1, hall.LayoutVersion);
+        Assert.Equal(events, hall.PendingEvents);
+    }
+
     [Theory]
     [InlineData("number")]
     [InlineData("position")]

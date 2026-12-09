@@ -10,11 +10,13 @@ public sealed record CinemaDeactivated(CinemaId CinemaId, DateTimeOffset Occurre
 
 public sealed class Cinema : AggregateRoot<CinemaId>
 {
-    public CinemaName Name { get; private set; }
-    public Address Address { get; private set; }
+    public CinemaName Name { get; private set; } = null!;
+    public Address Address { get; private set; } = null!;
     public CinemaStatus Status { get; private set; }
-    public DateTimeOffset CreatedAtUtc { get; }
+    public DateTimeOffset CreatedAtUtc { get; private set; }
 
+    // Materialization path; public creation remains validated by Create.
+    private Cinema() : base() { }
     private Cinema(CinemaId id, CinemaName name, Address address, DateTimeOffset now) : base(id)
     {
         Name = name; Address = address; CreatedAtUtc = now.ToUniversalTime();

@@ -20,10 +20,12 @@ public sealed class AcceptanceGapTests
     public void Duplicate_seat_data_is_rejected_without_changing_layout_or_events(string duplicate)
     {
         var hall = Hall(); var original = Seat(1); hall.ConfigureLayout([original], Time);
+        var originalObject = Assert.Single(hall.Seats);
         var events = hall.PendingEvents.ToArray(); var other = Seat(2);
         other = duplicate switch { "id" => other with { Id = original.Id }, "number" => other with { Number = original.Number }, _ => other with { Position = original.Position } };
         Assert.Throws<ArgumentException>(() => hall.ConfigureLayout([original, other], Time));
         var actual = Assert.Single(hall.Seats);
+        Assert.Same(originalObject, actual);
         Assert.Equal(original.Id, actual.Id); Assert.Equal(original.Number, actual.Number);
         Assert.Equal(original.Row, actual.Row); Assert.Equal(original.Position, actual.Position);
         Assert.Equal(original.Type, actual.Type); Assert.Equal(original.Enabled, actual.Enabled);

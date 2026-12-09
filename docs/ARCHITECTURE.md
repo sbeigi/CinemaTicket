@@ -8,7 +8,7 @@ Application use cases use the lightweight CQRS dispatcher in `CinemaTicket.Appli
 
 Dependencies point inward: Domain has no framework dependencies; Application depends on Domain, Contracts, and application building blocks; Infrastructure depends on Application and Domain; Presentation depends on Application and Contracts. The API host is the composition root. Modules do not reference another module's internal implementation.
 
-PostgreSQL schema ownership belongs to each module's infrastructure. Cross-module data access must use public contracts, not another module's tables or persistence models. No database connectivity or migrations are implemented yet.
+PostgreSQL schema ownership belongs to each module's infrastructure. Cross-module data access must use public contracts, not another module's tables or persistence models. Catalog.Infrastructure owns `CatalogDbContext` and its `catalog` schema. Other modules must own separate contexts and schemas. The API host does not create schemas or apply migrations at startup.
 
 
 Architecture tests check declared project edges and compiled assembly references. Contracts permit only base library references, so external domain or persistence types cannot appear in their compiled public signatures. The checks cover static references and known project boundaries. Runtime reflection, external plug-ins, and unused references introduced by imported build files may require additional review.
