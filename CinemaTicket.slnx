@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="src/Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj" />
+  <Project Path="src/BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj" />
+  <Project Path="src/BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj" />
+  <Project Path="src/BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj" />
+  <Project Path="src/Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj" />
+  <Project Path="src/Modules/Catalog/Catalog.Application/Catalog.Application.csproj" />
+  <Project Path="src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj" />
+  <Project Path="src/Modules/Catalog/Catalog.Presentation/Catalog.Presentation.csproj" />
+  <Project Path="src/Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj" />
+  <Project Path="tests/CinemaTicket.UnitTests/CinemaTicket.UnitTests.csproj" />
+  <Project Path="tests/CinemaTicket.IntegrationTests/CinemaTicket.IntegrationTests.csproj" />
+  <Project Path="tests/CinemaTicket.ArchitectureTests/CinemaTicket.ArchitectureTests.csproj" />
+</Solution>

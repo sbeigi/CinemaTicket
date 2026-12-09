@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../Catalog.Domain/Catalog.Domain.csproj"/><ProjectReference Include="../Catalog.Contracts/Catalog.Contracts.csproj"/><ProjectReference Include="../../../BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"/></ItemGroup></Project>
