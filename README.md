@@ -19,4 +19,4 @@ cd CinemaTicket
 
 Contributions are welcome as the project develops. Before submitting changes, describe the feature or fix clearly and keep commits focused.
 
-Test Commit to upstream 
+Test Commit to upstream  
