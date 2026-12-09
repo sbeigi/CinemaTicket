@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text.RegularExpressions;
 using CinemaTicket.Application.Results;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
@@ -29,20 +28,21 @@ internal sealed class PerformanceBehavior<TRequest, TResponse>(ILogger<Performan
     public async Task<TResponse> HandleAsync(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
         var started = Stopwatch.GetTimestamp();
-        var response = await next().ConfigureAwait(false);
-        var elapsed = Stopwatch.GetElapsedTime(started);
-        if (elapsed >= SlowOperationThreshold)
-            logger.LogWarning("Application operation {OperationType} took {ElapsedMilliseconds} ms", typeof(TRequest).Name, elapsed.TotalMilliseconds);
-        else
-            logger.LogDebug("Application operation {OperationType} took {ElapsedMilliseconds} ms", typeof(TRequest).Name, elapsed.TotalMilliseconds);
-        return response;
+        try { return await next().ConfigureAwait(false); }
+        finally
+        {
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            if (elapsed >= SlowOperationThreshold)
+                logger.LogWarning("Application operation {OperationType} took {ElapsedMilliseconds} ms", typeof(TRequest).Name, elapsed.TotalMilliseconds);
+            else
+                logger.LogDebug("Application operation {OperationType} took {ElapsedMilliseconds} ms", typeof(TRequest).Name, elapsed.TotalMilliseconds);
+        }
     }
 }
 
 internal sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull where TResponse : IResult<TResponse>
 {
-    private static readonly Regex StableCodePattern = new("^[A-Za-z0-9]+(?:\\.[A-Za-z0-9]+)+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public async Task<TResponse> HandleAsync(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
@@ -50,10 +50,18 @@ internal sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValid
         foreach (var validator in validators)
         {
             var validation = await validator.ValidateAsync(new ValidationContext<TRequest>(request), cancellationToken).ConfigureAwait(false);
-            failures.AddRange(validation.Errors.Select(failure => new ValidationFailure(
-                failure.PropertyName,
-                StableCodePattern.IsMatch(failure.ErrorCode) ? failure.ErrorCode : "Application.Validation.Invalid",
-                failure.ErrorMessage)));
+            foreach (var failure in validation.Errors)
+            {
+                var code = failure.ErrorCode;
+                var isApplicationCode = Error.IsApplicationCode(code);
+                failures.Add(new ValidationFailure(
+                    string.IsNullOrWhiteSpace(failure.PropertyName) ? "$model" : failure.PropertyName,
+                    isApplicationCode ? code! : "Application.Validation.Invalid",
+                    failure.ErrorMessage)
+                {
+                    OriginalValidatorCode = isApplicationCode ? null : code
+                });
+            }
         }
 
         if (failures.Count == 0) return await next().ConfigureAwait(false);

@@ -11,11 +11,11 @@ public interface IPipelineBehavior<in TRequest, TResponse> where TRequest : notn
 
 public interface ICommandDispatcher
 {
-    Task<Result> SendAsync<TCommand>(TCommand command, CancellationToken cancellationToken = default) where TCommand : ICommand;
-    Task<Result<TResponse>> SendAsync<TCommand, TResponse>(TCommand command, CancellationToken cancellationToken = default) where TCommand : ICommand<TResponse> where TResponse : notnull;
+    Task<Result> DispatchAsync(ICommand command, CancellationToken cancellationToken = default);
+    Task<Result<TResponse>> DispatchAsync<TResponse>(ICommand<TResponse> command, CancellationToken cancellationToken = default) where TResponse : notnull;
 }
 
 public interface IQueryDispatcher
 {
-    Task<Result<TResponse>> AskAsync<TQuery, TResponse>(TQuery query, CancellationToken cancellationToken = default) where TQuery : IQuery<TResponse> where TResponse : notnull;
+    Task<Result<TResponse>> DispatchAsync<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default) where TResponse : notnull;
 }

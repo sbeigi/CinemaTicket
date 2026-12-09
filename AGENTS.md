@@ -8,3 +8,8 @@
 - Use stable, compatible, non-vulnerable dependencies; manage versions centrally and keep NuGet Audit enabled.
 - Return `Result` for expected application outcomes; reserve exceptions for unexpected/programming/infrastructure failures. Keep HTTP status and ProblemDetails mapping in Presentation/Host, never Domain or Application.
 - Do not expose exception messages or sensitive request data in client responses; preserve cancellation semantics and log unexpected exceptions once with structured context.
+- Verify acceptance criteria individually; passing tests alone do not prove complete coverage. Report unimplemented requirements explicitly and do not silently omit security or correctness work.
+- Keep test-only code out of production assemblies. Expected application failures must not accidentally become exceptions. Critical changes require regression tests.
+- Architecture tests must describe their actual coverage; performance claims require measurements. Completion reports must provide concrete evidence.
+- Use stable module-owned dotted codes with WithErrorCode. Missing and nonconforming codes use the generic public fallback with the original code retained for application diagnostics.
+- Register one scoped handler per request contract and keep constructors free of business side effects. Resolve dispatchers inside an HTTP or worker scope.

@@ -5,7 +5,9 @@ namespace CinemaTicket.Application.Results;
 
 public sealed class Error : IEquatable<Error>
 {
-    private static readonly Regex CodePattern = new("^[A-Za-z0-9]+(?:\\.[A-Za-z0-9]+)+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex CodePattern = new("\\A[A-Za-z0-9]+(?:\\.[A-Za-z0-9]+)+\\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    internal static bool IsApplicationCode(string? code) => code is not null && CodePattern.IsMatch(code);
+
     private readonly ReadOnlyCollection<ValidationFailure> _validationErrors;
 
     public string Code { get; }
@@ -15,7 +17,7 @@ public sealed class Error : IEquatable<Error>
 
     public Error(string code, string description, ErrorType type, IEnumerable<ValidationFailure>? validationErrors = null)
     {
-        if (string.IsNullOrWhiteSpace(code) || !CodePattern.IsMatch(code)) throw new ArgumentException("Error code must be a stable dotted identifier.", nameof(code));
+        if (!IsApplicationCode(code)) throw new ArgumentException("Error code must be a stable dotted identifier.", nameof(code));
         if (string.IsNullOrWhiteSpace(description)) throw new ArgumentException("Description is required.", nameof(description));
         if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
         Code = code;
@@ -23,7 +25,7 @@ public sealed class Error : IEquatable<Error>
         Type = type;
         var details = validationErrors?.ToArray() ?? [];
         if (type != ErrorType.Validation && details.Length > 0) throw new ArgumentException("Field errors are valid only for validation errors.", nameof(validationErrors));
-        if (details.Any(item => string.IsNullOrWhiteSpace(item.Field) || !CodePattern.IsMatch(item.Code) || string.IsNullOrWhiteSpace(item.Description)))
+        if (details.Any(item => string.IsNullOrWhiteSpace(item.Field) || !IsApplicationCode(item.Code) || string.IsNullOrWhiteSpace(item.Description)))
             throw new ArgumentException("Validation details must have a field, dotted code, and description.", nameof(validationErrors));
         _validationErrors = Array.AsReadOnly(details);
     }

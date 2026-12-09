@@ -24,16 +24,16 @@ Validation حین ساخت object با exception آرگومان حفظ می‌ش
 
 `src/Hosts/CinemaTicket.Api/GlobalExceptionHandler.cs` با `UseExceptionHandler`, `AddProblemDetails` و `IExceptionHandler` در boundary قرار دارد. فقط exception غیرمنتظره با قالب ثابت 500 برمی‌گردد؛ پیام exception، stack، مسیر فایل، SQL و secret به client نمی‌رود. logger داخلی exception، trace ID، method و path را با template ساختاریافته ثبت می‌کند؛ body درخواست ثبت نمی‌شود. خطای business در mapper لاگ خطای سیستم نمی‌شود.
 
-در .NET 10 وقتی handler `true` برگرداند، diagnostics پیش‌فرض exception handled suppression می‌شوند؛ handler خودش باید log لازم را انجام دهد، و این implementation دقیقاً یک structured error log می‌نویسد. اطلاعات exception diagnostics framework را دوباره log نمی‌کنیم. اگر response شروع شده باشد قابل جایگزینی نیست و handler `false` می‌دهد.
+در .NET 10 وقتی handler `true` برگرداند، diagnostics پیش‌فرض exception handled suppression می‌شوند؛ handler خودش باید log لازم را انجام دهد، و این implementation دقیقاً یک structured error log می‌نویسد. اطلاعات exception diagnostics framework را دوباره log نمی‌کنیم. اگر response شروع شده باشد، ASP.NET Core خطا را ثبت و دوباره پرتاب می‌کند. پاسخ جایگزین نوشته نمی‌شود.
 
 جایگزین custom middleware بود؛ framework handler انتخاب شد تا lifecycle و ProblemDetails مشترک باشند. سؤال: اگر response streaming شروع شد چه کنیم؟ پاسخ جدید نمی‌نویسیم؛ connection ممکن است ناقص بماند. چگونه duplicate logging را کاهش می‌دهیم؟ یک مسئول logging داریم و با suppression پیش‌فرض .NET 10 همزمان framework logging تولید نمی‌شود.
 
 ## CancellationToken و زمان
 
-اگر `OperationCanceledException` با `RequestAborted` رخ دهد، handler پاسخ نمی‌نویسد چون client قطع شده است. OCEهای دیگر خودکار client disconnect فرض نمی‌شوند و به‌عنوان وضعیت غیرمنتظره به error boundary می‌رسند؛ timeoutهای آینده باید token/منبع لغو خود را بشناسند. 499 قرارداد استاندارد HTTP نیست و client قطع‌شده آن را دریافت نمی‌کند. resilience و request timeout بعداً باید با token جدا و policy صریح integration شوند.
+وقتی `RequestAborted` لغو شده باشد، `AbortedRequestMiddleware` پاسخ خطا نمی‌نویسد. فقط `OperationCanceledException` با همان token در سطح Debug به‌عنوان لغو درخواست ثبت می‌شود. exception دیگر با خطای اصلی و trace ثبت می‌شود. اگر response شروع نشده باشد، 499 برای ثبت سمت سرور تنظیم می‌شود. client قطع‌شده آن را دریافت نمی‌کند. OCE ناشناخته با اتصال فعال خطای غیرمنتظره 500 است. timeout، shutdown و لغو مستقل عملیات به سیاست صریح و token مشخص در زیرساخت آینده نیاز دارند. برای Accept غیرقابل پشتیبانی، fallback پاسخ 500 خالی است.
 
 سؤال: آیا هر OCE را نادیده می‌گیریم؟ خیر؛ فقط token واقعی request abort را تشخیص می‌دهیم. آیا shutdown همان disconnect است؟ خیر؛ معنای token باید از منبع cancellation فهمیده شود.
 
 ## معماری و محدودیت‌ها
 
-Presentation mapping در `src/Modules/Catalog/Catalog.Presentation/ResultHttpMapping.cs`، host handler در `src/Hosts/CinemaTicket.Api/GlobalExceptionHandler.cs`، و test-only routes در `src/Hosts/CinemaTicket.Api/ErrorHandlingTestEndpoints.cs` هستند. Result/Application به ASP.NET وابسته نیست. Authentication، authorization provider، business handlerها و timeout policy پیاده‌سازی نشده‌اند. سؤال: کد خطا چه زمانی تغییر کند؟ فقط با تغییر معنای قرارداد و migration سازگار؛ تغییر متن ترجمه‌شده کد را عوض نمی‌کند.
+Presentation mapping در `src/Modules/Catalog/Catalog.Presentation/ResultHttpMapping.cs`، host handler در `src/Hosts/CinemaTicket.Api/GlobalExceptionHandler.cs`، و test-only routes در `tests/CinemaTicket.IntegrationTests/ErrorHandlingTestEndpoints.cs` هستند. پیش از استفاده ماژول دوم، mapping باید با تصمیم معماری به presentation مشترک منتقل شود. Result/Application به ASP.NET وابسته نیست. Authentication، authorization provider، business handlerها و timeout policy پیاده‌سازی نشده‌اند. تشخیص shutdown و timeout هنوز پیاده‌سازی نشده است. کد خطا تنها با تغییر معنای قرارداد و migration سازگار تغییر می‌کند.

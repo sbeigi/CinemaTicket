@@ -6,11 +6,11 @@ internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetai
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is OperationCanceledException && context.RequestAborted.IsCancellationRequested) return true;
         if (context.Response.HasStarted) return false;
 
         var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
-        logger.LogError(exception, "Unhandled request exception. TraceId: {TraceId}; Method: {Method}; Path: {Path}", traceId, context.Request.Method, context.Request.Path);
+        LogUnexpected(logger, context, exception);
+        if (context.RequestAborted.IsCancellationRequested) return true;
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         var problem = new ProblemDetails
         {
@@ -20,12 +20,21 @@ internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetai
             Instance = context.Request.Path
         };
         problem.Extensions["traceId"] = traceId;
-        await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        var written = await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
             ProblemDetails = problem,
             Exception = exception
         });
+        if (!written)
+        {
+            context.Response.ContentType = null;
+            context.Response.ContentLength = 0;
+        }
         return true;
     }
+
+    internal static void LogUnexpected(ILogger logger, HttpContext context, Exception exception) =>
+        logger.LogError(exception, "Unhandled request exception. TraceId: {TraceId}; Method: {Method}; Path: {Path}",
+            Activity.Current?.Id ?? context.TraceIdentifier, context.Request.Method, context.Request.Path);
 }

@@ -35,6 +35,9 @@ public static class ResultHttpMapping
         problem.Instance = context.Request.Path;
         problem.Extensions["code"] = error.Code;
         problem.Extensions["traceId"] = context.TraceIdentifier;
+        if (error.ValidationErrors.Count > 0)
+            problem.Extensions["validationCodes"] = error.ValidationErrors.GroupBy(item => item.Field)
+                .ToDictionary(group => group.Key, group => group.Select(item => item.Code).ToArray());
         if (error.Type == ErrorType.Unauthorized) context.Response.Headers.WWWAuthenticate = "Bearer";
         return TypedResults.Problem(problem);
     }
