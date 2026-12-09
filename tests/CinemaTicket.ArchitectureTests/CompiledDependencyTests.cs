@@ -12,7 +12,7 @@ public sealed class CompiledDependencyTests
         ["CinemaTicket.SharedKernel"] = [],
         ["CinemaTicket.Application"] = ["CinemaTicket.SharedKernel"],
         ["CinemaTicket.Infrastructure"] = ["CinemaTicket.Application", "CinemaTicket.SharedKernel"],
-        ["Catalog.Domain"] = [],
+        ["Catalog.Domain"] = ["CinemaTicket.SharedKernel"],
         ["Catalog.Contracts"] = [],
         ["Catalog.Application"] = ["Catalog.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
         ["Catalog.Infrastructure"] = ["Catalog.Application", "Catalog.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.Infrastructure", "CinemaTicket.SharedKernel"],

@@ -12,3 +12,5 @@ PostgreSQL schema ownership belongs to each module's infrastructure. Cross-modul
 
 
 Architecture tests check declared project edges and compiled assembly references. Contracts permit only base library references, so external domain or persistence types cannot appear in their compiled public signatures. The checks cover static references and known project boundaries. Runtime reflection, external plug-ins, and unused references introduced by imported build files may require additional review.
+
+Catalog owns cinemas, auditoriums, physical seat layouts and movies. Screening inventory and reservations belong to Scheduling and Booking. See ADR-0005 and `docs/Catalog-Domain.md`.

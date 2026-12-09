@@ -12,14 +12,18 @@
 
 - Task 004.2: runtime typed dispatch, validation over HTTP, cancellation and error handling regressions, scope safety, and compiled architecture checks. See [AUDIT-001 resolution](audits/AUDIT-001-RESOLUTION.md) for accepted limits and deferred requirements.
 
+- Task 005 in progress: initial Catalog aggregates and physical layout model; acceptance coverage and persistence-readiness review remain incomplete.
+
 ## Last verified
 
 - `dotnet restore`: succeeded.
 - `dotnet build --no-restore`: succeeded with 0 warnings and 0 errors.
-- `dotnet test --no-build`: 65 passed (29 unit, 16 architecture, 20 integration), 0 failed.
+- `dotnet test --no-build`: 88 passed (52 unit, 16 architecture, 20 integration), 0 failed.
 - `dotnet package list --include-transitive --vulnerable`: completed; no vulnerable packages reported across the solution.
 - Task 006 verification requirement: test EF Core materialization of entities using the protected parameterless constructor and one-time protected ID setter, including identity/hash behavior after materialization.
 
 ## Pending
 
-- Catalog business aggregates and workflows, database connectivity and readiness checks, migrations, authentication, and all out-of-scope capabilities.
+- Catalog application workflows, database connectivity and readiness checks, migrations, authentication, and all out-of-scope capabilities.
+
+Task 005.2 remains in progress: additional regression tests pass, but the individual acceptance matrix and remaining edge-case coverage are incomplete.

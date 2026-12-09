@@ -1,1 +1,1 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../../../BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj" /></ItemGroup></Project>

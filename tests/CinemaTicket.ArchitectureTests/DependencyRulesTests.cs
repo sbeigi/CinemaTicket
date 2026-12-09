@@ -16,6 +16,7 @@ public sealed class DependencyRulesTests
 
         var allowed = new HashSet<(string From, string To)>
         {
+            ("Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj", "BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj"),
             ("BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj", "BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj"),
             ("BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
             ("Modules/Catalog/Catalog.Application/Catalog.Application.csproj", "Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj"),
@@ -40,7 +41,7 @@ public sealed class DependencyRulesTests
     {
         var file = Path.Combine(FindRoot(), "src", project);
         var xml = XDocument.Load(file);
-        Assert.Empty(xml.Descendants("ProjectReference"));
+        if (project.StartsWith("BuildingBlocks/", StringComparison.Ordinal)) Assert.Empty(xml.Descendants("ProjectReference"));
         Assert.Empty(xml.Descendants("PackageReference"));
         Assert.Empty(xml.Descendants("FrameworkReference"));
     }
