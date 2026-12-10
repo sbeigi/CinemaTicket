@@ -10,7 +10,12 @@ public sealed class AuditoriumConfiguration : IEntityTypeConfiguration<Auditoriu
 {
     public void Configure(EntityTypeBuilder<Auditorium> builder)
     {
-        builder.ToTable("auditoriums", CatalogDbContext.Schema);
+        builder.ToTable("auditoriums", CatalogDbContext.Schema, table =>
+        {
+            table.HasCheckConstraint("ck_auditoriums_status_valid", "status IN (0, 1)");
+            table.HasCheckConstraint("ck_auditoriums_layout_version_nonnegative", "layout_version >= 0");
+            table.HasCheckConstraint("ck_auditoriums_revision_nonnegative", "revision >= 0");
+        });
         builder.HasKey(auditorium => auditorium.Id);
         builder.Property(auditorium => auditorium.Id)
             .HasColumnName("id")
@@ -37,6 +42,16 @@ public sealed class AuditoriumConfiguration : IEntityTypeConfiguration<Auditoriu
             .HasColumnName("layout_version")
             .HasColumnType("integer")
             .IsRequired();
+        builder.Property(auditorium => auditorium.Revision)
+            .HasColumnName("revision")
+            .HasColumnType("bigint")
+            .IsRequired()
+            .IsConcurrencyToken()
+            .ValueGeneratedNever();
+
+        builder.HasIndex(auditorium => new { auditorium.CinemaId, auditorium.Name })
+            .IsUnique()
+            .HasDatabaseName("ux_auditoriums_cinema_id_name");
 
         builder.HasOne<Cinema>()
             .WithMany()

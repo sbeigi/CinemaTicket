@@ -8,6 +8,7 @@ using Xunit;
 namespace CinemaTicket.IntegrationTests;
 
 [Collection(CatalogPostgresCollection.Name)]
+[Trait("Category", "Database")]
 public sealed class CinemaMovieMappingTests(CatalogPostgresFixture fixture)
 {
     [Fact]

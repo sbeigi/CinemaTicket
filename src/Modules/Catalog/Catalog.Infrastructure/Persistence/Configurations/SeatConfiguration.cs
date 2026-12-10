@@ -10,7 +10,12 @@ public sealed class SeatConfiguration : IEntityTypeConfiguration<Seat>
 {
     public void Configure(EntityTypeBuilder<Seat> builder)
     {
-        builder.ToTable("seats", CatalogDbContext.Schema);
+        builder.ToTable("seats", CatalogDbContext.Schema, table =>
+        {
+            table.HasCheckConstraint("ck_seats_row_positive", "row_number > 0");
+            table.HasCheckConstraint("ck_seats_position_positive", "seat_position > 0");
+            table.HasCheckConstraint("ck_seats_type_valid", "seat_type IN (0, 1, 2)");
+        });
         builder.HasKey(seat => seat.Id);
         builder.Property(seat => seat.Id)
             .HasColumnName("id")
@@ -45,5 +50,6 @@ public sealed class SeatConfiguration : IEntityTypeConfiguration<Seat>
             .HasColumnName("enabled")
             .HasColumnType("boolean")
             .IsRequired();
+
     }
 }

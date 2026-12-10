@@ -79,3 +79,16 @@ Address کشور، شهر و خیابان trim شده دارد و postal code ا
 SeatId برای تغییر شماره، موقعیت، نوع و وضعیت فعال حفظ می‌شود. صندلی جدید ID جدید دارد و حذف با حذف از layout انجام می‌شود. تغییر ID صندلی با همان شماره، موقعیت، نوع و وضعیت رد می‌شود. جایگزینی عمدی صندلی فیزیکی با حذف و افزودن قابل بیان است. اگر caller شناسه و یک ویژگی را همزمان تغییر دهد، سیستم آن را حذف و افزودن تلقی می‌کند؛ از برچسب یا موقعیت قابل تغییر نمی‌توان هویت واقعی را با قطعیت استنتاج کرد. این قانون اثبات مالکیت تاریخی یا یکتایی سراسری ID نیست؛ persistence و Scheduling باید آن را بررسی کنند.
 
 برای EF Core، Cinema و Movie سازنده خصوصی با پارامتر دارند و Auditorium علاوه بر ID و نام، view فقط خواندنی مجموعه دارد. Seat سازنده داخلی با specification و propertyهای فقط خواندنی دارد. انتخاب constructor binding، value converter شناسه‌ها و mapping Address و backing field باید در Task 006 با materialization واقعی اثبات شود. PendingEvents باید از persistence حذف شود.
+
+## Auditorium persistence concurrency
+
+`LayoutVersion` is the business version of the seat arrangement. It changes only when `ConfigureLayout` makes a meaningful layout change. `Revision` is an application-managed aggregate concurrency token. It starts at zero and increases once for each meaningful rename, layout change, activation, or deactivation, including lifecycle changes that do not alter the layout. No-op and rejected operations leave both values unchanged. Both counters use checked arithmetic before domain state is changed.
+
+Catalog persistence maps `Revision` to required PostgreSQL `bigint` and marks it as an EF concurrency token. EF includes the previously loaded revision in the root `UPDATE` predicate and writes the new revision. `LayoutVersion` is not a concurrency token. Layout changes always update the aggregate root revision even if only child Seat properties changed. A stale write raises `DbUpdateConcurrencyException`; the persistence layer does not retry automatically.
+
+A failed concurrency operation must not be blindly retried using the same mutated aggregate or DbContext. A future application handler must reload current state, re-evaluate business rules, then reject or deliberately retry the command. No-op operations issue no SQL through `SaveChanges`, so they do not check for a concurrent revision change. Direct child mutations, `ExecuteUpdate`, and raw SQL can bypass aggregate revision protection; future workflows must not use them without equivalent safeguards.
+
+Cinema and Movie concurrency policies must be decided before exposing their mutable application endpoints. HTTP conflict mapping, client expected-revision contracts, and application retry orchestration are deferred. Complete Auditorium aggregate loading is also still required before layout mutation workflows.
+
+
+Persisted enum values are explicit and stable: CinemaStatus is Inactive=0, Active=1; AuditoriumStatus is Inactive=0, Active=1; SeatType is Standard=0, VIP=1, Accessible=2; and MovieStatus is Inactive=0, Active=1, Archived=2. PostgreSQL check constraints reject values outside these sets.

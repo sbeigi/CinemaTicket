@@ -9,7 +9,8 @@ public sealed class CinemaConfiguration : IEntityTypeConfiguration<Cinema>
 {
     public void Configure(EntityTypeBuilder<Cinema> builder)
     {
-        builder.ToTable("cinemas", CatalogDbContext.Schema);
+        builder.ToTable("cinemas", CatalogDbContext.Schema, table =>
+            table.HasCheckConstraint("ck_cinemas_status_valid", "status IN (0, 1)"));
         builder.HasKey(cinema => cinema.Id);
         builder.Property(cinema => cinema.Id)
             .HasColumnName("id")

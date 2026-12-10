@@ -3,7 +3,7 @@ using CinemaTicket.SharedKernel.Domain;
 
 namespace Catalog.Domain.Movies;
 
-public enum MovieStatus { Inactive, Active, Archived }
+public enum MovieStatus { Inactive = 0, Active = 1, Archived = 2 }
 public enum MovieOutcome { Changed, Unchanged, Archived }
 public sealed record MovieCreated(MovieId MovieId, DateTimeOffset OccurredAtUtc) : IDomainEvent;
 public sealed record MovieArchived(MovieId MovieId, DateTimeOffset OccurredAtUtc) : IDomainEvent;

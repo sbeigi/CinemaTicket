@@ -9,7 +9,24 @@ $env:ConnectionStrings__Catalog = "Host=localhost;Port=5432;Database=cinematicke
 dotnet run --project src/Hosts/CinemaTicket.Api
 ```
 
-PostgreSQL integration tests require `CINEMATICKET_TEST_CONNECTION_STRING` to point to a dedicated database named `cinematicket_task00641_test`. The test fixture verifies that exact database name before using EF `EnsureDeleted` and `EnsureCreated`, then removes the disposable database after the tests. Do not point this setting at the development database. This test-only database setup is separate from production migrations; the API does not initialize schemas automatically.
+PostgreSQL integration tests require `CINEMATICKET_TEST_CONNECTION_STRING` to contain connection settings for a **dedicated test PostgreSQL server**. The fixture treats the configured database name as server configuration only: it connects to the `postgres` maintenance database, creates a uniquely named `cinematicket_test_<guid>` database, creates the temporary test schema, and drops only the database it successfully created. Tests fail clearly when this setting is missing; database-required tests are never skipped. Use a dedicated test server or credentials authorized to create and drop databases. Do not use production credentials. The development database is not selected, reset, or deleted by the fixture. Temporary test database creation is separate from production migrations; the API does not initialize schemas automatically.
+
+Run the database-independent tests without configuring the test connection string:
+
+```powershell
+Remove-Item Env:CINEMATICKET_TEST_CONNECTION_STRING -ErrorAction SilentlyContinue
+dotnet test --filter "Category!=Database"
+```
+
+Set the connection string to the dedicated test server (the supplied `Database` value is ignored and can be `postgres`) to run PostgreSQL tests or the complete suite:
+
+```powershell
+$env:CINEMATICKET_TEST_CONNECTION_STRING = "Host=localhost;Port=5432;Database=postgres;Username=<test-user>;Password=<test-password>"
+dotnet test --filter "Category=Database"
+dotnet test
+```
+
+Database tests use independent generated names and clean up their own database after execution. They require server-level `CREATE DATABASE` and `DROP DATABASE` privileges.
 
 The `CatalogDbContext` uses the `catalog` default schema and stores its EF migration history in `catalog.__CatalogMigrationsHistory`. These settings do not create the schema, and the API does not create databases or apply migrations during startup. `/health/live` does not depend on PostgreSQL; `/health/ready` checks Catalog database connectivity and returns a generic status without connection details.
 
@@ -49,3 +66,17 @@ docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'SELE
 ## Task 006.1 runtime note
 
 The Docker Hub pull in the Task 006.1 Windows/WSL environment returned `403 Forbidden` when Docker requested image referrers metadata. Runtime verification completed by pulling the same versioned Docker Library image from `public.ecr.aws/docker/library/postgres:18.7-alpine3.25` and locally tagging it as `postgres:18.7-alpine3.25` for Compose. This is only an image transport workaround; the Compose file continues to identify the official `postgres:18.7-alpine3.25` image. No credentials were used in the documentation for this workaround.
+
+## Explicit Catalog migrations
+
+Catalog migrations are owned by `Catalog.Infrastructure`; EF history is stored at `catalog.__CatalogMigrationsHistory`. Restore the pinned tool with `dotnet tool restore`. Set `ConnectionStrings__Catalog` in the shell to the intended PostgreSQL target, then run explicit commands such as:
+
+```powershell
+$env:ConnectionStrings__Catalog = "Host=localhost;Port=5432;Database=<database>;Username=<user>;Password=<local-password>"
+dotnet ef migrations list --project src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj --startup-project src/Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj --context CatalogDbContext
+dotnet ef database update --project src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj --startup-project src/Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj --context CatalogDbContext
+```
+
+The API never applies migrations automatically. Review the resolved connection target before running `database update`; do not run it against the development database without explicit authorization. Do not put credentials in command examples, tracked files, or logs.
+
+Seat number and row/position uniqueness are PostgreSQL `DEFERRABLE INITIALLY DEFERRED` constraints installed with SQL in the module migration. They are intentionally absent from the EF model and model snapshot so EF does not try to order swap updates around modeled unique indexes. Future Catalog migrations must preserve these constraints explicitly; EF snapshot comparison cannot detect their presence or drift.

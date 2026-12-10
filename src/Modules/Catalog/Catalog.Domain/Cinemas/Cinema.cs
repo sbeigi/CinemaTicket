@@ -4,7 +4,7 @@ using CinemaTicket.SharedKernel.Domain;
 
 namespace Catalog.Domain.Cinemas;
 
-public enum CinemaStatus { Inactive, Active }
+public enum CinemaStatus { Inactive = 0, Active = 1 }
 public sealed record CinemaCreated(CinemaId CinemaId, DateTimeOffset OccurredAtUtc) : IDomainEvent;
 public sealed record CinemaDeactivated(CinemaId CinemaId, DateTimeOffset OccurredAtUtc) : IDomainEvent;
 

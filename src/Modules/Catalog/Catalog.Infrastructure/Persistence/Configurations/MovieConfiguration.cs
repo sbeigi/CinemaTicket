@@ -9,7 +9,11 @@ public sealed class MovieConfiguration : IEntityTypeConfiguration<Movie>
 {
     public void Configure(EntityTypeBuilder<Movie> builder)
     {
-        builder.ToTable("movies", CatalogDbContext.Schema);
+        builder.ToTable("movies", CatalogDbContext.Schema, table =>
+        {
+            table.HasCheckConstraint("ck_movies_duration_positive", "duration > INTERVAL '0'");
+            table.HasCheckConstraint("ck_movies_status_valid", "status IN (0, 1, 2)");
+        });
         builder.HasKey(movie => movie.Id);
         builder.Property(movie => movie.Id)
             .HasColumnName("id")

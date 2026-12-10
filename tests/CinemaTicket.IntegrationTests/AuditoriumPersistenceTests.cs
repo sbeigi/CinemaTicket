@@ -10,6 +10,7 @@ using Xunit;
 namespace CinemaTicket.IntegrationTests;
 
 [Collection(CatalogPostgresCollection.Name)]
+[Trait("Category", "Database")]
 public sealed class AuditoriumPersistenceTests(CatalogPostgresFixture fixture)
 {
     [Fact]
@@ -99,11 +100,24 @@ public sealed class AuditoriumPersistenceTests(CatalogPostgresFixture fixture)
         var auditorium = Auditorium.Create(
             AuditoriumId.New(), cinema.Id, AuditoriumName.Create("Owned Screen"), DateTimeOffset.UtcNow);
         auditorium.ConfigureLayout([new(SeatId.New(), SeatNumber.Create("S1"), 1, 1, SeatType.Standard)], DateTimeOffset.UtcNow);
+        var otherCinema = Cinema.Create(
+            CinemaId.New(), CinemaName.Create("Other Cinema"),
+            Address.Create("Iran", "Yazd", "Other Street"), DateTimeOffset.UtcNow);
+        var otherAuditorium = Auditorium.Create(
+            AuditoriumId.New(), otherCinema.Id, AuditoriumName.Create("Other Screen"), DateTimeOffset.UtcNow);
+        var otherSeatIds = new[] { SeatId.New(), SeatId.New() };
+        otherAuditorium.ConfigureLayout(
+        [
+            new(otherSeatIds[0], SeatNumber.Create("O1"), 1, 1, SeatType.Standard),
+            new(otherSeatIds[1], SeatNumber.Create("O2"), 1, 2, SeatType.Standard)
+        ], DateTimeOffset.UtcNow);
 
         await using (var write = fixture.CreateContext())
         {
             write.Cinemas.Add(cinema);
+            write.Cinemas.Add(otherCinema);
             write.Auditoriums.Add(auditorium);
+            write.Auditoriums.Add(otherAuditorium);
             await write.SaveChangesAsync();
         }
 
@@ -119,7 +133,14 @@ public sealed class AuditoriumPersistenceTests(CatalogPostgresFixture fixture)
             var persistedAuditorium = await deleteAuditorium.Auditoriums.SingleAsync(value => value.Id == auditorium.Id);
             deleteAuditorium.Auditoriums.Remove(persistedAuditorium);
             await deleteAuditorium.SaveChangesAsync();
-            Assert.Equal(0, await deleteAuditorium.Set<Seat>().CountAsync());
+            Assert.Equal(0, await deleteAuditorium.Set<Seat>()
+                .CountAsync(seat => EF.Property<AuditoriumId>(seat, "AuditoriumId") == auditorium.Id));
+            Assert.Equal(2, await deleteAuditorium.Set<Seat>()
+                .CountAsync(seat => EF.Property<AuditoriumId>(seat, "AuditoriumId") == otherAuditorium.Id));
+            var otherPersistedSeatIds = await deleteAuditorium.Set<Seat>()
+                .Where(seat => EF.Property<AuditoriumId>(seat, "AuditoriumId") == otherAuditorium.Id)
+                .Select(seat => seat.Id).ToArrayAsync();
+            Assert.Equal(otherSeatIds.OrderBy(id => id.Value), otherPersistedSeatIds.OrderBy(id => id.Value));
 
             var stillPresentCinema = await deleteAuditorium.Cinemas.SingleAsync(value => value.Id == cinema.Id);
             deleteAuditorium.Cinemas.Remove(stillPresentCinema);
@@ -143,6 +164,10 @@ public sealed class AuditoriumPersistenceTests(CatalogPostgresFixture fixture)
         Assert.Equal("seats", seat.GetTableName());
         Assert.Equal(CatalogDbContext.Schema, seat.GetSchema());
         Assert.Equal(ValueGenerated.Never, auditorium.FindProperty(nameof(Auditorium.Id))!.ValueGenerated);
+        Assert.Equal("revision", auditorium.FindProperty(nameof(Auditorium.Revision))!.GetColumnName());
+        Assert.Equal("bigint", auditorium.FindProperty(nameof(Auditorium.Revision))!.GetColumnType());
+        Assert.True(auditorium.FindProperty(nameof(Auditorium.Revision))!.IsConcurrencyToken);
+        Assert.False(auditorium.FindProperty(nameof(Auditorium.LayoutVersion))!.IsConcurrencyToken);
         Assert.Equal(ValueGenerated.Never, seat.FindProperty(nameof(Seat.Id))!.ValueGenerated);
         Assert.Null(auditorium.FindProperty(nameof(Auditorium.PhysicalCapacity)));
         Assert.Null(auditorium.FindProperty(nameof(Auditorium.EnabledCapacity)));

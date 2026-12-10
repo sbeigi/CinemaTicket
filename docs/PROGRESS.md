@@ -39,7 +39,7 @@
 - Task 006.2 live check: the Catalog health check authenticated to PostgreSQL 18.7 through `127.0.0.1:5432`. The APIâ€™s readiness and liveness routes were separately verified with an isolated unavailable-database test configuration.
 - Task 006.3 converter tests exercise model/provider CLR types, round trips, invalid stored values, normalization, and record equality. These are converter-level tests; no entity mappings or PostgreSQL converter round trips are included.
 - Task 006.3 verification: restore/build succeeded with zero warnings and errors; 97 tests passed (58 unit, 16 architecture, 23 integration), and NuGet vulnerability audit found no vulnerable packages.
-- Task 006.4.1 tests use the explicitly guarded disposable database `cinematicket_task00641_test`; EF EnsureDeleted/EnsureCreated are limited to that test database. This temporary schema creation is test-only and is not production migration behavior.
+- Task 006.4.1 originally used the fixed disposable database `cinematicket_task00641_test`; Task 006.4.R replaces that unsafe setup with uniquely named fixture-owned databases. Temporary test schema creation is test-only and is not production migration behavior.
 - Task 006.4.1 restore/build succeeded with zero warnings and errors; all 101 tests passed (58 unit, 16 architecture, 27 integration) with no skipped PostgreSQL materialization tests; NuGet vulnerability audit reported none. The disposable test database was removed afterward, and the development database remained present.
 - Task 006.4.2 restore/build succeeded with zero warnings and errors; all 104 tests passed (58 unit, 16 architecture, 30 integration), including PostgreSQL Auditorium/Seat materialization and relationship tests with no skips. NuGet vulnerability audit reported none.
 - Task 006.4.2 used the guarded disposable PostgreSQL database and removed it after the run; no development database reset was performed.
@@ -48,10 +48,10 @@
 
 ## Pending
 
-- Before exposing layout modification endpoints, subsequent persistence/application work must add aggregate optimistic concurrency protection, database uniqueness constraints and safe seat number/position swap handling, and ensure the complete aggregate is loaded before mutation.
+- Before exposing layout modification endpoints, future application persistence workflows must guarantee complete Auditorium aggregate loading. Aggregate concurrency and seat-swap uniqueness protection are implemented; REV-19 remains open.
 - Task 006.4.1 and 006.4.2 verified CinemaName and Address Country/City lengths 120, Address Street 240, AuditoriumName 80, SeatNumber 8, and optional Address PostalCode.
-- Production migrations, migration execution, and automatic production schema creation remain out of scope.
-- Catalog application workflows, migrations, authentication, and all out-of-scope capabilities.
+- Production migration execution and automatic production schema creation remain out of scope; module migrations are applied only through explicit commands.
+- Catalog application workflows, authentication, and all out-of-scope capabilities.
 
 Task 005 review findings deferred:
 
@@ -63,3 +63,30 @@ Task 005 review findings deferred:
 - REV-12: Outdated Task 005 acceptance documentation.
 
 Task 005.2 remains approved to proceed with documented limitations, not fully verified: additional regression tests pass, but the individual acceptance matrix and remaining edge-case coverage are incomplete.
+
+## Task 006.4.R — Independent Persistence Review Remediation
+
+- REV-14: the PostgreSQL fixture now creates a unique `cinematicket_test_<guid>` database and tracks ownership only after successful creation. It only drops the database it owns. The two-fixture coexistence regression passed; after test runs, PostgreSQL contained `cinematicket` and no `cinematicket_test_*` databases.
+- REV-15: seat deletion counts are scoped to the deleted Auditorium. A second populated Auditorium's Seat IDs remain present after deletion. Other PostgreSQL entity queries were reviewed for shared-state assumptions.
+- REV-16: signature-based replacement rejection now applies only to new Seat IDs. Retained IDs can exchange number and position. Unit and PostgreSQL regressions verify references, one version/event increment, capacities, seat SQL updates, and fresh-context persisted values.
+- REV-18: metadata-only persistence tests run in UnitTests; database-required tests are marked `Category=Database`. Missing test-server configuration fails clearly, with no silent skip. `docs/Development-Database.md` documents the test server requirement and independent, database-only, and full-suite commands.
+- Verification: restore and build succeeded with 0 warnings/errors. Database-independent tests passed (63 unit, 16 architecture, 20 integration); PostgreSQL tests passed (16); full suite passed (115: 63 unit, 16 architecture, 36 integration), with no skips. NuGet vulnerability audit found no vulnerable packages.
+- At Task 006.4.R completion, pending work included REV-13, REV-17, REV-19, REV-20, REV-21, and REV-22. REV-13 was resolved in Task 006.5.1; REV-17 and REV-19 through REV-22 remain open. See [Persistence Review 001](audits/PERSISTENCE-REVIEW-001.md).
+
+## Task 006.5.1 — Auditorium aggregate concurrency
+
+- Added application-managed `Auditorium.Revision` (initially 0), independent of `LayoutVersion`. Meaningful rename, layout, activation, and deactivation mutations increment Revision exactly once; meaningful layout changes also increment LayoutVersion once. No-op and rejected operations change neither. Checked values are computed before state mutation, with overflow regression coverage.
+- EF maps Revision to required PostgreSQL `bigint`, `revision`, `IsConcurrencyToken`, and `ValueGeneratedNever`; LayoutVersion is not a token. SQL interception verifies root update SQL includes the new revision and original revision predicate, even for seat-only changes. No-op SaveChanges emits no modification SQL.
+- PostgreSQL tests use two fully loaded DbContexts at the same initial revision and cover layout/layout conflict, activation winning, layout winning, disjoint rename/layout conflict, mixed Seat add/update/delete rollback after a stale root update, and independent Auditorium updates. The losing write is followed by fresh-context assertions of winner state and all original children.
+- Verification: restore/build succeeded with zero warnings/errors; database-independent tests passed (69 unit, 16 architecture, 20 integration); PostgreSQL tests passed (24, no skips); full suite passed (129: 69 unit, 16 architecture, 44 integration); NuGet audit reported no vulnerable packages.
+- REV-13 is resolved by application-managed aggregate Revision and the real PostgreSQL stale-write and rollback tests. REV-19 remains open: future application persistence workflows must guarantee complete aggregate loading. Cinema and Movie concurrency policies remain undecided before their mutable endpoints.
+
+## Task 006.5.F — Finalize Catalog Persistence
+
+- Added the initial Catalog migration and model snapshot. Test database fixtures apply migrations to an empty uniquely named database; they no longer use `EnsureCreated`. The migration history table remains `catalog.__CatalogMigrationsHistory`; applying twice and rolling back to `0` then reapplying passed.
+- Added unique auditorium name per cinema, positive seat coordinates, nonnegative layout/revision counters, positive Movie duration, and valid persisted enum checks. Persisted enum values now state their existing numeric assignments explicitly.
+- Seat number and auditorium-local row/position uniqueness are PostgreSQL `DEFERRABLE INITIALLY DEFERRED` constraints installed by migration SQL. They stay outside the EF model/snapshot to avoid EF's unique-index swap ordering cycle. Future migrations must manage them explicitly because snapshot drift checks cannot see them.
+- PostgreSQL tests verified successful full seat number/position swaps, duplicate final states rejected with SQLSTATE 23505, failed-transaction rollback preserving the original seats, and all check-constraint failures with SQLSTATE 23514. Existing concurrency and mixed-child rollback tests passed on the migrated schema.
+- Explicit tooling: `dotnet tool restore`, then `dotnet ef migrations list|script|database update --project src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj --startup-project src/Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj --context CatalogDbContext`. Set `ConnectionStrings__Catalog` in the local shell; no credential is stored in source. The API does not auto-apply migrations. The development database was not migrated or reset.
+- Verification: restore/build succeeded with 0 warnings/errors; database-independent tests passed (69 unit, 16 architecture, 20 integration); PostgreSQL tests passed (32, no skips); full suite passed (137: 69 unit, 16 architecture, 52 integration); NuGet audit found no vulnerable packages.
+- REV-17, REV-20, and REV-22 are resolved. REV-19 remains open (complete aggregate loading); REV-21 remains open (bounded readiness, diagnostics, and schema readiness). Cinema and Movie concurrency policy remains to be decided before exposing mutable endpoints.

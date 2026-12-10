@@ -11,8 +11,67 @@ using Xunit;
 namespace CinemaTicket.IntegrationTests;
 
 [Collection(CatalogPostgresCollection.Name)]
+[Trait("Category", "Database")]
 public sealed class AuditoriumLayoutChangeTrackingTests(CatalogPostgresFixture fixture)
 {
+    [Fact]
+    public async Task Retained_seats_can_exchange_complete_number_and_position_attributes()
+    {
+        var firstId = SeatId.New();
+        var secondId = SeatId.New();
+        var graph = await CreatePersistedGraphAsync(
+        [
+            new(firstId, SeatNumber.Create("S1"), 1, 1, SeatType.Standard),
+            new(secondId, SeatNumber.Create("S2"), 1, 2, SeatType.VIP)
+        ]);
+        var capture = new SqlCaptureInterceptor();
+        Seat first;
+        Seat second;
+        int previousVersion;
+        int previousEvents;
+
+        await using (var dbContext = fixture.CreateContext(capture))
+        {
+            var auditorium = await LoadAsync(dbContext, graph.AuditoriumId);
+            first = auditorium.Seats.Single(seat => seat.Id == firstId);
+            second = auditorium.Seats.Single(seat => seat.Id == secondId);
+            previousVersion = auditorium.LayoutVersion;
+            previousEvents = auditorium.PendingEvents.Count;
+            Assert.Equal(AuditoriumOutcome.Changed, auditorium.ConfigureLayout(
+            [
+                new(first.Id, second.Number, second.Row, second.Position, first.Type, first.Enabled),
+                new(second.Id, first.Number, first.Row, first.Position, second.Type, second.Enabled)
+            ], DateTimeOffset.UtcNow));
+
+            Assert.Same(first, auditorium.Seats.Single(seat => seat.Id == firstId));
+            Assert.Same(second, auditorium.Seats.Single(seat => seat.Id == secondId));
+            Assert.Equal(previousVersion + 1, auditorium.LayoutVersion);
+            Assert.Equal(previousEvents + 1, auditorium.PendingEvents.Count);
+            Assert.Single(auditorium.PendingEvents.Skip(previousEvents), item => item is AuditoriumLayoutChanged);
+            Assert.Equal(2, auditorium.PhysicalCapacity);
+            Assert.Equal(2, auditorium.EnabledCapacity);
+
+            dbContext.ChangeTracker.DetectChanges();
+            Assert.Equal(EntityState.Modified, dbContext.Entry(first).State);
+            Assert.Equal(EntityState.Modified, dbContext.Entry(second).State);
+            capture.Clear();
+            await dbContext.SaveChangesAsync();
+            AssertSeatSql(capture.Commands, updateIds: [firstId.Value, secondId.Value]);
+        }
+
+        await using var verify = fixture.CreateContext();
+        var loaded = await LoadAsync(verify, graph.AuditoriumId);
+        Assert.Equal(2, loaded.PhysicalCapacity);
+        Assert.Equal(2, loaded.EnabledCapacity);
+        Assert.Equal(previousVersion + 1, loaded.LayoutVersion);
+        var firstLoaded = Assert.Single(loaded.Seats, seat => seat.Id == firstId);
+        var secondLoaded = Assert.Single(loaded.Seats, seat => seat.Id == secondId);
+        Assert.Equal("S2", firstLoaded.Number.Value);
+        Assert.Equal((1, 2), (firstLoaded.Row, firstLoaded.Position));
+        Assert.Equal("S1", secondLoaded.Number.Value);
+        Assert.Equal((1, 1), (secondLoaded.Row, secondLoaded.Position));
+    }
+
     [Fact]
     public async Task Modifying_one_seat_updates_only_its_row_and_preserves_its_instance()
     {
@@ -243,7 +302,7 @@ public sealed class AuditoriumLayoutChangeTrackingTests(CatalogPostgresFixture f
             persisted.Seats.Select(seat => seat.Id).ToHashSet());
     }
 
-    private async Task<PersistedGraph> CreatePersistedGraphAsync()
+    private async Task<PersistedGraph> CreatePersistedGraphAsync(SeatSpecification[]? initial = null)
     {
         var cinema = Cinema.Create(
             CinemaId.New(),
@@ -252,7 +311,7 @@ public sealed class AuditoriumLayoutChangeTrackingTests(CatalogPostgresFixture f
             DateTimeOffset.UtcNow);
         var auditorium = Auditorium.Create(
             AuditoriumId.New(), cinema.Id, AuditoriumName.Create("Layout Change Hall"), DateTimeOffset.UtcNow);
-        var initial = new[]
+        initial ??= new[]
         {
             new SeatSpecification(SeatId.New(), SeatNumber.Create("A1"), 1, 1, SeatType.Standard),
             new SeatSpecification(SeatId.New(), SeatNumber.Create("A2"), 1, 2, SeatType.VIP),

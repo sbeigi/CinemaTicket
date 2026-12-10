@@ -13,3 +13,7 @@
 - Architecture tests must describe their actual coverage; performance claims require measurements. Completion reports must provide concrete evidence.
 - Use stable module-owned dotted codes with WithErrorCode. Missing and nonconforming codes use the generic public fallback with the original code retained for application diagnostics.
 - Register one scoped handler per request contract and keep constructors free of business side effects. Resolve dispatchers inside an HTTP or worker scope.
+
+## Project objective and current priorities
+
+CinemaTicket is an advanced .NET engineering laboratory, not a commercial cinema platform. Prioritize Booking, Payments, Outbox, Inbox, Saga, Ticketing, concurrency, distributed consistency, and failure recovery. Keep Catalog work intentionally small: maintain its existing persistence foundations and avoid expanding it into a complete CRUD product. Near-term work should focus on one representative vertical slice, minimal screening inventory, and advanced Booking. Preserve the existing module boundaries and require explicit authorization before changing or resetting the local development database.

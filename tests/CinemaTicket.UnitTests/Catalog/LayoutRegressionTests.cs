@@ -109,6 +109,40 @@ public sealed class LayoutRegressionTests
     }
 
     [Fact]
+    public void Retained_seats_can_exchange_complete_number_and_position_attributes()
+    {
+        var hall = Create();
+        var first = new SeatSpecification(SeatId.New(), SeatNumber.Create("S1"), 1, 1, SeatType.Standard);
+        var second = new SeatSpecification(SeatId.New(), SeatNumber.Create("S2"), 1, 2, SeatType.VIP, Enabled: false);
+        hall.ConfigureLayout([first, second], Now);
+        var firstEntity = Assert.Single(hall.Seats, seat => seat.Id == first.Id);
+        var secondEntity = Assert.Single(hall.Seats, seat => seat.Id == second.Id);
+        var eventCount = hall.PendingEvents.Count;
+
+        Assert.Equal(AuditoriumOutcome.Changed, hall.ConfigureLayout(
+        [
+            new(first.Id, second.Number, second.Row, second.Position, first.Type, first.Enabled),
+            new(second.Id, first.Number, first.Row, first.Position, second.Type, second.Enabled)
+        ], Now));
+
+        Assert.Same(firstEntity, Assert.Single(hall.Seats, seat => seat.Id == first.Id));
+        Assert.Same(secondEntity, Assert.Single(hall.Seats, seat => seat.Id == second.Id));
+        Assert.Equal("S2", firstEntity.Number.Value);
+        Assert.Equal((1, 2), (firstEntity.Row, firstEntity.Position));
+        Assert.Equal("S1", secondEntity.Number.Value);
+        Assert.Equal((1, 1), (secondEntity.Row, secondEntity.Position));
+        Assert.Equal(SeatType.Standard, firstEntity.Type);
+        Assert.True(firstEntity.Enabled);
+        Assert.Equal(SeatType.VIP, secondEntity.Type);
+        Assert.False(secondEntity.Enabled);
+        Assert.Equal(2, hall.LayoutVersion);
+        Assert.Equal(eventCount + 1, hall.PendingEvents.Count);
+        Assert.Single(hall.PendingEvents.Skip(eventCount), item => item is AuditoriumLayoutChanged);
+        Assert.Equal(2, hall.PhysicalCapacity);
+        Assert.Equal(1, hall.EnabledCapacity);
+    }
+
+    [Fact]
     public void All_disabled_layout_cannot_be_activated()
     {
         var hall = Create(); hall.ConfigureLayout([Seat(1) with { Enabled = false }], Now);

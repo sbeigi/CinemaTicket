@@ -5,8 +5,8 @@ using CinemaTicket.SharedKernel.Domain;
 
 namespace Catalog.Domain.Auditoriums;
 
-public enum SeatType { Standard, VIP, Accessible }
-public enum AuditoriumStatus { Inactive, Active }
+public enum SeatType { Standard = 0, VIP = 1, Accessible = 2 }
+public enum AuditoriumStatus { Inactive = 0, Active = 1 }
 public enum AuditoriumOutcome { Changed, Unchanged, ActiveLayoutCannotChange, NoEnabledSeats, SeatIdentityReplacement }
 public sealed record SeatSpecification(SeatId Id, SeatNumber Number, int Row, int Position, SeatType Type, bool Enabled = true);
 public sealed record AuditoriumCreated(AuditoriumId AuditoriumId, CinemaId CinemaId, DateTimeOffset OccurredAtUtc) : IDomainEvent;
@@ -45,6 +45,7 @@ public sealed class Auditorium : AggregateRoot<AuditoriumId>
     public AuditoriumName Name { get; private set; }
     public AuditoriumStatus Status { get; private set; }
     public int LayoutVersion { get; private set; }
+    public long Revision { get; private set; }
     public IReadOnlyCollection<Seat> Seats => _view;
     public int PhysicalCapacity => _seats.Count;
     public int EnabledCapacity => _seats.Count(seat => seat.Enabled);
@@ -61,7 +62,15 @@ public sealed class Auditorium : AggregateRoot<AuditoriumId>
         auditorium.RegisterDomainEvent(new AuditoriumCreated(id, cinemaId, now.ToUniversalTime()));
         return auditorium;
     }
-    public void Rename(AuditoriumName name) => Name = name ?? throw new ArgumentNullException(nameof(name));
+    public void Rename(AuditoriumName name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (Name == name) return;
+
+        var revision = checked(Revision + 1);
+        Name = name;
+        Revision = revision;
+    }
     public AuditoriumOutcome ConfigureLayout(IEnumerable<SeatSpecification> seats, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(seats);
@@ -104,12 +113,13 @@ public sealed class Auditorium : AggregateRoot<AuditoriumId>
 
         foreach (var candidate in ordered)
         {
-            if (existingIdsBySignature.TryGetValue(SeatSignature.From(candidate), out var matchingIds) &&
-                (matchingIds.Count > 1 || !matchingIds.Contains(candidate.Id)))
+            if (!existingById.ContainsKey(candidate.Id) &&
+                existingIdsBySignature.ContainsKey(SeatSignature.From(candidate)))
                 return AuditoriumOutcome.SeatIdentityReplacement;
         }
 
         var version = checked(LayoutVersion + 1);
+        var revision = checked(Revision + 1);
 
         // Construct additions and compute event data before mutating retained seats.
         var additions = ordered
@@ -130,6 +140,7 @@ public sealed class Auditorium : AggregateRoot<AuditoriumId>
             return rowOrder != 0 ? rowOrder : left.Position.CompareTo(right.Position);
         });
         LayoutVersion = version;
+        Revision = revision;
         RegisterDomainEvent(new AuditoriumLayoutChanged(Id, version, occurredAtUtc));
         return AuditoriumOutcome.Changed;
     }
@@ -150,12 +161,18 @@ public sealed class Auditorium : AggregateRoot<AuditoriumId>
     {
         if (Status == AuditoriumStatus.Active) return AuditoriumOutcome.Unchanged;
         if (EnabledCapacity == 0) return AuditoriumOutcome.NoEnabledSeats;
+        var revision = checked(Revision + 1);
         Status = AuditoriumStatus.Active;
+        Revision = revision;
         return AuditoriumOutcome.Changed;
     }
     public void Deactivate(DateTimeOffset now)
     {
         if (Status == AuditoriumStatus.Inactive) return;
-        Status = AuditoriumStatus.Inactive; RegisterDomainEvent(new AuditoriumDeactivated(Id, now.ToUniversalTime()));
+        var revision = checked(Revision + 1);
+        var occurredAtUtc = now.ToUniversalTime();
+        Status = AuditoriumStatus.Inactive;
+        Revision = revision;
+        RegisterDomainEvent(new AuditoriumDeactivated(Id, occurredAtUtc));
     }
 }
