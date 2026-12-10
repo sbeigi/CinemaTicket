@@ -15,6 +15,8 @@ Architecture tests check declared project edges and compiled assembly references
 
 Catalog owns cinemas, auditoriums, physical seat layouts and movies. Scheduling owns immutable snapshots of the enabled seats for each screening. Booking copies a snapshot through `Scheduling.Contracts` and owns independent inventory rows, active seat assignments, and reservation history in its own schema. See ADR-0005, `docs/Catalog-Domain.md`, and the [Phase 1 plan](phases/PHASE-01-BOOKING.md).
 
+Booking stores the reservation creation claim, seat changes, and successful replay result in a single Booking transaction. The Host maps the resulting DTO to HTTP, and the CQRS pipeline validates the request. The status query reads current reservation state. [Phase 2 transaction design](phases/PHASE-02-IDEMPOTENCY.md#transaction-ownership-and-recovery)
+
 ## Revised project objective
 
 CinemaTicket is an advanced .NET engineering laboratory rather than a commercial cinema platform. Engineering effort should prioritize Booking, Payments, Outbox, Inbox, Saga, Ticketing, concurrency, distributed consistency, and failure recovery. Minimize further Catalog work and do not turn Catalog into a complete CRUD system. The next increments are one representative vertical slice, minimal screening inventory, and advanced Booking. Local Catalog migrations are explicit; the API does not apply them automatically. Never reset or modify the development database without explicit authorization.

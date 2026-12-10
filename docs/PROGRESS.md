@@ -106,3 +106,11 @@ Task 005.2 remains approved to proceed with documented limitations, not fully ve
 - Restore and build passed with zero warnings and errors. The database-independent filter passed 124 tests. The PostgreSQL filter passed 54 tests. The full suite passed 178 tests with zero skips. NuGet Audit reported no known vulnerable packages and all three EF models matched their snapshots.
 - Verified on a dedicated WSL PostgreSQL 18.7 server with fixture-owned disposable databases. Booking expiration is opt-in after migration. The actor header represents an educational identity and confirmation uses the trusted Booking contract.
 - See the [phase plan and verification report](phases/PHASE-01-BOOKING.md) and [Persian engineering guide](education/PHASE-01-BOOKING.fa.md).
+
+## Phase 2 - Durable Booking idempotency
+
+- Approved for the Phase 2 laboratory scope. Reservation POST requires one scoped idempotency key and replays the original successful 201 result through the 24-hour retry window. The claim, business writes, and replay result share one PostgreSQL transaction.
+- Verified A-O against PostgreSQL, including twelve concurrent replays of one committed reservation, both pre-commit rollback positions, cancellation, retention, and recovery after an injected post-commit exception. The separate lease experiment observed one initial claim and one takeover, fence 1 to 2, and zero stale-owner writes.
+- Restore and build passed with zero warnings and errors. The database-independent filter passed 126 tests. The PostgreSQL filter passed 72 tests. The full suite passed 198 tests with zero skips. NuGet Audit found no known vulnerable packages and all EF models matched their snapshots.
+- Verified the new Booking migration on a fresh PostgreSQL 18.7 database and over existing Phase 1 reservation data. Rollback and reapplication preserved the underlying Phase 1 records in the disposable fixture. Test databases used a separate WSL server.
+- See the [phase plan and verification report](phases/PHASE-02-IDEMPOTENCY.md) and [Persian engineering guide](education/PHASE-02-IDEMPOTENCY.fa.md).

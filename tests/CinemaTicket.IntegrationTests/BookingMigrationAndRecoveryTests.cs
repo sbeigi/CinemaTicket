@@ -23,12 +23,14 @@ public sealed class BookingMigrationAndRecoveryTests(CatalogPostgresFixture fixt
         try
         {
             await using var harness = new BookingPostgresTestHarness(fresh);
-            await harness.MigrateAsync();
+            await using var migrationContext = new BookingDbContext(new DbContextOptionsBuilder<BookingDbContext>()
+                .UseNpgsql(fresh.ConnectionString, p => p.MigrationsHistoryTable(BookingRegistration.MigrationsHistoryTable, BookingDbContext.Schema)).Options);
+            var initialMigration = Assert.Single(migrationContext.Database.GetMigrations(), x => x.EndsWith("_InitialBooking", StringComparison.Ordinal));
+            await harness.MigrateAsync(initialMigration);
             await using var scope = harness.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<BookingDbContext>();
-            await db.Database.MigrateAsync();
-            Assert.EndsWith("_InitialBooking", Assert.Single(await db.Database.GetAppliedMigrationsAsync()));
-            Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+            Assert.Equal(initialMigration, Assert.Single(await db.Database.GetAppliedMigrationsAsync()));
+            Assert.EndsWith("_DurableReservationIdempotency", Assert.Single(await db.Database.GetPendingMigrationsAsync()), StringComparison.Ordinal);
             Assert.False(db.Database.HasPendingModelChanges());
 
             var foreignKeys = await db.Database.SqlQueryRaw<string>("""
@@ -51,8 +53,8 @@ public sealed class BookingMigrationAndRecoveryTests(CatalogPostgresFixture fixt
 
             await db.Database.MigrateAsync("0");
             Assert.Empty(await db.Database.GetAppliedMigrationsAsync());
-            await db.Database.MigrateAsync();
-            Assert.Single(await db.Database.GetAppliedMigrationsAsync());
+            await db.Database.MigrateAsync(initialMigration);
+            Assert.Equal(initialMigration, Assert.Single(await db.Database.GetAppliedMigrationsAsync()));
         }
         finally
         {
@@ -87,11 +89,11 @@ public sealed class BookingMigrationAndRecoveryTests(CatalogPostgresFixture fixt
             await using var scope = harness.Services.CreateAsyncScope();
             var store = scope.ServiceProvider.GetRequiredService<IBookingStore>();
             var failure = await Assert.ThrowsAsync<DbUpdateException>(() =>
-                store.ReserveAsync(screeningId, "failed-insert-test", [seatIds[0]], default));
+                store.ReserveAsync(screeningId, "failed-insert-test", "failed-insert", [seatIds[0]], default));
             Assert.Equal(PostgresErrorCodes.RaiseException, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
             Assert.Equal((0L, 0L), await harness.CountReservationsAsync(screeningId));
 
-            var retry = await store.ReserveAsync(screeningId, "retry-test", [seatIds[1]], default);
+            var retry = await store.ReserveAsync(screeningId, "retry-test", "retry-test", [seatIds[1]], default);
             Assert.True(retry.IsSuccess);
             var confirmation = scope.ServiceProvider.GetRequiredService<IReservationConfirmation>();
             var confirmed = await confirmation.ConfirmAsync(retry.Value.Id, default);
@@ -138,7 +140,7 @@ public sealed class BookingMigrationAndRecoveryTests(CatalogPostgresFixture fixt
         {
             await using var scope = harness.Services.CreateAsyncScope();
             var store = scope.ServiceProvider.GetRequiredService<IBookingStore>();
-            var result = await store.ReserveAsync(screeningId, "short-update-test", seatIds, default);
+            var result = await store.ReserveAsync(screeningId, "short-update-test", "short-update", seatIds, default);
             Assert.Equal("Booking.Seats.Unavailable", result.Error?.Code);
             Assert.Equal((0L, 0L), await harness.CountReservationsAsync(screeningId));
             var inventory = await store.GetInventoryAsync(screeningId, default);
@@ -182,7 +184,7 @@ public sealed class BookingMigrationAndRecoveryTests(CatalogPostgresFixture fixt
         await using (var scope = original.Services.CreateAsyncScope())
         {
             var store = scope.ServiceProvider.GetRequiredService<IBookingStore>();
-            var hold = await store.ReserveAsync(screeningId, "worker-test", seatIds, default);
+            var hold = await store.ReserveAsync(screeningId, "worker-test", "worker-test", seatIds, default);
             Assert.True(hold.IsSuccess);
             reservationId = hold.Value.Id;
         }

@@ -120,6 +120,81 @@ namespace Booking.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Booking.Infrastructure.Persistence.ReservationIdempotency", b =>
+                {
+                    b.Property<string>("ActorId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("actor_id")
+                        .UseCollation("C");
+
+                    b.Property<string>("Operation")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("operation")
+                        .UseCollation("C");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("idempotency_key")
+                        .UseCollation("C");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<short>("FingerprintVersion")
+                        .HasColumnType("smallint")
+                        .HasColumnName("fingerprint_version");
+
+                    b.Property<DateTimeOffset?>("OriginalCreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("original_created_at_utc");
+
+                    b.Property<DateTimeOffset?>("OriginalExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("original_expires_at_utc");
+
+                    b.Property<byte[]>("RequestFingerprint")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("request_fingerprint");
+
+                    b.Property<Guid?>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.Property<Guid?>("ScreeningId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("screening_id");
+
+                    b.PrimitiveCollection<Guid[]>("SeatIds")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("seat_ids");
+
+                    b.HasKey("ActorId", "Operation", "IdempotencyKey");
+
+                    b.HasIndex("CompletedAtUtc")
+                        .HasDatabaseName("ix_reservation_idempotency_retention")
+                        .HasFilter("completed_at_utc IS NOT NULL");
+
+                    b.HasIndex("ScreeningId", "ReservationId");
+
+                    b.ToTable("reservation_idempotency", "booking", t =>
+                        {
+                            t.HasCheckConstraint("ck_reservation_idempotency_completion", "(completed_at_utc IS NULL AND reservation_id IS NULL AND screening_id IS NULL AND seat_ids IS NULL AND original_created_at_utc IS NULL AND original_expires_at_utc IS NULL) OR (completed_at_utc IS NOT NULL AND reservation_id IS NOT NULL AND screening_id IS NOT NULL AND seat_ids IS NOT NULL AND cardinality(seat_ids) BETWEEN 1 AND 20 AND original_created_at_utc IS NOT NULL AND original_expires_at_utc IS NOT NULL AND original_expires_at_utc > original_created_at_utc)");
+
+                            t.HasCheckConstraint("ck_reservation_idempotency_fingerprint", "fingerprint_version > 0 AND octet_length(request_fingerprint) = 32");
+
+                            t.HasCheckConstraint("ck_reservation_idempotency_key", "idempotency_key ~ '^[A-Za-z0-9._~-]{1,64}$'");
+                        });
+                });
+
             modelBuilder.Entity("Booking.Infrastructure.Persistence.ReservationSeat", b =>
                 {
                     b.Property<Guid>("ScreeningId")
@@ -189,6 +264,15 @@ namespace Booking.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ScreeningId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Booking.Infrastructure.Persistence.ReservationIdempotency", b =>
+                {
+                    b.HasOne("Booking.Infrastructure.Persistence.Reservation", null)
+                        .WithMany()
+                        .HasForeignKey("ScreeningId", "ReservationId")
+                        .HasPrincipalKey("ScreeningId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Booking.Infrastructure.Persistence.ReservationSeat", b =>

@@ -80,3 +80,37 @@ internal sealed class ReservationSeatConfiguration : IEntityTypeConfiguration<Re
         builder.Property(x => x.SeatId).HasColumnName("seat_id");
     }
 }
+
+internal sealed class ReservationIdempotencyConfiguration : IEntityTypeConfiguration<ReservationIdempotency>
+{
+    public void Configure(EntityTypeBuilder<ReservationIdempotency> builder)
+    {
+        builder.ToTable("reservation_idempotency", table =>
+        {
+            table.HasCheckConstraint("ck_reservation_idempotency_fingerprint", "fingerprint_version > 0 AND octet_length(request_fingerprint) = 32");
+            table.HasCheckConstraint("ck_reservation_idempotency_key", "idempotency_key ~ '^[A-Za-z0-9._~-]{1,64}$'");
+            table.HasCheckConstraint("ck_reservation_idempotency_completion", "(completed_at_utc IS NULL AND reservation_id IS NULL AND screening_id IS NULL AND seat_ids IS NULL AND original_created_at_utc IS NULL AND original_expires_at_utc IS NULL) OR (completed_at_utc IS NOT NULL AND reservation_id IS NOT NULL AND screening_id IS NOT NULL AND seat_ids IS NOT NULL AND cardinality(seat_ids) BETWEEN 1 AND 20 AND original_created_at_utc IS NOT NULL AND original_expires_at_utc IS NOT NULL AND original_expires_at_utc > original_created_at_utc)");
+        });
+        builder.HasKey(x => new { x.ActorId, x.Operation, x.IdempotencyKey });
+        builder.HasIndex(x => x.CompletedAtUtc).HasDatabaseName("ix_reservation_idempotency_retention")
+            .HasFilter("completed_at_utc IS NOT NULL");
+        builder.HasOne<Reservation>().WithMany()
+            .HasForeignKey(x => new { x.ScreeningId, x.ReservationId })
+            .HasPrincipalKey(x => new { x.ScreeningId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(x => x.ScreeningId).HasColumnName("screening_id");
+        builder.Property(x => x.ReservationId).HasColumnName("reservation_id");
+        builder.Property(x => x.ActorId).HasColumnName("actor_id").HasMaxLength(128).UseCollation("C");
+        builder.Property(x => x.Operation).HasColumnName("operation").HasMaxLength(128).UseCollation("C");
+        builder.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(64).UseCollation("C");
+        builder.Property(x => x.FingerprintVersion).HasColumnName("fingerprint_version");
+        builder.Property(x => x.RequestFingerprint).HasColumnName("request_fingerprint").HasColumnType("bytea");
+        builder.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.CompletedAtUtc).HasColumnName("completed_at_utc").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.ReservationId).HasColumnName("reservation_id");
+        builder.Property(x => x.ScreeningId).HasColumnName("screening_id");
+        builder.Property(x => x.SeatIds).HasColumnName("seat_ids").HasColumnType("uuid[]");
+        builder.Property(x => x.OriginalCreatedAtUtc).HasColumnName("original_created_at_utc").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.OriginalExpiresAtUtc).HasColumnName("original_expires_at_utc").HasColumnType("timestamp with time zone");
+    }
+}

@@ -35,6 +35,21 @@ internal sealed class BookingExpirationWorker(
 
             try
             {
+                await using var cleanupScope = scopeFactory.CreateAsyncScope();
+                await cleanupScope.ServiceProvider.GetRequiredService<IReservationIdempotencyCleanup>()
+                    .DeleteExpiredAsync(settings.BatchSize, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Booking idempotency retention cleanup failed.");
+            }
+
+            try
+            {
                 await Task.Delay(settings.PollInterval, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

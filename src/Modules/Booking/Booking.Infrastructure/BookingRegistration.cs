@@ -32,10 +32,11 @@ public static class BookingRegistration
         services.AddScoped<BookingStore>();
         services.AddScoped<IBookingStore>(provider => provider.GetRequiredService<BookingStore>());
         services.AddScoped<IReservationExpiration>(provider => provider.GetRequiredService<BookingStore>());
+        services.AddScoped<IReservationIdempotencyCleanup>(provider => provider.GetRequiredService<BookingStore>());
 
         if (ReadBoolean(configuration["Booking:Expiration:Enabled"], defaultValue: false))
         {
-            var batchSize = ReadBoundedInt(configuration["Booking:Expiration:BatchSize"], 25, 1, 200, "Booking:Expiration:BatchSize");
+            var batchSize = ReadBoundedInt(configuration["Booking:Expiration:BatchSize"], 25, 1, BookingExpirationSettings.MaximumBatchSize, "Booking:Expiration:BatchSize");
             var pollInterval = ReadDuration(configuration["Booking:Expiration:PollInterval"], TimeSpan.FromSeconds(2),
                 TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1), "Booking:Expiration:PollInterval");
             services.AddSingleton(new BookingExpirationSettings(batchSize, pollInterval));
@@ -76,4 +77,12 @@ public static class BookingRegistration
 }
 
 internal sealed record BookingPersistenceOptions(TimeSpan ReservationDuration);
-internal sealed record BookingExpirationSettings(int BatchSize, TimeSpan PollInterval);
+internal sealed record BookingExpirationSettings(int BatchSize, TimeSpan PollInterval)
+{
+    public const int MaximumBatchSize = 200;
+}
+
+public interface IReservationIdempotencyCleanup
+{
+    Task<int> DeleteExpiredAsync(int batchSize, CancellationToken token);
+}

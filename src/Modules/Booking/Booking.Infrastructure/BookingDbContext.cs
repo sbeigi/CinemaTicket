@@ -11,6 +11,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
     internal DbSet<InventorySeat> InventorySeats => Set<InventorySeat>();
     internal DbSet<Reservation> Reservations => Set<Reservation>();
     internal DbSet<ReservationSeat> ReservationSeats => Set<ReservationSeat>();
+    internal DbSet<ReservationIdempotency> ReservationIdempotency => Set<ReservationIdempotency>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

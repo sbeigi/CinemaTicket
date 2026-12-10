@@ -6,13 +6,16 @@ using Booking.Domain;
 using Booking.Infrastructure.Persistence;
 using CinemaTicket.Application.Results;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Scheduling.Contracts;
 using Reservation = Booking.Domain.Reservation;
 using ReservationEntity = Booking.Infrastructure.Persistence.Reservation;
+using ReservationIdempotencyEntity = Booking.Infrastructure.Persistence.ReservationIdempotency;
+using BookingIdempotency = Booking.Application.ReservationIdempotency;
 
 namespace Booking.Infrastructure;
 
-internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOptions options) : IBookingStore, IReservationExpiration
+internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOptions options) : IBookingStore, IReservationExpiration, IReservationIdempotencyCleanup
 {
     private const short Available = (short)SeatAvailability.Available;
     private const short SeatHeld = (short)SeatAvailability.Held;
@@ -76,15 +79,38 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
         return new InventoryDto(screeningId, marker.LayoutVersion, seats);
     }
 
-    public async Task<Result<ReservationDto>> ReserveAsync(Guid screeningId, string actorId, IReadOnlyList<Guid> seatIds, CancellationToken token)
+    public async Task<Result<ReservationDto>> ReserveAsync(Guid screeningId, string actorId, string idempotencyKey, IReadOnlyList<Guid> seatIds, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(seatIds);
+        if (!BookingIdempotency.IsValidKey(idempotencyKey))
+            return Result<ReservationDto>.Failure(new Error("Booking.IdempotencyKey.Invalid", "The idempotency key format is invalid.", ErrorType.Validation));
         if (screeningId == Guid.Empty || !Reservation.IsValidActorId(actorId) ||
             seatIds.Count is < 1 or > Reservation.MaximumSeatCount || seatIds.Any(x => x == Guid.Empty) || seatIds.Distinct().Count() != seatIds.Count)
             return Result<ReservationDto>.Failure(new Error("Booking.Reservation.Invalid", "Reservation details are invalid.", ErrorType.Validation));
 
         var orderedSeatIds = seatIds.Order().ToArray();
+        var fingerprint = BookingIdempotency.ComputeFingerprint(screeningId, orderedSeatIds);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
+        var originalLockTimeout = await db.Database
+            .SqlQueryRaw<string>("SELECT current_setting('lock_timeout') AS \"Value\"").SingleAsync(token);
+        await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'", token);
+
+        ReservationIdempotencyEntity claim;
+        try
+        {
+            claim = await AcquireIdempotencyClaimAsync(actorId, idempotencyKey, fingerprint, token);
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
+        {
+            token.ThrowIfCancellationRequested();
+            return Result<ReservationDto>.Failure(new Error("Booking.Idempotency.Busy", "The idempotency request is currently busy. Retry shortly.", ErrorType.Unavailable));
+        }
+        if (claim.FingerprintVersion != BookingIdempotency.FingerprintVersion || !CryptographicOperations.FixedTimeEquals(claim.RequestFingerprint, fingerprint))
+            return Result<ReservationDto>.Failure(new Error("Booking.Idempotency.FingerprintMismatch", "The idempotency key was already used for a different request.", ErrorType.Conflict));
+        if (claim.CompletedAtUtc is not null)
+            return Result<ReservationDto>.Success(new ReservationDto(claim.ReservationId!.Value, claim.ScreeningId!.Value, claim.SeatIds!, claim.OriginalCreatedAtUtc!.Value, claim.OriginalExpiresAtUtc!.Value, ReservationStatus.Held));
+
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('lock_timeout', {originalLockTimeout}, true)", token);
         var lockedSeats = await db.InventorySeats.FromSqlInterpolated($"""
             SELECT screening_id, seat_id, number, row_number, position, category, availability, current_reservation_id
             FROM booking.inventory_seats
@@ -96,8 +122,9 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
         if (lockedSeats.Count != orderedSeatIds.Length || lockedSeats.Any(x => x.Availability != Available))
             return Result<ReservationDto>.Failure(new Error("Booking.Seats.Unavailable", "One or more requested seats are unavailable.", ErrorType.Conflict));
 
-        var now = await ReadDatabaseClockAsync(token);
-        var hold = Reservation.Hold(ReservationId.New(), screeningId, actorId, orderedSeatIds, now, now.Add(options.ReservationDuration));
+        var now = ToPostgresPrecision(await ReadDatabaseClockAsync(token));
+        var expiresAt = ToPostgresPrecision(now.Add(options.ReservationDuration));
+        var hold = Reservation.Hold(ReservationId.New(), screeningId, actorId, orderedSeatIds, now, expiresAt);
         var reservationId = hold.Id.Value;
         db.Reservations.Add(new ReservationEntity
         {
@@ -119,6 +146,15 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
             """, token);
         if (changed != orderedSeatIds.Length)
             return Result<ReservationDto>.Failure(new Error("Booking.Seats.Unavailable", "One or more requested seats are unavailable.", ErrorType.Conflict));
+
+        var completed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE booking.reservation_idempotency
+            SET completed_at_utc = clock_timestamp(), reservation_id = {reservationId}, screening_id = {screeningId},
+                seat_ids = {orderedSeatIds}, original_created_at_utc = {hold.CreatedAtUtc}, original_expires_at_utc = {hold.ExpiresAtUtc}
+            WHERE actor_id = {actorId} AND operation = {BookingIdempotency.Operation} AND idempotency_key = {idempotencyKey}
+              AND completed_at_utc IS NULL
+            """, token);
+        if (completed != 1) throw new InvalidOperationException("Idempotency completion lost its transactional claim.");
 
         await transaction.CommitAsync(token);
         return Result<ReservationDto>.Success(ToDto(hold));
@@ -219,6 +255,26 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
         return true;
     }
 
+    public Task<int> DeleteExpiredAsync(int batchSize, CancellationToken token)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(batchSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(batchSize, BookingExpirationSettings.MaximumBatchSize);
+        return db.Database.ExecuteSqlInterpolatedAsync($"""
+            WITH victims AS (
+                SELECT actor_id, operation, idempotency_key
+                FROM booking.reservation_idempotency
+                WHERE completed_at_utc < statement_timestamp() - interval '24 hours'
+                ORDER BY completed_at_utc, actor_id, operation, idempotency_key
+                LIMIT {batchSize}
+                FOR UPDATE SKIP LOCKED
+            )
+            DELETE FROM booking.reservation_idempotency AS target
+            USING victims
+            WHERE target.actor_id = victims.actor_id AND target.operation = victims.operation
+              AND target.idempotency_key = victims.idempotency_key
+            """, token);
+    }
+
     private Task<List<InventorySeat>> LockReservationSeatsAsync(ReservationEntity reservation, CancellationToken token) =>
         db.InventorySeats.FromSqlInterpolated($"""
             SELECT seat.screening_id, seat.seat_id, seat.number, seat.row_number, seat.position, seat.category,
@@ -233,6 +289,26 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
 
     private Task<DateTimeOffset> ReadDatabaseClockAsync(CancellationToken token) =>
         db.Database.SqlQuery<DateTimeOffset>($"SELECT clock_timestamp() AS \"Value\"").SingleAsync(token);
+
+    private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync(string actorId, string key, byte[] fingerprint, CancellationToken token)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO booking.reservation_idempotency
+                    (actor_id, operation, idempotency_key, fingerprint_version, request_fingerprint, created_at_utc)
+                VALUES ({actorId}, {BookingIdempotency.Operation}, {key}, {BookingIdempotency.FingerprintVersion}, {fingerprint}, clock_timestamp())
+                ON CONFLICT (actor_id, operation, idempotency_key) DO NOTHING
+                """, token);
+            var claim = await db.ReservationIdempotency.AsNoTracking().SingleOrDefaultAsync(x =>
+                x.ActorId == actorId && x.Operation == BookingIdempotency.Operation && x.IdempotencyKey == key, token);
+            if (claim is not null) return claim;
+        }
+        throw new InvalidOperationException("Idempotency claim was repeatedly removed while being acquired.");
+    }
+
+    private static DateTimeOffset ToPostgresPrecision(DateTimeOffset value) =>
+        new(value.UtcTicks - value.UtcTicks % TimeSpan.TicksPerMicrosecond, TimeSpan.Zero);
 
     private async Task SaveInsertsAsync(CancellationToken token)
     {

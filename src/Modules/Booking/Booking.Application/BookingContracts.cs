@@ -4,6 +4,9 @@ using CinemaTicket.Application.Cqrs;
 using CinemaTicket.Application.Results;
 using FluentValidation;
 using Scheduling.Contracts;
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Booking.Application;
 
@@ -12,11 +15,60 @@ public sealed record InventoryDto(Guid ScreeningId, int LayoutVersion, IReadOnly
 public sealed record ReservationDto(Guid Id, Guid ScreeningId, IReadOnlyList<Guid> SeatIds,
     DateTimeOffset CreatedAtUtc, DateTimeOffset ExpiresAtUtc, ReservationStatus Status);
 
+/// <summary>Stable operation identity and canonical request fingerprint format for reservation creation.</summary>
+public static class ReservationIdempotency
+{
+    public const string Operation = "Booking.Reservations.Create";
+    public const short FingerprintVersion = 1;
+    public const int MaximumKeyLength = 64;
+
+    private static readonly byte[] DomainSeparator = Encoding.ASCII.GetBytes("CinemaTicket.Booking.Reservations.Create\0");
+
+    public static bool IsValidKey(string? key)
+    {
+        if (key is null || key.Length is < 1 or > MaximumKeyLength) return false;
+        foreach (var character in key)
+        {
+            if (!(character is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '_' or '~' or '-'))
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// SHA-256 over ASCII domain separator (including NUL), short version in big-endian,
+    /// screening Guid in lowercase N format (32 ASCII hex bytes), seat count as a 4-byte
+    /// big-endian integer, then each seat Guid in lowercase N format (32 ASCII hex bytes),
+    /// sorted ordinally. This makes Guid encoding explicit and seat order irrelevant.
+    /// </summary>
+    public static byte[] ComputeFingerprint(Guid screeningId, IReadOnlyList<Guid> seatIds)
+    {
+        ArgumentNullException.ThrowIfNull(seatIds);
+        var orderedSeats = seatIds.Select(id => id.ToString("N")).Order(StringComparer.Ordinal).ToArray();
+        var input = new byte[DomainSeparator.Length + sizeof(short) + 32 + sizeof(int) + orderedSeats.Length * 32];
+        var offset = 0;
+        DomainSeparator.CopyTo(input, offset);
+        offset += DomainSeparator.Length;
+        BinaryPrimitives.WriteInt16BigEndian(input.AsSpan(offset, sizeof(short)), FingerprintVersion);
+        offset += sizeof(short);
+        Encoding.ASCII.GetBytes(screeningId.ToString("N"), input.AsSpan(offset, 32));
+        offset += 32;
+        BinaryPrimitives.WriteInt32BigEndian(input.AsSpan(offset, sizeof(int)), orderedSeats.Length);
+        offset += sizeof(int);
+        foreach (var seat in orderedSeats)
+        {
+            Encoding.ASCII.GetBytes(seat, input.AsSpan(offset, 32));
+            offset += 32;
+        }
+        return SHA256.HashData(input);
+    }
+}
+
 public interface IBookingStore
 {
     Task<Result> InitializeAsync(ScreeningSnapshot snapshot, CancellationToken token);
     Task<InventoryDto?> GetInventoryAsync(Guid screeningId, CancellationToken token);
-    Task<Result<ReservationDto>> ReserveAsync(Guid screeningId, string actorId, IReadOnlyList<Guid> seatIds, CancellationToken token);
+    Task<Result<ReservationDto>> ReserveAsync(Guid screeningId, string actorId, string idempotencyKey, IReadOnlyList<Guid> seatIds, CancellationToken token);
     Task<ReservationDto?> GetReservationAsync(ReservationId id, string actorId, CancellationToken token);
     Task<Result<ReservationDto>> ConfirmAsync(ReservationId id, CancellationToken token);
 }
@@ -28,7 +80,7 @@ public interface IReservationExpiration
 
 public sealed record InitializeInventoryCommand(Guid ScreeningId) : ICommand<InventoryDto>;
 public sealed record GetInventoryQuery(Guid ScreeningId) : IQuery<InventoryDto>;
-public sealed record CreateReservationCommand(Guid ScreeningId, string ActorId, IReadOnlyList<Guid>? SeatIds) : ICommand<ReservationDto>;
+public sealed record CreateReservationCommand(Guid ScreeningId, string ActorId, string? IdempotencyKey, IReadOnlyList<Guid>? SeatIds) : ICommand<ReservationDto>;
 public sealed record GetReservationQuery(Guid ReservationId, string ActorId) : IQuery<ReservationDto>;
 
 public sealed class CreateReservationValidator : AbstractValidator<CreateReservationCommand>
@@ -38,6 +90,9 @@ public sealed class CreateReservationValidator : AbstractValidator<CreateReserva
         RuleFor(x => x.ScreeningId).NotEmpty().WithErrorCode("Booking.ScreeningId.Required");
         RuleFor(x => x.ActorId).Must(Reservation.IsValidActorId)
             .WithMessage("A valid actor id is required.").WithErrorCode("Booking.ActorId.Invalid");
+        RuleFor(x => x.IdempotencyKey).Cascade(CascadeMode.Stop)
+            .NotNull().WithMessage("An idempotency key is required.").WithErrorCode("Booking.IdempotencyKey.Required")
+            .Must(ReservationIdempotency.IsValidKey).WithMessage("The idempotency key format is invalid.").WithErrorCode("Booking.IdempotencyKey.Invalid");
         RuleFor(x => x.SeatIds).Cascade(CascadeMode.Stop)
             .NotNull().WithErrorCode("Booking.Seats.Required")
             .Must(ids => ids is { Count: >= 1 and <= Reservation.MaximumSeatCount })
@@ -77,7 +132,7 @@ public sealed class GetInventoryHandler(IBookingStore store) : IQueryHandler<Get
 public sealed class CreateReservationHandler(IBookingStore store) : ICommandHandler<CreateReservationCommand, ReservationDto>
 {
     public Task<Result<ReservationDto>> HandleAsync(CreateReservationCommand command, CancellationToken cancellationToken) =>
-        store.ReserveAsync(command.ScreeningId, command.ActorId, command.SeatIds ?? [], cancellationToken);
+        store.ReserveAsync(command.ScreeningId, command.ActorId, command.IdempotencyKey!, command.SeatIds ?? [], cancellationToken);
 }
 
 public sealed class GetReservationHandler(IBookingStore store) : IQueryHandler<GetReservationQuery, ReservationDto>

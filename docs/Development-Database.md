@@ -104,3 +104,7 @@ Use the same project and context arguments with `dotnet ef migrations has-pendin
 | `Booking__Expiration__PollInterval` | `00:00:02` | 1 second through 1 minute as a `TimeSpan` |
 
 Each worker iteration uses a fresh scope and at most one transaction per expired reservation. With the worker disabled, expired holds remain unavailable. Set the worker flag on each participating host to exercise cooperation through PostgreSQL.
+
+Phase 2 adds the Booking migration `DurableReservationIdempotency`. Apply it before running a host that accepts reservation creation requests with `Idempotency-Key`. The command above upgrades a Phase 1 Booking schema in place. Rolling back that migration removes retained replay records. Use a disposable database when verifying the rollback.
+
+With the Booking worker enabled, each poll also removes at most `Booking__Expiration__BatchSize` completed replay records older than 24 hours. Keys can remain past the retry window when cleanup is disabled or falls behind. [Phase 2 request contract](phases/PHASE-02-IDEMPOTENCY.md#public-contract)

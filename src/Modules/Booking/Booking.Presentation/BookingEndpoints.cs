@@ -53,14 +53,23 @@ public static class BookingEndpoints
             if (body is null) return MalformedProblem(context);
             var actorId = GetActorId(context);
             if (actorId is null) return HeaderProblem(context);
-            var command = new CreateReservationCommand(screeningId, actorId, body.SeatIds);
+            var idempotencyValues = context.Request.Headers["Idempotency-Key"];
+            // Preserve duplicate detection for CQRS validation even when values are empty or identical.
+            var idempotencyKey = idempotencyValues.Count switch
+            {
+                0 => null,
+                1 => idempotencyValues[0] ?? string.Empty,
+                _ => ","
+            };
+            var command = new CreateReservationCommand(screeningId, actorId, idempotencyKey, body.SeatIds);
             var result = await dispatcher.DispatchAsync(command, token);
             return result.IsSuccess ? Results.Created($"/api/v1/booking/reservations/{result.Value.Id}", result.Value) : result.ToProblemResult(context);
         }).Accepts<CreateReservationBody>("application/json")
             .Produces<ReservationDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         endpoints.MapGet("/api/v1/booking/reservations/{reservationId:guid}", async (Guid reservationId, IQueryDispatcher dispatcher, HttpContext context, CancellationToken token) =>
         {
             var actorId = GetActorId(context);

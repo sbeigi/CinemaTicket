@@ -2,7 +2,10 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.TestHost;
 using Npgsql;
 using Scheduling.Infrastructure;
 using Booking.Infrastructure;
@@ -19,7 +22,7 @@ internal sealed class BookingPostgresTestHarness : IAsyncDisposable
     public IServiceProvider Services => _factory.Services;
     public RequestLogs Logs { get; } = new();
 
-    public BookingPostgresTestHarness(CatalogPostgresFixture database)
+    public BookingPostgresTestHarness(CatalogPostgresFixture database, IInterceptor? bookingInterceptor = null)
     {
         Database = database;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -29,11 +32,16 @@ internal sealed class BookingPostgresTestHarness : IAsyncDisposable
             builder.UseSetting("ConnectionStrings:Scheduling", database.ConnectionString);
             builder.UseSetting("ConnectionStrings:Booking", database.ConnectionString);
             builder.ConfigureLogging(logging => logging.AddProvider(Logs).SetMinimumLevel(LogLevel.Debug));
+            if (bookingInterceptor is not null)
+            {
+                builder.ConfigureTestServices(services => services.ConfigureDbContext<BookingDbContext>(
+                    (_, options) => options.AddInterceptors(bookingInterceptor)));
+            }
         });
         Client = _factory.CreateClient();
     }
 
-    public async Task MigrateAsync()
+    public async Task MigrateAsync(string? bookingTargetMigration = null)
     {
         await using var scheduling = new SchedulingDbContext(new DbContextOptionsBuilder<SchedulingDbContext>()
             .UseNpgsql(Database.ConnectionString, p => p.MigrationsHistoryTable(SchedulingRegistration.MigrationsHistoryTable, SchedulingDbContext.Schema)).Options);
@@ -41,13 +49,15 @@ internal sealed class BookingPostgresTestHarness : IAsyncDisposable
 
         await using var booking = new BookingDbContext(new DbContextOptionsBuilder<BookingDbContext>()
             .UseNpgsql(Database.ConnectionString, p => p.MigrationsHistoryTable(BookingRegistration.MigrationsHistoryTable, BookingDbContext.Schema)).Options);
-        await booking.Database.MigrateAsync();
+        await booking.Database.MigrateAsync(bookingTargetMigration);
     }
 
-    public async Task<(Guid ScreeningId, Guid[] SeatIds)> SeedSnapshotAsync(int count)
+    public async Task<(Guid ScreeningId, Guid[] SeatIds)> SeedSnapshotAsync(int count, IReadOnlyList<Guid>? requestedSeatIds = null)
     {
         var screeningId = Guid.NewGuid();
-        var seatIds = Enumerable.Range(1, count).Select(_ => Guid.NewGuid()).ToArray();
+        var seatIds = requestedSeatIds?.ToArray() ?? Enumerable.Range(1, count).Select(_ => Guid.NewGuid()).ToArray();
+        if (seatIds.Length != count || seatIds.Any(id => id == Guid.Empty) || seatIds.Distinct().Count() != count)
+            throw new ArgumentException("The requested seat ids must be unique, non-empty, and match the requested count.", nameof(requestedSeatIds));
         await using var connection = new NpgsqlConnection(Database.ConnectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
@@ -79,12 +89,16 @@ internal sealed class BookingPostgresTestHarness : IAsyncDisposable
         await Client.PostAsync($"/api/v1/booking/screenings/{screeningId}/inventory", null, token);
 
     public async Task<HttpResponseMessage> ReserveAsync(Guid screeningId, string actorId, IReadOnlyCollection<Guid> seatIds, CancellationToken token = default)
+        => await ReserveAsync(screeningId, actorId, Guid.NewGuid().ToString("N"), seatIds, token);
+
+    public async Task<HttpResponseMessage> ReserveAsync(Guid screeningId, string actorId, string idempotencyKey, IReadOnlyCollection<Guid> seatIds, CancellationToken token = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/booking/screenings/{screeningId}/reservations")
         {
             Content = JsonContent.Create(new { seatIds })
         };
         request.Headers.Add("X-Actor-Id", actorId);
+        request.Headers.Add("Idempotency-Key", idempotencyKey);
         return await Client.SendAsync(request, token);
     }
 

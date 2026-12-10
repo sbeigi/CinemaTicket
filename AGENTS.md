@@ -13,6 +13,7 @@
 - Architecture tests must describe their actual coverage; performance claims require measurements. Completion reports must provide concrete evidence.
 - Use stable module-owned dotted codes with WithErrorCode. Missing and nonconforming codes use the generic public fallback with the original code retained for application diagnostics.
 - Register one scoped handler per request contract and keep constructors free of business side effects. Resolve dispatchers inside an HTTP or worker scope.
+- When a module implements durable request replay, commit the request claim, business writes, and replay result together. Keep the replay result separate from mutable read state. Resolve an uncertain commit through the original request identity before attempting the write again.
 
 ## Project objective and current priorities
 

@@ -36,3 +36,19 @@ internal sealed class ReservationSeat
     public Guid ReservationId { get; set; }
     public Guid SeatId { get; set; }
 }
+
+internal sealed class ReservationIdempotency
+{
+    public required string ActorId { get; set; }
+    public required string Operation { get; set; }
+    public required string IdempotencyKey { get; set; }
+    public short FingerprintVersion { get; set; }
+    public required byte[] RequestFingerprint { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset? CompletedAtUtc { get; set; }
+    public Guid? ReservationId { get; set; }
+    public Guid? ScreeningId { get; set; }
+    public Guid[]? SeatIds { get; set; }
+    public DateTimeOffset? OriginalCreatedAtUtc { get; set; }
+    public DateTimeOffset? OriginalExpiresAtUtc { get; set; }
+}

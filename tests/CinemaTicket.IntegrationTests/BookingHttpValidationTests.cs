@@ -44,6 +44,35 @@ public sealed class BookingHttpValidationTests : IClassFixture<BookingValidation
     }
 
     [Fact]
+    public async Task Idempotency_key_validation_rejects_missing_duplicate_malformed_and_oversized_values()
+    {
+        var uri = $"/api/v1/booking/screenings/{Guid.NewGuid()}/reservations";
+        using (var missing = await SendReservationAsync(uri, [Guid.NewGuid()], []))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+            Assert.Contains("Booking.IdempotencyKey.Required", await missing.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        using (var duplicate = await SendReservationAsync(uri, [Guid.NewGuid()], ["first", "second"]))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+            Assert.Contains("Booking.IdempotencyKey.Invalid", await duplicate.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        using (var malformed = await SendReservationAsync(uri, [Guid.NewGuid()], ["bad key"]))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+            Assert.Contains("Booking.IdempotencyKey.Invalid", await malformed.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        using (var oversized = await SendReservationAsync(uri, [Guid.NewGuid()], [new string('x', 65)]))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, oversized.StatusCode);
+            Assert.Contains("Booking.IdempotencyKey.Invalid", await oversized.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public async Task Reservation_validation_rejects_empty_and_oversized_seat_lists()
     {
         using (var empty = await SendReservationAsync(Guid.NewGuid(), []))
@@ -77,12 +106,16 @@ public sealed class BookingHttpValidationTests : IClassFixture<BookingValidation
     }
 
     private Task<HttpResponseMessage> SendReservationAsync(Guid screeningId, IReadOnlyCollection<Guid> seatIds)
+        => SendReservationAsync($"/api/v1/booking/screenings/{screeningId}/reservations", seatIds, [Guid.NewGuid().ToString("N")]);
+
+    private Task<HttpResponseMessage> SendReservationAsync(string uri, IReadOnlyCollection<Guid> seatIds, IReadOnlyCollection<string> idempotencyKeys)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/booking/screenings/{screeningId}/reservations")
+        var request = new HttpRequestMessage(HttpMethod.Post, uri)
         {
             Content = JsonContent.Create(new { seatIds })
         };
         request.Headers.Add("X-Actor-Id", "booking-validation-test");
+        foreach (var key in idempotencyKeys) request.Headers.TryAddWithoutValidation("Idempotency-Key", key);
         return _client.SendAsync(request);
     }
 }

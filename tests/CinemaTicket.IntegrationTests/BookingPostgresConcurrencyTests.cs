@@ -257,12 +257,12 @@ public sealed class BookingPostgresConcurrencyTests(CatalogPostgresFixture datab
         using (var initialized = await harness.InitializeAsync(screening)) Assert.Equal(HttpStatusCode.OK, initialized.StatusCode);
         await using var scope = harness.Services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IBookingStore>();
-        var first = await store.ReserveAsync(screening, "same-scope", [seats[0]], CancellationToken.None);
-        var repeat = await store.ReserveAsync(screening, "same-scope", [seats[0]], CancellationToken.None);
-        var second = await store.ReserveAsync(screening, "same-scope", [seats[1]], CancellationToken.None);
+        var first = await store.ReserveAsync(screening, "same-scope", "same-seat-request", [seats[0]], CancellationToken.None);
+        var repeat = await store.ReserveAsync(screening, "same-scope", "same-seat-request", [seats[0]], CancellationToken.None);
+        var second = await store.ReserveAsync(screening, "same-scope", "different-seat-request", [seats[1]], CancellationToken.None);
         Assert.True(first.IsSuccess, first.Error?.Code);
-        Assert.False(repeat.IsSuccess);
-        Assert.Equal(ErrorType.Conflict, repeat.Error!.Type);
+        Assert.True(repeat.IsSuccess, repeat.Error?.Code);
+        Assert.Equal(first.Value.Id, repeat.Value.Id);
         Assert.True(second.IsSuccess, second.Error?.Code);
         Assert.Equal((2L, 2L), await harness.CountReservationsAsync(screening));
     }
