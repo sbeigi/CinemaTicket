@@ -1,3 +1,4 @@
+using Catalog.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,8 @@ public static class CatalogPersistenceRegistration
         services.AddDbContext<CatalogDbContext>(options =>
             options.UseNpgsql(connectionString, postgres =>
                 postgres.MigrationsHistoryTable(MigrationsHistoryTable, CatalogDbContext.Schema)));
+
+        services.AddScoped<ISchedulingCatalog, SchedulingCatalog>();
 
         services.AddHealthChecks()
             .AddCheck<CatalogDatabaseHealthCheck>("catalog-database", tags: ["ready"]);

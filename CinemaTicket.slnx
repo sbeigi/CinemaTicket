@@ -8,6 +8,10 @@
   <Project Path="src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj" />
   <Project Path="src/Modules/Catalog/Catalog.Presentation/Catalog.Presentation.csproj" />
   <Project Path="src/Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj" />
+  <Project Path="src/Modules/Scheduling/Scheduling.Domain/Scheduling.Domain.csproj" />
+  <Project Path="src/Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj" />
+  <Project Path="src/Modules/Scheduling/Scheduling.Infrastructure/Scheduling.Infrastructure.csproj" />
+  <Project Path="src/Modules/Scheduling/Scheduling.Presentation/Scheduling.Presentation.csproj" />
   <Project Path="tests/CinemaTicket.UnitTests/CinemaTicket.UnitTests.csproj" />
   <Project Path="tests/CinemaTicket.IntegrationTests/CinemaTicket.IntegrationTests.csproj" />
   <Project Path="tests/CinemaTicket.ArchitectureTests/CinemaTicket.ArchitectureTests.csproj" />

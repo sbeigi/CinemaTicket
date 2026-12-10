@@ -16,6 +16,15 @@ public sealed class DependencyRulesTests
 
         var allowed = new HashSet<(string From, string To)>
         {
+            ("Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj", "Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj"),
+            ("Modules/Scheduling/Scheduling.Domain/Scheduling.Domain.csproj", "BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj"),
+            ("Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj", "Modules/Scheduling/Scheduling.Domain/Scheduling.Domain.csproj"),
+            ("Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj", "Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj"),
+            ("Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
+            ("Modules/Scheduling/Scheduling.Infrastructure/Scheduling.Infrastructure.csproj", "Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj"),
+            ("Modules/Scheduling/Scheduling.Presentation/Scheduling.Presentation.csproj", "Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj"),
+            ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Scheduling/Scheduling.Infrastructure/Scheduling.Infrastructure.csproj"),
+            ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Scheduling/Scheduling.Presentation/Scheduling.Presentation.csproj"),
             ("Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj", "BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj"),
             ("BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj", "BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj"),
             ("BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
@@ -36,6 +45,7 @@ public sealed class DependencyRulesTests
 
     [Theory]
     [InlineData("Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj")]
+    [InlineData("Modules/Scheduling/Scheduling.Domain/Scheduling.Domain.csproj")]
     [InlineData("BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj")]
     public void Domain_and_shared_kernel_have_no_framework_or_package_references(string project)
     {

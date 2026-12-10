@@ -90,3 +90,10 @@ Task 005.2 remains approved to proceed with documented limitations, not fully ve
 - Explicit tooling: `dotnet tool restore`, then `dotnet ef migrations list|script|database update --project src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj --startup-project src/Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj --context CatalogDbContext`. Set `ConnectionStrings__Catalog` in the local shell; no credential is stored in source. The API does not auto-apply migrations. The development database was not migrated or reset.
 - Verification: restore/build succeeded with 0 warnings/errors; database-independent tests passed (69 unit, 16 architecture, 20 integration); PostgreSQL tests passed (32, no skips); full suite passed (137: 69 unit, 16 architecture, 52 integration); NuGet audit found no vulnerable packages.
 - REV-17, REV-20, and REV-22 are resolved. REV-19 remains open (complete aggregate loading); REV-21 remains open (bounded readiness, diagnostics, and schema readiness). Cinema and Movie concurrency policy remains to be decided before exposing mutable endpoints.
+
+
+## Task 007 - Minimal Scheduling (verification incomplete)
+
+- Added Scheduling module, detached read-only Catalog contract, POST and GET endpoints, independent schema and initial migration. API startup does not apply migrations. See Task-007-Vertical-Slice.fa.md.
+- Restore and build passed; database-independent tests passed (69 unit, 17 architecture, 21 integration). NuGet audit found no vulnerable packages.
+- Database-only and full runs failed because CINEMATICKET_TEST_CONNECTION_STRING is not configured. Actual migration and PostgreSQL integration verification remain outstanding. Do not treat Task 007 as fully verified; use a dedicated test server, never the existing development database.

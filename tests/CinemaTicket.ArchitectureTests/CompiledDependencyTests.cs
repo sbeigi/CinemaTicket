@@ -17,7 +17,11 @@ public sealed class CompiledDependencyTests
         ["Catalog.Application"] = ["Catalog.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
         ["Catalog.Infrastructure"] = ["Catalog.Application", "Catalog.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.Infrastructure", "CinemaTicket.SharedKernel"],
         ["Catalog.Presentation"] = ["Catalog.Application", "Catalog.Contracts", "CinemaTicket.Application"],
-        ["CinemaTicket.Api"] = ["Catalog.Presentation", "Catalog.Infrastructure", "CinemaTicket.Application"]
+        ["Scheduling.Domain"] = ["CinemaTicket.SharedKernel"],
+        ["Scheduling.Application"] = ["Scheduling.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
+        ["Scheduling.Infrastructure"] = ["Scheduling.Application", "Scheduling.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
+        ["Scheduling.Presentation"] = ["Scheduling.Application", "CinemaTicket.Application"],
+        ["CinemaTicket.Api"] = ["Catalog.Presentation", "Catalog.Infrastructure", "CinemaTicket.Application", "Scheduling.Application", "Scheduling.Infrastructure", "Scheduling.Presentation"]
     };
 
     [Fact]
@@ -64,10 +68,10 @@ public sealed class CompiledDependencyTests
             reference.Split('.').Any(part => part is "Domain" or "Application" or "Infrastructure" or "Presentation" or "Contracts"))
             return !Allowed[source].Contains(reference);
 
-        if (source is "Catalog.Domain" or "Catalog.Contracts" or "CinemaTicket.SharedKernel")
+        if (source is "Catalog.Domain" or "Scheduling.Domain" or "Catalog.Contracts" or "CinemaTicket.SharedKernel")
             return reference != "netstandard" && reference != "System" && !reference.StartsWith("System.", StringComparison.Ordinal);
 
-        return source is "Catalog.Application" or "CinemaTicket.Application" &&
+        return source is "Catalog.Application" or "Scheduling.Application" or "CinemaTicket.Application" &&
             (reference.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) ||
              reference.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) ||
              reference.StartsWith("Npgsql", StringComparison.Ordinal));

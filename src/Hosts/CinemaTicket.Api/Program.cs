@@ -1,4 +1,7 @@
 using Catalog.Presentation;
+using Scheduling.Application;
+using Scheduling.Infrastructure;
+using Scheduling.Presentation;
 using Catalog.Infrastructure;
 using CinemaTicket.Application;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -7,8 +10,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseDefaultServiceProvider(options => { options.ValidateScopes = true; options.ValidateOnBuild = true; });
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
-builder.Services.AddCinemaTicketApplication();
+builder.Services.AddCinemaTicketApplication(typeof(CreateScreeningValidator).Assembly);
 builder.Services.AddCatalogPersistence(builder.Configuration);
+builder.Services.AddScheduling(builder.Configuration);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -20,6 +24,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     Predicate = registration => registration.Tags.Contains("ready")
 });
 app.MapCatalogEndpoints();
+app.MapSchedulingEndpoints();
 app.Run();
 
 public partial class Program;
