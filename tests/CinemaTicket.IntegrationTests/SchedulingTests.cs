@@ -8,7 +8,10 @@ using Catalog.Domain.ValueObjects;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Scheduling.Application;
+using Scheduling.Contracts;
 using Scheduling.Infrastructure;
 using Xunit;
 
@@ -80,7 +83,58 @@ public sealed class SchedulingDatabaseTests(CatalogPostgresFixture fixture)
         var loaded = await client.GetFromJsonAsync<ScreeningDto>(response.Headers.Location);
         Assert.Equal(created.Id, loaded!.Id);
         Assert.Equal("A1", Assert.Single(loaded.Seats).Number);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var snapshotReader = scope.ServiceProvider.GetRequiredService<IScreeningSnapshotReader>();
+        var snapshot = await snapshotReader.FindAsync(created.Id, default);
+        Assert.NotNull(snapshot);
+        Assert.Equal(created.Id, snapshot.ScreeningId);
+        Assert.Equal(1, snapshot.LayoutVersion);
+        Assert.Equal(new ScreeningSeatSnapshot(graph.Enabled.Id.Value, "A1", 1, 1, "VIP"), Assert.Single(snapshot.Seats));
+        Assert.Throws<NotSupportedException>(() => ((IList<ScreeningSeatSnapshot>)snapshot.Seats).Clear());
+        Assert.Null(await snapshotReader.FindAsync(Guid.NewGuid(), default));
     }
+
+    [Fact]
+    public async Task Catalog_and_scheduling_keep_separate_migration_histories_on_a_fresh_database()
+    {
+        var disposable = new CatalogPostgresFixture();
+        await disposable.InitializeAsync();
+        try
+        {
+            await VerifyHistoriesAsync(disposable.ConnectionString);
+        }
+        finally
+        {
+            await disposable.DisposeAsync();
+        }
+    }
+
+    private static async Task VerifyHistoriesAsync(string connectionString)
+    {
+        await using var scheduling = new SchedulingDbContext(new DbContextOptionsBuilder<SchedulingDbContext>()
+            .UseNpgsql(connectionString, postgres =>
+                postgres.MigrationsHistoryTable(SchedulingRegistration.MigrationsHistoryTable, SchedulingDbContext.Schema))
+            .Options);
+        await scheduling.Database.MigrateAsync();
+        await scheduling.Database.MigrateAsync();
+        Assert.False(scheduling.Database.HasPendingModelChanges());
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("""
+            SELECT "MigrationId" FROM catalog."__CatalogMigrationsHistory"
+            UNION ALL
+            SELECT "MigrationId" FROM scheduling."__SchedulingMigrationsHistory"
+            ORDER BY 1
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.EndsWith("_InitialCatalog", reader.GetString(0));
+        Assert.True(await reader.ReadAsync());
+        Assert.EndsWith("_InitialScheduling", reader.GetString(0));
+        Assert.False(await reader.ReadAsync());
+    }
+
     [Fact]
     public async Task Api_rejects_missing_ineligible_and_wrong_owner_references()
     {

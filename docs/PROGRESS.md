@@ -92,8 +92,17 @@ Task 005.2 remains approved to proceed with documented limitations, not fully ve
 - REV-17, REV-20, and REV-22 are resolved. REV-19 remains open (complete aggregate loading); REV-21 remains open (bounded readiness, diagnostics, and schema readiness). Cinema and Movie concurrency policy remains to be decided before exposing mutable endpoints.
 
 
-## Task 007 - Minimal Scheduling (verification incomplete)
+## Task 007 - Minimal Scheduling
 
 - Added Scheduling module, detached read-only Catalog contract, POST and GET endpoints, independent schema and initial migration. API startup does not apply migrations. See Task-007-Vertical-Slice.fa.md.
 - Restore and build passed; database-independent tests passed (69 unit, 17 architecture, 21 integration). NuGet audit found no vulnerable packages.
-- Database-only and full runs failed because CINEMATICKET_TEST_CONNECTION_STRING is not configured. Actual migration and PostgreSQL integration verification remain outstanding. Do not treat Task 007 as fully verified; use a dedicated test server, never the existing development database.
+- Phase 1 reran the original 34 PostgreSQL tests on a dedicated PostgreSQL 18.7 server in WSL using owned disposable databases. All passed. A fresh-database check also confirmed separate Catalog and Scheduling histories and a clean model snapshot after migration replay.
+- The database tests exercised Scheduling POST and GET, persisted enabled-seat snapshots across Catalog layout changes, and missing, inactive, archived, and wrong-owner Catalog references. The Scheduling contract projects the same persisted snapshot and defensively copies its read-only seat collection.
+
+## Phase 1 - Advanced Booking
+
+- Approved for the Phase 1 laboratory scope. Booking owns inventory, temporary holds, confirmation, and expiration in its PostgreSQL schema. Scheduling supplies the immutable snapshot through a read contract.
+- Verified A-K against PostgreSQL, including one winner from 24 contenders, overlapping and disjoint holds, inventory initialization, stale ownership, rollback, and durable recovery after an injected expiration commit failure. Four HTTP endpoints exercised the Host, dispatcher, validation, and ProblemDetails.
+- Restore and build passed with zero warnings and errors. The database-independent filter passed 124 tests. The PostgreSQL filter passed 54 tests. The full suite passed 178 tests with zero skips. NuGet Audit reported no known vulnerable packages and all three EF models matched their snapshots.
+- Verified on a dedicated WSL PostgreSQL 18.7 server with fixture-owned disposable databases. Booking expiration is opt-in after migration. The actor header represents an educational identity and confirmation uses the trusted Booking contract.
+- See the [phase plan and verification report](phases/PHASE-01-BOOKING.md) and [Persian engineering guide](education/PHASE-01-BOOKING.fa.md).

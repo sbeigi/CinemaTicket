@@ -22,9 +22,21 @@ public sealed class DependencyRulesTests
             ("Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj", "Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj"),
             ("Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
             ("Modules/Scheduling/Scheduling.Infrastructure/Scheduling.Infrastructure.csproj", "Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj"),
+            ("Modules/Scheduling/Scheduling.Infrastructure/Scheduling.Infrastructure.csproj", "Modules/Scheduling/Scheduling.Contracts/Scheduling.Contracts.csproj"),
             ("Modules/Scheduling/Scheduling.Presentation/Scheduling.Presentation.csproj", "Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj"),
             ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Scheduling/Scheduling.Infrastructure/Scheduling.Infrastructure.csproj"),
             ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Scheduling/Scheduling.Presentation/Scheduling.Presentation.csproj"),
+            ("Modules/Booking/Booking.Application/Booking.Application.csproj", "Modules/Booking/Booking.Domain/Booking.Domain.csproj"),
+            ("Modules/Booking/Booking.Application/Booking.Application.csproj", "Modules/Booking/Booking.Contracts/Booking.Contracts.csproj"),
+            ("Modules/Booking/Booking.Application/Booking.Application.csproj", "Modules/Scheduling/Scheduling.Contracts/Scheduling.Contracts.csproj"),
+            ("Modules/Booking/Booking.Application/Booking.Application.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
+            ("Modules/Booking/Booking.Infrastructure/Booking.Infrastructure.csproj", "Modules/Booking/Booking.Application/Booking.Application.csproj"),
+            ("Modules/Booking/Booking.Infrastructure/Booking.Infrastructure.csproj", "Modules/Booking/Booking.Domain/Booking.Domain.csproj"),
+            ("Modules/Booking/Booking.Infrastructure/Booking.Infrastructure.csproj", "Modules/Scheduling/Scheduling.Contracts/Scheduling.Contracts.csproj"),
+            ("Modules/Booking/Booking.Presentation/Booking.Presentation.csproj", "Modules/Booking/Booking.Application/Booking.Application.csproj"),
+            ("Modules/Booking/Booking.Presentation/Booking.Presentation.csproj", "Modules/Booking/Booking.Contracts/Booking.Contracts.csproj"),
+            ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Booking/Booking.Infrastructure/Booking.Infrastructure.csproj"),
+            ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Booking/Booking.Presentation/Booking.Presentation.csproj"),
             ("Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj", "BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj"),
             ("BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj", "BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj"),
             ("BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
@@ -46,12 +58,24 @@ public sealed class DependencyRulesTests
     [Theory]
     [InlineData("Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj")]
     [InlineData("Modules/Scheduling/Scheduling.Domain/Scheduling.Domain.csproj")]
+    [InlineData("Modules/Booking/Booking.Domain/Booking.Domain.csproj")]
     [InlineData("BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj")]
     public void Domain_and_shared_kernel_have_no_framework_or_package_references(string project)
     {
         var file = Path.Combine(FindRoot(), "src", project);
         var xml = XDocument.Load(file);
         if (project.StartsWith("BuildingBlocks/", StringComparison.Ordinal)) Assert.Empty(xml.Descendants("ProjectReference"));
+        Assert.Empty(xml.Descendants("PackageReference"));
+        Assert.Empty(xml.Descendants("FrameworkReference"));
+    }
+
+    [Theory]
+    [InlineData("Modules/Scheduling/Scheduling.Contracts/Scheduling.Contracts.csproj")]
+    [InlineData("Modules/Booking/Booking.Contracts/Booking.Contracts.csproj")]
+    public void Module_contract_projects_only_use_the_base_library(string project)
+    {
+        var xml = XDocument.Load(Path.Combine(FindRoot(), "src", project));
+        Assert.Empty(xml.Descendants("ProjectReference"));
         Assert.Empty(xml.Descendants("PackageReference"));
         Assert.Empty(xml.Descendants("FrameworkReference"));
     }

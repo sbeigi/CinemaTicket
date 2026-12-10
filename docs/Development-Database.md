@@ -80,3 +80,27 @@ dotnet ef database update --project src/Modules/Catalog/Catalog.Infrastructure/C
 The API never applies migrations automatically. Review the resolved connection target before running `database update`; do not run it against the development database without explicit authorization. Do not put credentials in command examples, tracked files, or logs.
 
 Seat number and row/position uniqueness are PostgreSQL `DEFERRABLE INITIALLY DEFERRED` constraints installed with SQL in the module migration. They are intentionally absent from the EF model and model snapshot so EF does not try to order swap updates around modeled unique indexes. Future Catalog migrations must preserve these constraints explicitly; EF snapshot comparison cannot detect their presence or drift.
+
+## Scheduling and Booking migrations
+
+For a fresh disposable database, apply Catalog, Scheduling, then Booking explicitly. That order follows the workflow from Catalog eligibility to Scheduling snapshot to Booking inventory. Set `ConnectionStrings__Catalog`, `ConnectionStrings__Scheduling`, and `ConnectionStrings__Booking` to the intended disposable database in the tool's environment. Scheduling and Booking fall back to the Catalog connection string when their own setting is absent.
+
+```powershell
+dotnet tool restore
+dotnet ef database update --project src/Modules/Catalog/Catalog.Infrastructure --startup-project src/Hosts/CinemaTicket.Api --context CatalogDbContext
+dotnet ef database update --project src/Modules/Scheduling/Scheduling.Infrastructure --startup-project src/Hosts/CinemaTicket.Api --context SchedulingDbContext
+dotnet ef database update --project src/Modules/Booking/Booking.Infrastructure --startup-project src/Hosts/CinemaTicket.Api --context BookingDbContext
+```
+
+Use the same project and context arguments with `dotnet ef migrations has-pending-model-changes` to compare each current model with its build-time snapshot. History tables are `catalog."__CatalogMigrationsHistory"`, `scheduling."__SchedulingMigrationsHistory"`, and `booking."__BookingMigrationsHistory"`. The API uses the existing schemas when it starts.
+
+### Booking configuration
+
+| Environment variable | Default | Supported values |
+| --- | --- | --- |
+| `Booking__Reservation__Duration` | `00:05:00` | 1 second through 30 minutes as a `TimeSpan` |
+| `Booking__Expiration__Enabled` | `false` | Set to `true` after applying the Booking migration to run the hosted worker |
+| `Booking__Expiration__BatchSize` | `25` | 1 through 200 reservations per poll |
+| `Booking__Expiration__PollInterval` | `00:00:02` | 1 second through 1 minute as a `TimeSpan` |
+
+Each worker iteration uses a fresh scope and at most one transaction per expired reservation. With the worker disabled, expired holds remain unavailable. Set the worker flag on each participating host to exercise cooperation through PostgreSQL.

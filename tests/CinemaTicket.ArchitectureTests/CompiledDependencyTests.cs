@@ -17,11 +17,18 @@ public sealed class CompiledDependencyTests
         ["Catalog.Application"] = ["Catalog.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
         ["Catalog.Infrastructure"] = ["Catalog.Application", "Catalog.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.Infrastructure", "CinemaTicket.SharedKernel"],
         ["Catalog.Presentation"] = ["Catalog.Application", "Catalog.Contracts", "CinemaTicket.Application"],
+        ["Scheduling.Contracts"] = [],
         ["Scheduling.Domain"] = ["CinemaTicket.SharedKernel"],
         ["Scheduling.Application"] = ["Scheduling.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
-        ["Scheduling.Infrastructure"] = ["Scheduling.Application", "Scheduling.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
+        ["Scheduling.Infrastructure"] = ["Scheduling.Application", "Scheduling.Domain", "Scheduling.Contracts", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
         ["Scheduling.Presentation"] = ["Scheduling.Application", "CinemaTicket.Application"],
-        ["CinemaTicket.Api"] = ["Catalog.Presentation", "Catalog.Infrastructure", "CinemaTicket.Application", "Scheduling.Application", "Scheduling.Infrastructure", "Scheduling.Presentation"]
+        ["Booking.Domain"] = [],
+        ["Booking.Contracts"] = [],
+        ["Booking.Application"] = ["Booking.Domain", "Booking.Contracts", "Scheduling.Contracts", "CinemaTicket.Application"],
+        ["Booking.Infrastructure"] = ["Booking.Application", "Booking.Domain", "Booking.Contracts", "Scheduling.Contracts", "CinemaTicket.Application"],
+        ["Booking.Presentation"] = ["Booking.Application", "Booking.Contracts", "CinemaTicket.Application"],
+        ["CinemaTicket.Api"] = ["Catalog.Presentation", "Catalog.Infrastructure", "CinemaTicket.Application", "Scheduling.Application",
+            "Scheduling.Infrastructure", "Scheduling.Presentation", "Booking.Application", "Booking.Infrastructure", "Booking.Presentation"]
     };
 
     [Fact]
@@ -55,6 +62,13 @@ public sealed class CompiledDependencyTests
     [InlineData("CinemaTicket.Application", "Catalog.Infrastructure")]
     [InlineData("Catalog.Application", "Microsoft.AspNetCore.Http")]
     [InlineData("Catalog.Presentation", "Booking.Infrastructure")]
+    [InlineData("Scheduling.Contracts", "Scheduling.Domain")]
+    [InlineData("Booking.Contracts", "Booking.Domain")]
+    [InlineData("Booking.Domain", "Microsoft.EntityFrameworkCore")]
+    [InlineData("Booking.Application", "Scheduling.Domain")]
+    [InlineData("Booking.Infrastructure", "Scheduling.Infrastructure")]
+    [InlineData("Booking.Infrastructure", "Catalog.Infrastructure")]
+    [InlineData("Booking.Presentation", "Booking.Infrastructure")]
     [InlineData("CinemaTicket.Api", "CinemaTicket.IntegrationTests")]
     public void Forbidden_reference_examples_are_rejected(string source, string reference) =>
         Assert.True(IsForbidden(source, reference));
@@ -68,10 +82,11 @@ public sealed class CompiledDependencyTests
             reference.Split('.').Any(part => part is "Domain" or "Application" or "Infrastructure" or "Presentation" or "Contracts"))
             return !Allowed[source].Contains(reference);
 
-        if (source is "Catalog.Domain" or "Scheduling.Domain" or "Catalog.Contracts" or "CinemaTicket.SharedKernel")
+        if (source.EndsWith(".Domain", StringComparison.Ordinal) || source.EndsWith(".Contracts", StringComparison.Ordinal) ||
+            source == "CinemaTicket.SharedKernel")
             return reference != "netstandard" && reference != "System" && !reference.StartsWith("System.", StringComparison.Ordinal);
 
-        return source is "Catalog.Application" or "Scheduling.Application" or "CinemaTicket.Application" &&
+        return source.EndsWith(".Application", StringComparison.Ordinal) &&
             (reference.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) ||
              reference.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) ||
              reference.StartsWith("Npgsql", StringComparison.Ordinal));

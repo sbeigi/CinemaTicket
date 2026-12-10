@@ -13,7 +13,7 @@ PostgreSQL schema ownership belongs to each module's infrastructure. Cross-modul
 
 Architecture tests check declared project edges and compiled assembly references. Contracts permit only base library references, so external domain or persistence types cannot appear in their compiled public signatures. The checks cover static references and known project boundaries. Runtime reflection, external plug-ins, and unused references introduced by imported build files may require additional review.
 
-Catalog owns cinemas, auditoriums, physical seat layouts and movies. Screening inventory and reservations belong to Scheduling and Booking. See ADR-0005 and `docs/Catalog-Domain.md`.
+Catalog owns cinemas, auditoriums, physical seat layouts and movies. Scheduling owns immutable snapshots of the enabled seats for each screening. Booking copies a snapshot through `Scheduling.Contracts` and owns independent inventory rows, active seat assignments, and reservation history in its own schema. See ADR-0005, `docs/Catalog-Domain.md`, and the [Phase 1 plan](phases/PHASE-01-BOOKING.md).
 
 ## Revised project objective
 

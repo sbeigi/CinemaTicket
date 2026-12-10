@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Scheduling.Application;
+using Scheduling.Contracts;
 using Scheduling.Domain;
 
 namespace Scheduling.Infrastructure;
@@ -15,6 +16,7 @@ public static class SchedulingRegistration
         if (string.IsNullOrWhiteSpace(connection)) throw new InvalidOperationException("A Scheduling or Catalog connection string is required.");
         services.AddDbContext<SchedulingDbContext>(options => options.UseNpgsql(connection, pg => pg.MigrationsHistoryTable(MigrationsHistoryTable, SchedulingDbContext.Schema)));
         services.AddScoped<IScreeningStore, ScreeningStore>();
+        services.AddScoped<IScreeningSnapshotReader, ScreeningSnapshotReader>();
         services.AddCommandHandler<CreateScreeningCommand, ScreeningDto, CreateScreeningHandler>();
         services.AddQueryHandler<GetScreeningQuery, ScreeningDto, GetScreeningHandler>();
         return services;
