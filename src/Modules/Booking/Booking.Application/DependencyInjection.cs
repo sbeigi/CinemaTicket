@@ -9,6 +9,7 @@ public static class DependencyInjection
     public static IServiceCollection AddBookingApplication(this IServiceCollection services)
     {
         services.AddCommandHandler<InitializeInventoryCommand, InventoryDto, InitializeInventoryHandler>();
+        services.AddCommandHandler<ProcessScreeningCreatedCommand, ScreeningEventProcessingOutcome, ProcessScreeningCreatedHandler>();
         services.AddQueryHandler<GetInventoryQuery, InventoryDto, GetInventoryHandler>();
         services.AddCommandHandler<CreateReservationCommand, ReservationDto, CreateReservationHandler>();
         services.AddQueryHandler<GetReservationQuery, ReservationDto, GetReservationHandler>();

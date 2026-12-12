@@ -52,3 +52,14 @@ internal sealed class ReservationIdempotency
     public DateTimeOffset? OriginalCreatedAtUtc { get; set; }
     public DateTimeOffset? OriginalExpiresAtUtc { get; set; }
 }
+
+internal sealed class InboxMessage
+{
+    public required string Consumer { get; set; }
+    public Guid MessageId { get; set; }
+    public required string EventType { get; set; }
+    public int ContractVersion { get; set; }
+    public required byte[] PayloadFingerprint { get; set; }
+    public DateTimeOffset ReceivedAtUtc { get; set; }
+    public DateTimeOffset? ProcessedAtUtc { get; set; }
+}

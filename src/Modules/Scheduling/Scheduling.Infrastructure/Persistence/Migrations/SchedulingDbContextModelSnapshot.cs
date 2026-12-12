@@ -23,6 +23,94 @@ namespace Scheduling.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CinemaTicket.Infrastructure.Messaging.OutboxMessage", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<Guid?>("CausationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("causation_id");
+
+                    b.Property<int>("ContractVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("contract_version");
+
+                    b.Property<Guid>("CorrelationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("event_type");
+
+                    b.Property<long>("FencingToken")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fencing_token");
+
+                    b.Property<string>("LastFailure")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("last_failure");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at_utc");
+
+                    b.Property<Guid?>("LeaseOwner")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lease_owner");
+
+                    b.Property<DateTimeOffset>("NextAttemptAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at_utc")
+                        .HasDefaultValueSql("statement_timestamp()");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("state");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("LeaseExpiresAtUtc", "MessageId")
+                        .HasDatabaseName("ix_outbox_processing")
+                        .HasFilter("state = 'processing'");
+
+                    b.HasIndex("NextAttemptAtUtc", "MessageId")
+                        .HasDatabaseName("ix_outbox_pending")
+                        .HasFilter("state = 'pending'");
+
+                    b.ToTable("outbox_messages", "scheduling", t =>
+                        {
+                            t.HasCheckConstraint("ck_outbox_counters", "contract_version > 0 AND attempt_count >= 0 AND fencing_token >= attempt_count");
+
+                            t.HasCheckConstraint("ck_outbox_lifecycle", "(state = 'pending' AND lease_owner IS NULL AND lease_expires_at_utc IS NULL AND published_at_utc IS NULL)\nOR (state = 'processing' AND lease_owner IS NOT NULL AND lease_expires_at_utc IS NOT NULL AND published_at_utc IS NULL)\nOR (state = 'published' AND lease_owner IS NULL AND lease_expires_at_utc IS NULL AND published_at_utc IS NOT NULL)\nOR (state = 'failed' AND lease_owner IS NULL AND lease_expires_at_utc IS NULL AND published_at_utc IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Scheduling.Domain.Screening", b =>
                 {
                     b.Property<Guid>("Id")

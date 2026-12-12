@@ -1,4 +1,5 @@
 using Booking.Infrastructure.Persistence;
+using CinemaTicket.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace Booking.Infrastructure;
@@ -12,10 +13,12 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
     internal DbSet<Reservation> Reservations => Set<Reservation>();
     internal DbSet<ReservationSeat> ReservationSeats => Set<ReservationSeat>();
     internal DbSet<ReservationIdempotency> ReservationIdempotency => Set<ReservationIdempotency>();
+    internal DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BookingDbContext).Assembly);
+        OutboxMessage.Configure(modelBuilder, Schema);
     }
 }

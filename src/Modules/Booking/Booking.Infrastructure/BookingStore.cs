@@ -2,8 +2,10 @@ using System.Data;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Booking.Application;
+using Booking.Contracts;
 using Booking.Domain;
 using Booking.Infrastructure.Persistence;
+using CinemaTicket.Infrastructure.Messaging;
 using CinemaTicket.Application.Results;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -15,8 +17,9 @@ using BookingIdempotency = Booking.Application.ReservationIdempotency;
 
 namespace Booking.Infrastructure;
 
-internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOptions options) : IBookingStore, IReservationExpiration, IReservationIdempotencyCleanup
+internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOptions options) : IBookingStore, IReservationExpiration, IReservationIdempotencyCleanup, IBookingScreeningEventStore
 {
+    private const string ScreeningCreatedConsumer = "Booking.InitializeScreeningInventory";
     private const short Available = (short)SeatAvailability.Available;
     private const short SeatHeld = (short)SeatAvailability.Held;
     private const short Booked = (short)SeatAvailability.Booked;
@@ -24,45 +27,96 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
     private const short Confirmed = (short)ReservationStatus.Confirmed;
     private const short Expired = (short)ReservationStatus.Expired;
 
+    public async Task<Result<ScreeningEventProcessingOutcome>> ProcessAsync(ScreeningCreatedV1 message, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        if (message.MessageId == Guid.Empty || message.OccurredAtUtc == default || message.OccurredAtUtc.Offset != TimeSpan.Zero ||
+            message.CorrelationId == Guid.Empty || message.CausationId == Guid.Empty)
+            return Result<ScreeningEventProcessingOutcome>.Failure(new Error("Booking.ScreeningEvent.Invalid", "The screening event metadata is invalid.", ErrorType.Validation));
+        var snapshot = new ScreeningSnapshot(message.ScreeningId, message.LayoutVersion, message.Seats);
+        var validation = ValidateSnapshot(snapshot);
+        if (validation is not null) return Result<ScreeningEventProcessingOutcome>.Failure(validation);
+
+        // Keep the V1 projection stable when adding fields to the wire contract.
+        var fingerprint = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            message.MessageId,
+            message.OccurredAtUtc,
+            message.CorrelationId,
+            message.CausationId,
+            message.ScreeningId,
+            message.LayoutVersion,
+            Seats = message.Seats.Select(seat => new { seat.SeatId, seat.Number, seat.Row, seat.Position, seat.Category })
+        }));
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
+        var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO booking.inbox_messages
+                (consumer, message_id, event_type, contract_version, payload_fingerprint, received_at_utc, processed_at_utc)
+            VALUES ({ScreeningCreatedConsumer}, {message.MessageId}, {ScreeningCreatedV1.LogicalEventType}, {ScreeningCreatedV1.Version}, {fingerprint}, clock_timestamp(), NULL)
+            ON CONFLICT (consumer, message_id) DO NOTHING
+            """, token);
+        if (inserted == 0)
+        {
+            var existing = await db.InboxMessages.AsNoTracking().SingleAsync(x => x.Consumer == ScreeningCreatedConsumer && x.MessageId == message.MessageId, token);
+            if (existing.EventType != ScreeningCreatedV1.LogicalEventType || existing.ContractVersion != ScreeningCreatedV1.Version ||
+                !CryptographicOperations.FixedTimeEquals(existing.PayloadFingerprint, fingerprint))
+                return Result<ScreeningEventProcessingOutcome>.Failure(new Error("Booking.Inbox.IdentityConflict", "The message identity was previously used for different content.", ErrorType.Conflict));
+            if (existing.ProcessedAtUtc is null)
+                throw new InvalidOperationException("A committed Inbox claim is missing its completion time.");
+            await transaction.CommitAsync(token);
+            return Result<ScreeningEventProcessingOutcome>.Success(ScreeningEventProcessingOutcome.Duplicate);
+        }
+
+        var applied = await InitializeInventoryInTransactionAsync(snapshot, token);
+        if (applied.IsFailure) return Result<ScreeningEventProcessingOutcome>.Failure(applied.Error!);
+        var processed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE booking.inbox_messages SET processed_at_utc = clock_timestamp()
+            WHERE consumer = {ScreeningCreatedConsumer} AND message_id = {message.MessageId} AND processed_at_utc IS NULL
+            """, token);
+        if (processed != 1) throw new InvalidOperationException("Inbox processing claim was not completed.");
+
+        await transaction.CommitAsync(token);
+        return Result<ScreeningEventProcessingOutcome>.Success(ScreeningEventProcessingOutcome.Applied);
+    }
+
+    private async Task<Result> InitializeInventoryInTransactionAsync(ScreeningSnapshot snapshot, CancellationToken token)
+    {
+        var hash = ComputeSnapshotHash(snapshot);
+        var markerInserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO booking.screening_inventories (screening_id, layout_version, snapshot_hash, initialized_at_utc)
+            VALUES ({snapshot.ScreeningId}, {snapshot.LayoutVersion}, {hash}, clock_timestamp())
+            ON CONFLICT (screening_id) DO NOTHING
+            """, token);
+        if (markerInserted == 1)
+        {
+            db.InventorySeats.AddRange(snapshot.Seats.Select(seat => new InventorySeat
+            {
+                ScreeningId = snapshot.ScreeningId, SeatId = seat.SeatId, Number = seat.Number,
+                Row = seat.Row, Position = seat.Position, Category = seat.Category, Availability = Available
+            }));
+            await SaveInsertsAsync(token);
+        }
+        else
+        {
+            var marker = await db.ScreeningInventories.AsNoTracking().SingleAsync(x => x.ScreeningId == snapshot.ScreeningId, token);
+            if (marker.LayoutVersion != snapshot.LayoutVersion || !CryptographicOperations.FixedTimeEquals(marker.SnapshotHash, hash))
+                return Result.Failure(new Error("Booking.Snapshot.Conflict", "The screening inventory was initialized from a different immutable snapshot.", ErrorType.Conflict));
+            var count = await db.InventorySeats.CountAsync(x => x.ScreeningId == snapshot.ScreeningId, token);
+            if (count != snapshot.Seats.Count) throw new InvalidOperationException("Booking inventory marker and seat rows are inconsistent.");
+        }
+
+        return Result.Success();
+    }
+
     public async Task<Result> InitializeAsync(ScreeningSnapshot snapshot, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var validation = ValidateSnapshot(snapshot);
         if (validation is not null) return Result.Failure(validation);
 
-        var hash = ComputeSnapshotHash(snapshot);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
-        var markerInserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO booking.screening_inventories (screening_id, layout_version, snapshot_hash, initialized_at_utc)
-            VALUES ({snapshot.ScreeningId}, {snapshot.LayoutVersion}, {hash}, clock_timestamp())
-            ON CONFLICT (screening_id) DO NOTHING
-            """, token);
-
-        if (markerInserted == 1)
-        {
-            db.InventorySeats.AddRange(snapshot.Seats.Select(seat => new InventorySeat
-            {
-                ScreeningId = snapshot.ScreeningId,
-                SeatId = seat.SeatId,
-                Number = seat.Number,
-                Row = seat.Row,
-                Position = seat.Position,
-                Category = seat.Category,
-                Availability = Available
-            }));
-            await SaveInsertsAsync(token);
-        }
-        else
-        {
-            // Read Committed sees the committed marker after the unique-key conflict resolves.
-            var marker = await db.ScreeningInventories.AsNoTracking().SingleAsync(x => x.ScreeningId == snapshot.ScreeningId, token);
-            if (marker.LayoutVersion != snapshot.LayoutVersion || !CryptographicOperations.FixedTimeEquals(marker.SnapshotHash, hash))
-                return Result.Failure(new Error("Booking.Snapshot.Conflict", "The screening inventory was initialized from a different immutable snapshot.", ErrorType.Conflict));
-
-            var count = await db.InventorySeats.CountAsync(x => x.ScreeningId == snapshot.ScreeningId, token);
-            if (count != snapshot.Seats.Count)
-                throw new InvalidOperationException("Booking inventory marker and seat rows are inconsistent.");
-        }
+        var initialized = await InitializeInventoryInTransactionAsync(snapshot, token);
+        if (initialized.IsFailure) return initialized;
 
         await transaction.CommitAsync(token);
         return Result.Success();
@@ -155,6 +209,12 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
               AND completed_at_utc IS NULL
             """, token);
         if (completed != 1) throw new InvalidOperationException("Idempotency completion lost its transactional claim.");
+
+        var createdEvent = new ReservationCreatedV1(Guid.CreateVersion7(), hold.CreatedAtUtc, reservationId, null,
+            reservationId, screeningId, orderedSeatIds, hold.ExpiresAtUtc);
+        db.Set<OutboxMessage>().Add(OutboxMessage.Create(createdEvent.MessageId, ReservationCreatedV1.LogicalEventType,
+            ReservationCreatedV1.Version, createdEvent.OccurredAtUtc, createdEvent.CorrelationId!.Value, null, createdEvent));
+        await SaveInsertsAsync(token);
 
         await transaction.CommitAsync(token);
         return Result<ReservationDto>.Success(ToDto(hold));
@@ -251,6 +311,12 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
         if (reservationChanged != 1 || seatsChanged != lockedSeats.Count)
             throw new InvalidOperationException("Reservation expiration lost its locked state transition.");
 
+        var expiredEvent = new ReservationExpiredV1(Guid.CreateVersion7(), now, reservation.Id, null,
+            reservation.Id, reservation.ScreeningId, seatIds);
+        db.Set<OutboxMessage>().Add(OutboxMessage.Create(expiredEvent.MessageId, ReservationExpiredV1.LogicalEventType,
+            ReservationExpiredV1.Version, now, expiredEvent.CorrelationId!.Value, null, expiredEvent));
+        await SaveInsertsAsync(token);
+
         await transaction.CommitAsync(token);
         return true;
     }
@@ -335,7 +401,7 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
     private static Error? ValidateSnapshot(ScreeningSnapshot snapshot)
     {
         if (snapshot.ScreeningId == Guid.Empty || snapshot.LayoutVersion < 0 ||
-            snapshot.Seats.Any(x => x.SeatId == Guid.Empty || string.IsNullOrWhiteSpace(x.Number) || x.Number.Length > 8 ||
+            snapshot.Seats.Any(x => x is null || x.SeatId == Guid.Empty || string.IsNullOrWhiteSpace(x.Number) || x.Number.Length > 8 ||
                                     x.Row < 1 || x.Position < 1 || string.IsNullOrWhiteSpace(x.Category) || x.Category.Length > 32) ||
             snapshot.Seats.Select(x => x.SeatId).Distinct().Count() != snapshot.Seats.Count)
             return new Error("Booking.Snapshot.Invalid", "The screening snapshot is invalid.", ErrorType.Validation);

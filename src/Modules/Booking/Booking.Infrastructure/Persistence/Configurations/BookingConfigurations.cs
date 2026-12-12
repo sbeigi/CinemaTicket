@@ -114,3 +114,23 @@ internal sealed class ReservationIdempotencyConfiguration : IEntityTypeConfigura
         builder.Property(x => x.OriginalExpiresAtUtc).HasColumnName("original_expires_at_utc").HasColumnType("timestamp with time zone");
     }
 }
+
+internal sealed class InboxMessageConfiguration : IEntityTypeConfiguration<InboxMessage>
+{
+    public void Configure(EntityTypeBuilder<InboxMessage> builder)
+    {
+        builder.ToTable("inbox_messages", table =>
+        {
+            table.HasCheckConstraint("ck_inbox_messages_contract_version", "contract_version > 0");
+            table.HasCheckConstraint("ck_inbox_messages_fingerprint", "octet_length(payload_fingerprint) = 32");
+        });
+        builder.HasKey(x => new { x.Consumer, x.MessageId });
+        builder.Property(x => x.Consumer).HasColumnName("consumer").HasMaxLength(128).UseCollation("C");
+        builder.Property(x => x.MessageId).HasColumnName("message_id").ValueGeneratedNever();
+        builder.Property(x => x.EventType).HasColumnName("event_type").HasMaxLength(256).IsRequired();
+        builder.Property(x => x.ContractVersion).HasColumnName("contract_version");
+        builder.Property(x => x.PayloadFingerprint).HasColumnName("payload_fingerprint").HasColumnType("bytea").IsRequired();
+        builder.Property(x => x.ReceivedAtUtc).HasColumnName("received_at_utc").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.ProcessedAtUtc).HasColumnName("processed_at_utc").HasColumnType("timestamp with time zone");
+    }
+}

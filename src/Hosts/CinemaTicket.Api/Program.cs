@@ -7,6 +7,7 @@ using Scheduling.Infrastructure;
 using Scheduling.Presentation;
 using Catalog.Infrastructure;
 using CinemaTicket.Application;
+using CinemaTicket.Api;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +19,7 @@ builder.Services.AddCatalogPersistence(builder.Configuration);
 builder.Services.AddScheduling(builder.Configuration);
 builder.Services.AddBookingApplication();
 builder.Services.AddBookingPersistence(builder.Configuration);
+builder.Services.AddCinemaTicketMessaging(builder.Configuration);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var app = builder.Build();
 app.UseExceptionHandler();

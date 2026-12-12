@@ -30,7 +30,9 @@ public sealed class BookingMigrationAndRecoveryTests(CatalogPostgresFixture fixt
             await using var scope = harness.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<BookingDbContext>();
             Assert.Equal(initialMigration, Assert.Single(await db.Database.GetAppliedMigrationsAsync()));
-            Assert.EndsWith("_DurableReservationIdempotency", Assert.Single(await db.Database.GetPendingMigrationsAsync()), StringComparison.Ordinal);
+            Assert.Collection(await db.Database.GetPendingMigrationsAsync(),
+                id => Assert.EndsWith("_DurableReservationIdempotency", id, StringComparison.Ordinal),
+                id => Assert.EndsWith("_MessagingOutboxInbox", id, StringComparison.Ordinal));
             Assert.False(db.Database.HasPendingModelChanges());
 
             var foreignKeys = await db.Database.SqlQueryRaw<string>("""

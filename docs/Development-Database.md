@@ -18,12 +18,11 @@ Remove-Item Env:CINEMATICKET_TEST_CONNECTION_STRING -ErrorAction SilentlyContinu
 dotnet test --filter "Category!=Database"
 ```
 
-Set the connection string to the dedicated test server (the supplied `Database` value is ignored and can be `postgres`) to run PostgreSQL tests or the complete suite:
+Set the connection string to the dedicated test server. The fixture uses a generated database name, so the configured `Database` value can be `postgres`.
 
 ```powershell
 $env:CINEMATICKET_TEST_CONNECTION_STRING = "Host=localhost;Port=5432;Database=postgres;Username=<test-user>;Password=<test-password>"
-dotnet test --filter "Category=Database"
-dotnet test
+dotnet test --filter "Category=Database&Category!=Messaging"
 ```
 
 Database tests use independent generated names and clean up their own database after execution. They require server-level `CREATE DATABASE` and `DROP DATABASE` privileges.
@@ -32,7 +31,7 @@ The `CatalogDbContext` uses the `catalog` default schema and stores its EF migra
 
 ## Start and inspect
 
-Copy `.env.example` to `.env` and set a local development password. `.env` is ignored by Git.
+Copy `.env.example` to `.env` and set local PostgreSQL and RabbitMQ passwords. `.env` is ignored by Git.
 
 ```sh
 docker compose up -d
@@ -40,6 +39,26 @@ docker compose ps
 docker compose logs postgres
 docker compose exec postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 ```
+
+## RabbitMQ and messaging tests
+
+Compose starts RabbitMQ 4.3.6 with a dedicated named volume. The default loopback ports are 5672 for AMQP and 15672 for management. Set `Messaging__Enabled=true` and `Messaging__Uri` before starting the API to enable the Outbox worker and Booking consumer. Apply the Phase 3 Scheduling and Booking migrations before enabling them. Percent-encode credentials with reserved URI characters, including the password, and use `%2F` for the default vhost.
+
+```powershell
+$env:Messaging__Enabled = "true"
+$env:Messaging__Uri = "amqp://<local-user>:<url-encoded-local-password>@127.0.0.1:5672/%2F"
+dotnet run --project src/Hosts/CinemaTicket.Api
+```
+
+Use a separate disposable RabbitMQ instance and the dedicated PostgreSQL test server for messaging integration tests. Set `Messaging__Uri` to the test broker before running the messaging filter or full suite. Test hosts enable messaging individually and use unique queue and exchange names.
+
+```powershell
+$env:Messaging__Uri = "amqp://<test-user>:<url-encoded-test-password>@127.0.0.1:5672/%2F"
+dotnet test --filter "Category=Messaging"
+dotnet test
+```
+
+See the [Phase 3 report](phases/PHASE-03-MESSAGING.md) for recovery, requeue and retention procedures.
 
 On PowerShell, inspect readiness with:
 

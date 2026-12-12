@@ -42,7 +42,9 @@ public sealed class SchedulingDatabaseTests(CatalogPostgresFixture fixture)
     {
         await using var db = CreateSchedulingContext();
         await db.Database.MigrateAsync();
-        Assert.Single(await db.Database.GetAppliedMigrationsAsync());
+        Assert.Collection(await db.Database.GetAppliedMigrationsAsync(),
+            migration => Assert.EndsWith("_InitialScheduling", migration, StringComparison.Ordinal),
+            migration => Assert.EndsWith("_TransactionalOutbox", migration, StringComparison.Ordinal));
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         Assert.False(db.Database.HasPendingModelChanges());
     }
@@ -95,6 +97,85 @@ public sealed class SchedulingDatabaseTests(CatalogPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Screening_and_outbox_commit_together_when_either_insert_can_fail()
+    {
+        await MigrateAsync();
+        var graph = await SeedAsync();
+        var command = new CreateScreeningCommand(graph.Cinema.Id.Value, graph.Auditorium.Id.Value,
+            graph.Movie.Id.Value, DateTimeOffset.UtcNow);
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        var before = await ReadSchedulingCountsAsync();
+        await ExecuteSchedulingSqlAsync("""
+            CREATE FUNCTION scheduling.fail_test_outbox_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'injected test outbox failure'; END
+            $$;
+            CREATE TRIGGER fail_test_outbox_insert BEFORE INSERT ON scheduling.outbox_messages
+            FOR EACH ROW EXECUTE FUNCTION scheduling.fail_test_outbox_insert();
+            """);
+        try
+        {
+            using var failedOutbox = await client.PostAsJsonAsync("/api/v1/scheduling/screenings", command);
+            Assert.Equal(HttpStatusCode.InternalServerError, failedOutbox.StatusCode);
+            Assert.Equal(before, await ReadSchedulingCountsAsync());
+        }
+        finally
+        {
+            await ExecuteSchedulingSqlAsync("""
+                DROP TRIGGER fail_test_outbox_insert ON scheduling.outbox_messages;
+                DROP FUNCTION scheduling.fail_test_outbox_insert();
+                """);
+        }
+
+        await ExecuteSchedulingSqlAsync("""
+            CREATE FUNCTION scheduling.fail_test_screening_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'injected test business failure'; END
+            $$;
+            CREATE TRIGGER fail_test_screening_insert BEFORE INSERT ON scheduling.screenings
+            FOR EACH ROW EXECUTE FUNCTION scheduling.fail_test_screening_insert();
+            """);
+        try
+        {
+            using var failedBusinessWrite = await client.PostAsJsonAsync("/api/v1/scheduling/screenings", command);
+            Assert.Equal(HttpStatusCode.InternalServerError, failedBusinessWrite.StatusCode);
+            Assert.Equal(before, await ReadSchedulingCountsAsync());
+        }
+        finally
+        {
+            await ExecuteSchedulingSqlAsync("""
+                DROP TRIGGER fail_test_screening_insert ON scheduling.screenings;
+                DROP FUNCTION scheduling.fail_test_screening_insert();
+                """);
+        }
+
+        using var success = await client.PostAsJsonAsync("/api/v1/scheduling/screenings", command);
+        Assert.Equal(HttpStatusCode.Created, success.StatusCode);
+        Assert.Equal((before.Screenings + 1, before.OutboxMessages + 1), await ReadSchedulingCountsAsync());
+    }
+
+    private async Task<(long Screenings, long OutboxMessages)> ReadSchedulingCountsAsync()
+    {
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("""
+            SELECT (SELECT count(*) FROM scheduling.screenings),
+                   (SELECT count(*) FROM scheduling.outbox_messages)
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        return (reader.GetInt64(0), reader.GetInt64(1));
+    }
+
+    private async Task ExecuteSchedulingSqlAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
     public async Task Catalog_and_scheduling_keep_separate_migration_histories_on_a_fresh_database()
     {
         var disposable = new CatalogPostgresFixture();
@@ -132,6 +213,8 @@ public sealed class SchedulingDatabaseTests(CatalogPostgresFixture fixture)
         Assert.EndsWith("_InitialCatalog", reader.GetString(0));
         Assert.True(await reader.ReadAsync());
         Assert.EndsWith("_InitialScheduling", reader.GetString(0));
+        Assert.True(await reader.ReadAsync());
+        Assert.EndsWith("_TransactionalOutbox", reader.GetString(0));
         Assert.False(await reader.ReadAsync());
     }
 

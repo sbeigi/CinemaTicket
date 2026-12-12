@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.7-alpine3.25
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      rabbitmq:
+        image: rabbitmq:4.3.6-management
+        env:
+          RABBITMQ_DEFAULT_USER: cinematicket_ci
+          RABBITMQ_DEFAULT_PASS: ci-disposable-password
+        ports:
+          - 5672:5672
+          - 15672:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CINEMATICKET_TEST_CONNECTION_STRING: Host=127.0.0.1;Port=5432;Database=postgres;Username=postgres;Password=postgres;Timeout=15;Command Timeout=30
+      Messaging__Enabled: "false"
+      Messaging__Uri: amqp://cinematicket_ci:ci-disposable-password@127.0.0.1:5672/%2F
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore CinemaTicket.slnx -p:NuGetAuditMode=all
+
+      - name: NuGet vulnerability audit
+        run: dotnet package list --project CinemaTicket.slnx --no-restore --vulnerable --include-transitive
+
+      - name: Release build
+        run: dotnet build CinemaTicket.slnx --configuration Release --no-restore
+
+      - name: Database-independent tests
+        run: |
+          for suite in UnitTests ArchitectureTests IntegrationTests; do
+            dotnet test "tests/CinemaTicket.$suite" --configuration Release --no-build \
+              --filter 'Category!=Database&Category!=Messaging' --logger "trx;LogFileName=$suite.trx" \
+              --results-directory TestResults/database-independent || exit $?
+          done
+
+      - name: PostgreSQL integration tests
+        run: >-
+          dotnet test tests/CinemaTicket.IntegrationTests --configuration Release --no-build
+          --filter "Category=Database&Category!=Messaging" --logger "trx;LogFileName=postgresql.trx"
+          --results-directory TestResults
+
+      - name: RabbitMQ integration tests
+        run: >-
+          dotnet test tests/CinemaTicket.IntegrationTests --configuration Release --no-build
+          --filter "Category=Messaging" --logger "trx;LogFileName=rabbitmq.trx"
+          --results-directory TestResults
+
+      - name: EF model and migration consistency
+        env:
+          ConnectionStrings__Catalog: ${{ env.CINEMATICKET_TEST_CONNECTION_STRING }}
+        run: |
+          dotnet tool restore
+          for module in Catalog Scheduling Booking; do
+            dotnet ef migrations has-pending-model-changes --project "src/Modules/$module/$module.Infrastructure" \
+              --startup-project src/Hosts/CinemaTicket.Api --context "${module}DbContext" \
+              --configuration Release --no-build || exit $?
+          done
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+        env:
+          POSTGRES_DB: cinematicket_ci
+          POSTGRES_USER: cinematicket_ci
+          POSTGRES_PASSWORD: ci-placeholder-only
+          RABBITMQ_PASSWORD: ci-placeholder-only
+
+      - name: Check whitespace errors
+        run: git diff --check
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: TestResults/**/*.trx
+          if-no-files-found: warn
+          retention-days: 7

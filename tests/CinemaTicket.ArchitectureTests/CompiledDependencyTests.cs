@@ -20,14 +20,14 @@ public sealed class CompiledDependencyTests
         ["Scheduling.Contracts"] = [],
         ["Scheduling.Domain"] = ["CinemaTicket.SharedKernel"],
         ["Scheduling.Application"] = ["Scheduling.Domain", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
-        ["Scheduling.Infrastructure"] = ["Scheduling.Application", "Scheduling.Domain", "Scheduling.Contracts", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.SharedKernel"],
+        ["Scheduling.Infrastructure"] = ["Scheduling.Application", "Scheduling.Domain", "Scheduling.Contracts", "Catalog.Contracts", "CinemaTicket.Application", "CinemaTicket.Infrastructure", "CinemaTicket.SharedKernel"],
         ["Scheduling.Presentation"] = ["Scheduling.Application", "CinemaTicket.Application"],
         ["Booking.Domain"] = [],
         ["Booking.Contracts"] = [],
         ["Booking.Application"] = ["Booking.Domain", "Booking.Contracts", "Scheduling.Contracts", "CinemaTicket.Application"],
-        ["Booking.Infrastructure"] = ["Booking.Application", "Booking.Domain", "Booking.Contracts", "Scheduling.Contracts", "CinemaTicket.Application"],
+        ["Booking.Infrastructure"] = ["Booking.Application", "Booking.Domain", "Booking.Contracts", "Scheduling.Contracts", "CinemaTicket.Application", "CinemaTicket.Infrastructure"],
         ["Booking.Presentation"] = ["Booking.Application", "Booking.Contracts", "CinemaTicket.Application"],
-        ["CinemaTicket.Api"] = ["Catalog.Presentation", "Catalog.Infrastructure", "CinemaTicket.Application", "Scheduling.Application",
+        ["CinemaTicket.Api"] = ["Catalog.Presentation", "Catalog.Infrastructure", "CinemaTicket.Application", "CinemaTicket.Infrastructure", "Scheduling.Application",
             "Scheduling.Infrastructure", "Scheduling.Presentation", "Booking.Application", "Booking.Infrastructure", "Booking.Presentation"]
     };
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using CinemaTicket.Infrastructure.Messaging;
 using Scheduling.Domain;
 
 namespace Scheduling.Infrastructure;
@@ -11,6 +12,7 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfiguration(new ScreeningConfiguration());
+        OutboxMessage.Configure(modelBuilder, Schema);
     }
 }
 internal sealed class ScreeningConfiguration : IEntityTypeConfiguration<Screening>

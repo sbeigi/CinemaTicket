@@ -33,6 +33,7 @@ public static class BookingRegistration
         services.AddScoped<IBookingStore>(provider => provider.GetRequiredService<BookingStore>());
         services.AddScoped<IReservationExpiration>(provider => provider.GetRequiredService<BookingStore>());
         services.AddScoped<IReservationIdempotencyCleanup>(provider => provider.GetRequiredService<BookingStore>());
+        services.AddScoped<IBookingScreeningEventStore>(provider => provider.GetRequiredService<BookingStore>());
 
         if (ReadBoolean(configuration["Booking:Expiration:Enabled"], defaultValue: false))
         {

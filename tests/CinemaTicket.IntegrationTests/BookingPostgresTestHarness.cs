@@ -21,8 +21,12 @@ internal sealed class BookingPostgresTestHarness : IAsyncDisposable
     public CatalogPostgresFixture Database { get; }
     public IServiceProvider Services => _factory.Services;
     public RequestLogs Logs { get; } = new();
+    public string EndpointName { get; } = $"cinematicket-tests-{Guid.NewGuid():N}";
 
-    public BookingPostgresTestHarness(CatalogPostgresFixture database, IInterceptor? bookingInterceptor = null)
+    public BookingPostgresTestHarness(
+        CatalogPostgresFixture database,
+        IInterceptor? bookingInterceptor = null,
+        bool messagingEnabled = false)
     {
         Database = database;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -31,6 +35,8 @@ internal sealed class BookingPostgresTestHarness : IAsyncDisposable
             builder.UseSetting("ConnectionStrings:Catalog", database.ConnectionString);
             builder.UseSetting("ConnectionStrings:Scheduling", database.ConnectionString);
             builder.UseSetting("ConnectionStrings:Booking", database.ConnectionString);
+            builder.UseSetting("Messaging:Enabled", messagingEnabled.ToString());
+            builder.UseSetting("Messaging:EndpointName", EndpointName);
             builder.ConfigureLogging(logging => logging.AddProvider(Logs).SetMinimumLevel(LogLevel.Debug));
             if (bookingInterceptor is not null)
             {

@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../Booking.Application/Booking.Application.csproj" />
     <ProjectReference Include="../Booking.Domain/Booking.Domain.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj" />
     <ProjectReference Include="../../Scheduling/Scheduling.Contracts/Scheduling.Contracts.csproj" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
