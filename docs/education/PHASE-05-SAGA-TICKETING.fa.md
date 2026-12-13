@@ -151,9 +151,13 @@ sequenceDiagram
 
 ## قراردادها و شواهد تست
 
-قراردادهای موجود شامل `PaymentCapturedV1`، `PaymentBookingResolvedV1`، read contract تأیید Booking برای Ticketing، `ITicketIssuer`، `IPaymentRefunds` و outcomeهای سه‌گانهٔ `Completed/Retry/Rejected` هستند. این‌ها مرزهای قابل‌استفادهٔ ماژول را تعریف می‌کنند؛ نباید آن‌ها را معادل اثبات کامل پذیرش Phase دانست.
+قراردادهای موجود شامل `PaymentCapturedV1`، `PaymentBookingResolvedV1`، read contract تأیید Booking برای Ticketing، `ITicketIssuer`، `IPaymentRefunds` و outcomeهای سه‌گانهٔ `Completed/Retry/Rejected` هستند. MessageId هویت delivery است و در Inbox بررسی می‌شود؛ OperationId هویت اثر تجاری است و در ماژول مقصد برای replay پایدار می‌ماند.
 
-در گزارش کار فعلی، دو تست متمرکز Payments و دو تست متمرکز Ticketing پاس شده‌اند. این گزارش فقط همان چهار تست هدفمند را پوشش می‌دهد. طبق مشخصات، full phase verification هنوز pending است: Release build/test کامل، PostgreSQL و RabbitMQ end-to-end، migrationهای تاریخی، failure recovery، audit، EF، CI syntax، Compose و diff gate هنوز در این مرحلهٔ مستندشده تأیید نشده‌اند. بنابراین از عبور آن چهار تست نمی‌توان نتیجه گرفت که تمام acceptance criteria فاز پاس شده‌اند.
+تست‌های نهایی Fulfillment در `tests/CinemaTicket.IntegrationTests/FulfillmentPostgresTests.cs` و `FulfillmentBrokerTests.cs` هستند. تست PostgreSQL هشت signal را هم‌زمان و بدون process اولیه می‌فرستد و یک process و یک job را بررسی می‌کند. تست lease زمان را در PostgreSQL منقضی می‌کند، افزایش fence را می‌سنجد و نشان می‌دهد owner قدیمی نمی‌تواند state را تمام کند. تست RabbitMQ پس از commit شدن دو ticket، با trigger تستی ثبت state نهایی Saga را fail می‌کند؛ پس از restart، job با OperationId اصلی کامل می‌شود و issuance/ticket تکراری ایجاد نمی‌شود. seat IDهای صادرشده با مجموعهٔ دقیق seatهای رزرو مقایسه می‌شوند. سناریوی late capture نیز یک refund durable و دقیقاً یک اثر شبیه‌ساز را بررسی می‌کند.
+
+گیت کامل محلی Phase 5 در ۱۴ دسامبر ۲۰۲۶ پاس شد: **۲۵۱ تست Release، بدون failure و بدون skip** شامل ۷۳ unit، ۳۲ architecture و ۱۴۶ integration test با PostgreSQL 18.7 و RabbitMQ 4.3.6. Restore و build با صفر warning/error موفق بود؛ NuGet transitive audit در ۳۴ project آسیب‌پذیری گزارش نکرد؛ بررسی EF برای هر شش ماژول هیچ pending model change نداشت؛ `docker compose config --quiet`، `actionlint` نسخهٔ 1.7.7 و `git diff --check` هم موفق بودند. گزارش فنی این مرحله در [گزارش Phase 5](../phases/PHASE-05-SAGA-TICKETING.md) و checkpoint در [وضعیت اجرای پایدار](../EXECUTION-STATE.md) است.
+
+این شواهد فقط رفتار محلی آزمایشگاه را ثابت می‌کنند. تست‌ها از provider شبیه‌ساز استفاده می‌کنند؛ hosted GitHub Actions برای تغییرات تأیید نشده/منتشرنشده اجرا نشده و از ظرفیت production ادعایی نداریم. محدودیت‌هایی مانند auth تولیدی، فرایند انسانی `ReviewRequired`، retention محدود Inbox/Outbox، stress اختصاصی circuit breaker و از دست‌رفتن acknowledgement شبکه‌ای PostgreSQL همچنان خارج از این فازند.
 
 ## پرسش‌های مصاحبه
 

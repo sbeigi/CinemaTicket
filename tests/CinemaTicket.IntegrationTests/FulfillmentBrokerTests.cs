@@ -14,9 +14,10 @@ namespace CinemaTicket.IntegrationTests;
 public sealed class FulfillmentBrokerTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Fulfillment_issues_tickets_or_recovers_late_refund_after_restart(bool lateCapture)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Fulfillment_issues_tickets_or_recovers_late_refund_after_restart(bool lateCapture, bool failSagaCompletion)
     {
         var broker = Environment.GetEnvironmentVariable("Messaging__Uri")
             ?? throw new InvalidOperationException("Set Messaging__Uri to the dedicated RabbitMQ test broker.");
@@ -59,37 +60,47 @@ public sealed class FulfillmentBrokerTests
         if (lateCapture)
             await setup.SetExpiredAsync(reservation.Id);
 
+        long initialFence = 0;
+        Guid operationId;
+        if (failSagaCompletion)
+            await AddTerminalFailureTriggerAsync(database.ConnectionString, token);
+
         await using (var sagaHost = CreateHost(database.ConnectionString, endpoint, broker, worker: false, messaging: true, saga: true, timeoutRefund: lateCapture))
         {
             using var sagaClient = sagaHost.CreateClient();
-            await UntilAsync(database.ConnectionString, lateCapture
-                ? "SELECT state = 5 FROM fulfillment.processes WHERE reservation_id = @id"
-                : "SELECT state = 4 FROM fulfillment.processes WHERE reservation_id = @id", reservation.Id, token);
+            await UntilAsync(database.ConnectionString, failSagaCompletion
+                ? "SELECT EXISTS (SELECT 1 FROM fulfillment.processes WHERE reservation_id = @id AND state = 2) AND EXISTS (SELECT 1 FROM ticketing.ticket_issuances i WHERE i.reservation_id = @id AND (SELECT count(*) FROM ticketing.tickets t WHERE t.operation_id = i.operation_id) = 2) AND EXISTS (SELECT 1 FROM fulfillment.jobs WHERE reservation_id = @id AND lease_owner IS NOT NULL)"
+                : lateCapture
+                    ? "SELECT state = 5 FROM fulfillment.processes WHERE reservation_id = @id"
+                    : "SELECT state = 4 FROM fulfillment.processes WHERE reservation_id = @id", reservation.Id, token);
 
-            await using var connection = new NpgsqlConnection(database.ConnectionString);
-            await connection.OpenAsync(token);
-            if (lateCapture)
-            {
-                Assert.Equal(1L, await CountAsync(connection,
-                    "SELECT count(*) FROM payments.simulator_refund_operations", paymentId));
-                Assert.Equal(1L, await CountAsync(connection, "SELECT count(*) FROM payments.refunds", paymentId));
-                var refundOperation = await ReadGuidAsync(connection,
-                    "SELECT operation_id FROM payments.refunds WHERE payment_id = @id", paymentId);
-                Assert.NotEqual(Guid.Empty, refundOperation);
-                Assert.Equal(refundOperation, await ReadGuidAsync(connection,
-                    "SELECT operation_id FROM fulfillment.processes WHERE reservation_id = @id", reservation.Id));
-                Assert.Equal(1L, await CountAsync(connection, "SELECT count(*) FROM payments.simulator_refund_operations", paymentId));
-            }
+            operationId = await ReadGuidAsync(database.ConnectionString,
+                "SELECT operation_id FROM fulfillment.processes WHERE reservation_id = @id", reservation.Id, token);
+            if (failSagaCompletion)
+                initialFence = await ReadLongAsync(database.ConnectionString,
+                    "SELECT fence FROM fulfillment.jobs WHERE reservation_id = @id", reservation.Id, token);
             else
-            {
-                Assert.Equal(2L, await CountAsync(connection, "SELECT count(*) FROM ticketing.tickets", reservation.Id));
-                Assert.Equal(1L, await CountAsync(connection, "SELECT count(*) FROM ticketing.ticket_issuances", reservation.Id));
-                var ticketOperation = await ReadGuidAsync(connection,
-                    "SELECT operation_id FROM ticketing.ticket_issuances WHERE reservation_id = @id", reservation.Id);
-                Assert.NotEqual(Guid.Empty, ticketOperation);
-                Assert.Equal(ticketOperation, await ReadGuidAsync(connection,
-                    "SELECT operation_id FROM fulfillment.processes WHERE reservation_id = @id", reservation.Id));
-            }
+                await AssertEffectsAsync(database.ConnectionString, reservation.Id, paymentId, seats, lateCapture, operationId, token);
+        }
+
+        if (failSagaCompletion)
+        {
+            await DropTerminalFailureTriggerAsync(database.ConnectionString, token);
+            await ExecuteAsync(database.ConnectionString,
+                "UPDATE fulfillment.jobs SET lease_until = clock_timestamp() - interval '1 second' WHERE reservation_id = @id",
+                reservation.Id, token);
+
+            await using var recoveredHost = CreateHost(database.ConnectionString, endpoint, broker,
+                worker: false, messaging: true, saga: true, timeoutRefund: false);
+            using var recoveredClient = recoveredHost.CreateClient();
+            await UntilAsync(database.ConnectionString,
+                "SELECT state = 4 FROM fulfillment.processes WHERE reservation_id = @id", reservation.Id, token);
+            Assert.Equal(initialFence + 1, await ReadLongAsync(database.ConnectionString,
+                "SELECT fence FROM fulfillment.jobs WHERE reservation_id = @id", reservation.Id, token));
+            Assert.Equal(operationId, await ReadGuidAsync(database.ConnectionString,
+                "SELECT operation_id FROM fulfillment.processes WHERE reservation_id = @id", reservation.Id, token));
+            await AssertEffectsAsync(database.ConnectionString, reservation.Id, paymentId, seats,
+                lateCapture: false, operationId, token);
         }
     }
 
@@ -142,10 +153,92 @@ public sealed class FulfillmentBrokerTests
         return Convert.ToInt64(await command.ExecuteScalarAsync());
     }
 
-    private static async Task<Guid> ReadGuidAsync(NpgsqlConnection connection, string sql, Guid id)
+    private static async Task<Guid> ReadGuidAsync(string connectionString, string sql, Guid id, CancellationToken token)
     {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(token);
         await using var command = new NpgsqlCommand(sql, connection);
         command.Parameters.AddWithValue("id", id);
-        return (Guid)(await command.ExecuteScalarAsync())!;
+        return (Guid)(await command.ExecuteScalarAsync(token))!;
+    }
+
+    private static async Task<long> ReadLongAsync(string connectionString, string sql, Guid id, CancellationToken token)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(token);
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("id", id);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(token));
+    }
+
+    private static async Task<Guid[]> ReadTicketSeatsAsync(string connectionString, Guid reservationId, CancellationToken token)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(token);
+        await using var command = new NpgsqlCommand(
+            "SELECT array_agg(t.seat_id ORDER BY t.seat_id) FROM ticketing.tickets t JOIN ticketing.ticket_issuances i USING (operation_id) WHERE i.reservation_id = @id", connection);
+        command.Parameters.AddWithValue("id", reservationId);
+        return (Guid[])(await command.ExecuteScalarAsync(token))!;
+    }
+
+    private static async Task AssertEffectsAsync(string connectionString, Guid reservationId, Guid paymentId,
+        Guid[] reservedSeats, bool lateCapture, Guid operationId, CancellationToken token)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(token);
+        if (lateCapture)
+        {
+            Assert.Equal(1L, await CountAsync(connection,
+                "SELECT count(*) FROM payments.simulator_refund_operations", paymentId));
+            Assert.Equal(1L, await CountAsync(connection, "SELECT count(*) FROM payments.refunds", paymentId));
+            Assert.Equal(operationId, await ReadGuidAsync(connectionString,
+                "SELECT operation_id FROM payments.refunds WHERE payment_id = @id", paymentId, token));
+        }
+        else
+        {
+            Assert.Equal(2L, await CountAsync(connection,
+                "SELECT count(*) FROM ticketing.tickets t JOIN ticketing.ticket_issuances i USING (operation_id) WHERE i.reservation_id = @id", reservationId));
+            Assert.Equal(1L, await CountAsync(connection, "SELECT count(*) FROM ticketing.ticket_issuances", reservationId));
+            Assert.Equal(reservedSeats.Order(), (await ReadTicketSeatsAsync(connectionString, reservationId, token)).Order());
+            Assert.Equal(operationId, await ReadGuidAsync(connectionString,
+                "SELECT operation_id FROM ticketing.ticket_issuances WHERE reservation_id = @id", reservationId, token));
+        }
+
+        Assert.Equal(operationId, await ReadGuidAsync(connectionString,
+            "SELECT operation_id FROM fulfillment.processes WHERE reservation_id = @id", reservationId, token));
+    }
+
+    private static async Task AddTerminalFailureTriggerAsync(string connectionString, CancellationToken token) =>
+        await ExecuteDdlAsync(connectionString, """
+            CREATE FUNCTION fulfillment.qa_fail_terminal_completion() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.state IN (4, 5) THEN RAISE EXCEPTION 'injected failure after downstream commit'; END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER qa_fail_terminal_completion BEFORE UPDATE OF state ON fulfillment.processes
+            FOR EACH ROW EXECUTE FUNCTION fulfillment.qa_fail_terminal_completion();
+            """, token);
+
+    private static async Task DropTerminalFailureTriggerAsync(string connectionString, CancellationToken token) =>
+        await ExecuteDdlAsync(connectionString, """
+            DROP TRIGGER qa_fail_terminal_completion ON fulfillment.processes;
+            DROP FUNCTION fulfillment.qa_fail_terminal_completion();
+            """, token);
+
+    private static async Task ExecuteAsync(string connectionString, string sql, Guid id, CancellationToken token)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(token);
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("id", id);
+        await command.ExecuteNonQueryAsync(token);
+    }
+
+    private static async Task ExecuteDdlAsync(string connectionString, string sql, CancellationToken token)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(token);
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(token);
     }
 }
