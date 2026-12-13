@@ -9,16 +9,29 @@ using Catalog.Infrastructure;
 using CinemaTicket.Application;
 using CinemaTicket.Api;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Payments.Application;
+using Payments.Infrastructure;
+using Payments.Presentation;
+using Ticketing.Infrastructure;
+using Fulfillment.Application;
+using Fulfillment.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseDefaultServiceProvider(options => { options.ValidateScopes = true; options.ValidateOnBuild = true; });
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
-builder.Services.AddCinemaTicketApplication(typeof(CreateScreeningValidator).Assembly, typeof(CreateReservationValidator).Assembly);
+builder.Services.AddCinemaTicketApplication(typeof(CreateScreeningValidator).Assembly, typeof(CreateReservationValidator).Assembly,
+    typeof(InitiatePaymentValidator).Assembly);
 builder.Services.AddCatalogPersistence(builder.Configuration);
 builder.Services.AddScheduling(builder.Configuration);
 builder.Services.AddBookingApplication();
 builder.Services.AddBookingPersistence(builder.Configuration);
+builder.Services.AddPaymentsApplication();
+builder.Services.AddPaymentsPersistence(builder.Configuration);
+builder.Services.AddPaymentGatewaySimulation(builder.Configuration);
+builder.Services.AddTicketing(builder.Configuration);
+builder.Services.AddFulfillmentApplication();
+builder.Services.AddFulfillmentPersistence(builder.Configuration);
 builder.Services.AddCinemaTicketMessaging(builder.Configuration);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var app = builder.Build();
@@ -33,6 +46,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 app.MapCatalogEndpoints();
 app.MapSchedulingEndpoints();
 app.MapBookingEndpoints();
+app.MapPaymentEndpoints();
 app.Run();
 
 public partial class Program;

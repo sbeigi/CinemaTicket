@@ -32,7 +32,8 @@ public sealed class BookingMigrationAndRecoveryTests(CatalogPostgresFixture fixt
             Assert.Equal(initialMigration, Assert.Single(await db.Database.GetAppliedMigrationsAsync()));
             Assert.Collection(await db.Database.GetPendingMigrationsAsync(),
                 id => Assert.EndsWith("_DurableReservationIdempotency", id, StringComparison.Ordinal),
-                id => Assert.EndsWith("_MessagingOutboxInbox", id, StringComparison.Ordinal));
+                id => Assert.EndsWith("_MessagingOutboxInbox", id, StringComparison.Ordinal),
+                id => Assert.EndsWith("_PaymentBoundConfirmation", id, StringComparison.Ordinal));
             Assert.False(db.Database.HasPendingModelChanges());
 
             var foreignKeys = await db.Database.SqlQueryRaw<string>("""

@@ -63,6 +63,7 @@ namespace Booking.Infrastructure.Persistence.Migrations
                     b.ToTable("inbox_messages", "booking", t =>
                         {
                             t.HasCheckConstraint("ck_inbox_messages_contract_version", "contract_version > 0");
+
                             t.HasCheckConstraint("ck_inbox_messages_fingerprint", "octet_length(payload_fingerprint) = 32");
                         });
                 });
@@ -131,6 +132,10 @@ namespace Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("actor_id");
 
+                    b.Property<Guid?>("ConfirmingPaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("confirming_payment_id");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -152,12 +157,19 @@ namespace Booking.Infrastructure.Persistence.Migrations
                     b.HasAlternateKey("ScreeningId", "Id")
                         .HasName("ak_reservations_screening_id");
 
+                    b.HasIndex("ConfirmingPaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reservations_confirming_payment")
+                        .HasFilter("confirming_payment_id IS NOT NULL");
+
                     b.HasIndex("ExpiresAtUtc", "Id")
                         .HasDatabaseName("ix_reservations_expiration_held")
                         .HasFilter("status = 0");
 
                     b.ToTable("reservations", "booking", t =>
                         {
+                            t.HasCheckConstraint("ck_reservations_confirming_payment", "confirming_payment_id IS NULL OR status = 1");
+
                             t.HasCheckConstraint("ck_reservations_expiry", "expires_at_utc > created_at_utc");
 
                             t.HasCheckConstraint("ck_reservations_status", "status IN (0, 1, 2)");

@@ -4,6 +4,9 @@ using Booking.Infrastructure;
 using Booking.Infrastructure.Messaging;
 using CinemaTicket.Infrastructure.Messaging;
 using MassTransit;
+using Payments.Contracts;
+using Payments.Infrastructure;
+using Fulfillment.Infrastructure;
 using Scheduling.Contracts;
 using Scheduling.Infrastructure;
 
@@ -35,9 +38,13 @@ internal static class MessagingRegistration
             throw new InvalidOperationException("Messaging:EndpointName must be a short lowercase RabbitMQ name.");
 
         var reservationQueue = $"{endpoint}-reservation-events";
+        var captureExchange = $"{endpoint}-payment-captured-v1";
+        var bookingPaymentQueue = $"{endpoint}-apply-payment-v1";
+        var resolutionQueue = $"{endpoint}-payment-booking-resolved-v1";
         var exchange = messaging["ScreeningExchangeName"] ?? $"{endpoint}-events";
         if (!Regex.IsMatch(exchange, @"\A[a-z0-9][a-z0-9-]{0,100}\z", RegexOptions.CultureInvariant) ||
-            exchange == endpoint || exchange == reservationQueue)
+            exchange == endpoint || exchange == reservationQueue || exchange == captureExchange ||
+            exchange == bookingPaymentQueue || exchange == resolutionQueue)
             throw new InvalidOperationException("Messaging:ScreeningExchangeName must be a distinct lowercase RabbitMQ name.");
 
         var publishTimeout = ReadSeconds(messaging, "PublishTimeoutSeconds", 5, 1, 30);
@@ -56,15 +63,24 @@ internal static class MessagingRegistration
         services.AddScoped(_ => new PostgresOutbox(
             (configuration.GetConnectionString("Booking") ?? configuration.GetConnectionString("Catalog"))!,
             BookingDbContext.Schema));
+        services.AddScoped(_ => new PostgresOutbox(
+            (configuration.GetConnectionString("Payments") ?? configuration.GetConnectionString("Catalog"))!,
+            PaymentsDbContext.Schema));
         services.AddSingleton(new OutboxRoute(ScreeningCreatedV1.LogicalEventType, ScreeningCreatedV1.Version, new Uri($"exchange:{exchange}")));
         var bookingEvents = new Uri($"queue:{reservationQueue}");
         services.AddSingleton(new OutboxRoute(ReservationCreatedV1.LogicalEventType, ReservationCreatedV1.Version, bookingEvents));
         services.AddSingleton(new OutboxRoute(ReservationExpiredV1.LogicalEventType, ReservationExpiredV1.Version, bookingEvents));
+        services.AddSingleton(new OutboxRoute(PaymentCapturedV1.LogicalEventType, PaymentCapturedV1.Version,
+            new Uri($"exchange:{captureExchange}")));
+        services.AddSingleton(new OutboxRoute(PaymentBookingResolvedV1.LogicalEventType, PaymentBookingResolvedV1.Version,
+            new Uri($"queue:{resolutionQueue}")));
         services.AddScoped<IOutboxTransport, RabbitMqOutboxTransport>();
 
         services.AddMassTransit(bus =>
         {
             bus.AddConsumer<ScreeningCreatedConsumer>();
+            bus.AddConsumer<PaymentCapturedConsumer>();
+            bus.AddConsumer<FulfillmentConsumer>();
             bus.UsingRabbitMq((context, rabbit) =>
             {
                 rabbit.Host(address.Host, checked((ushort)port), virtualHost, host =>
@@ -89,6 +105,37 @@ internal static class MessagingRegistration
                         retry.Intervals(TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
                     });
                     receive.ConfigureConsumer<ScreeningCreatedConsumer>(context);
+                });
+                rabbit.ReceiveEndpoint(bookingPaymentQueue, receive =>
+                {
+                    receive.Durable = true;
+                    receive.AutoDelete = false;
+                    receive.ConfigureConsumeTopology = false;
+                    receive.Bind(captureExchange);
+                    receive.PrefetchCount = (ushort)(2 * consumerConcurrency);
+                    receive.ConcurrentMessageLimit = consumerConcurrency;
+                    receive.UseMessageRetry(retry =>
+                    {
+                        retry.Ignore<InvalidPaymentCaptureException>();
+                        retry.Intervals(TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
+                    });
+                    receive.ConfigureConsumer<PaymentCapturedConsumer>(context);
+                });
+                rabbit.ReceiveEndpoint(resolutionQueue, receive =>
+                {
+                    receive.Durable = true;
+                    receive.AutoDelete = false;
+                    receive.ConfigureConsumeTopology = false;
+                    receive.Bind(captureExchange);
+                    receive.Bind(reservationQueue);
+                    receive.PrefetchCount = (ushort)(2 * consumerConcurrency);
+                    receive.ConcurrentMessageLimit = consumerConcurrency;
+                    receive.UseMessageRetry(retry =>
+                    {
+                        retry.Ignore<InvalidFulfillmentSignalException>();
+                        retry.Intervals(TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
+                    });
+                    receive.ConfigureConsumer<FulfillmentConsumer>(context);
                 });
             });
         });

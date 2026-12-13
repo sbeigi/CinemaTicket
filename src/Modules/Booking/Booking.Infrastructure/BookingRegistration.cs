@@ -1,5 +1,6 @@
 using System.Globalization;
 using Booking.Application;
+using Booking.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +32,8 @@ public static class BookingRegistration
             .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.SaveChangesFailed, CoreEventId.QueryIterationFailed)));
         services.AddScoped<BookingStore>();
         services.AddScoped<IBookingStore>(provider => provider.GetRequiredService<BookingStore>());
+        services.AddScoped<IReservationPaymentWindowReader, ReservationPaymentWindowReader>();
+        services.AddScoped<IConfirmedReservationForTicketing, ConfirmedReservationForTicketingReader>();
         services.AddScoped<IReservationExpiration>(provider => provider.GetRequiredService<BookingStore>());
         services.AddScoped<IReservationIdempotencyCleanup>(provider => provider.GetRequiredService<BookingStore>());
         services.AddScoped<IBookingScreeningEventStore>(provider => provider.GetRequiredService<BookingStore>());

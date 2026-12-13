@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Payments.Domain/Payments.Domain.csproj" />
+    <ProjectReference Include="../Payments.Contracts/Payments.Contracts.csproj" />
+    <ProjectReference Include="../../Booking/Booking.Contracts/Booking.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+</Project>

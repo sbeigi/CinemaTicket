@@ -70,7 +70,7 @@ public interface IBookingStore
     Task<InventoryDto?> GetInventoryAsync(Guid screeningId, CancellationToken token);
     Task<Result<ReservationDto>> ReserveAsync(Guid screeningId, string actorId, string idempotencyKey, IReadOnlyList<Guid> seatIds, CancellationToken token);
     Task<ReservationDto?> GetReservationAsync(ReservationId id, string actorId, CancellationToken token);
-    Task<Result<ReservationDto>> ConfirmAsync(ReservationId id, CancellationToken token);
+    Task<Result<ReservationDto>> ConfirmAsync(ReservationId id, Guid? paymentId, CancellationToken token);
 }
 
 public interface IReservationExpiration
@@ -148,16 +148,26 @@ public sealed class GetReservationHandler(IBookingStore store) : IQueryHandler<G
 
 public sealed class ConfirmReservationHandler(IBookingStore store) : IReservationConfirmation
 {
-    public async Task<ReservationConfirmationResult> ConfirmAsync(Guid reservationId, CancellationToken cancellationToken)
+    public Task<ReservationConfirmationResult> ConfirmAsync(Guid reservationId, CancellationToken cancellationToken) =>
+        ConfirmCoreAsync(reservationId, null, cancellationToken);
+
+    public Task<ReservationConfirmationResult> ConfirmAsync(Guid reservationId, Guid paymentId, CancellationToken cancellationToken) =>
+        paymentId == Guid.Empty
+            ? Task.FromResult(new ReservationConfirmationResult(reservationId, ReservationConfirmationOutcome.Rejected))
+            : ConfirmCoreAsync(reservationId, paymentId, cancellationToken);
+
+    private async Task<ReservationConfirmationResult> ConfirmCoreAsync(Guid reservationId, Guid? paymentId, CancellationToken cancellationToken)
     {
         if (reservationId == Guid.Empty) return new(reservationId, ReservationConfirmationOutcome.NotFound);
-        var result = await store.ConfirmAsync(ReservationId.From(reservationId), cancellationToken);
+        var result = await store.ConfirmAsync(ReservationId.From(reservationId), paymentId, cancellationToken);
         if (result.IsSuccess) return new(reservationId, ReservationConfirmationOutcome.Confirmed);
-        var outcome = result.Error!.Type == ErrorType.NotFound
-            ? ReservationConfirmationOutcome.NotFound
-            : result.Error.Type == ErrorType.Conflict && result.Error.Code == "Booking.Reservation.Expired"
-                ? ReservationConfirmationOutcome.Expired
-                : ReservationConfirmationOutcome.Rejected;
+        var outcome = result.Error!.Code switch
+        {
+            "Booking.Reservation.NotFound" => ReservationConfirmationOutcome.NotFound,
+            "Booking.Reservation.Expired" => ReservationConfirmationOutcome.Expired,
+            "Booking.Reservation.ConflictingPayment" => ReservationConfirmationOutcome.ConflictingPayment,
+            _ => ReservationConfirmationOutcome.Rejected
+        };
         return new(reservationId, outcome);
     }
 }

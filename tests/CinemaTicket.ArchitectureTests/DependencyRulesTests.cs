@@ -16,6 +16,32 @@ public sealed class DependencyRulesTests
 
         var allowed = new HashSet<(string From, string To)>
         {
+            ("Modules/Ticketing/Ticketing.Application/Ticketing.Application.csproj", "Modules/Ticketing/Ticketing.Domain/Ticketing.Domain.csproj"),
+            ("Modules/Ticketing/Ticketing.Application/Ticketing.Application.csproj", "Modules/Ticketing/Ticketing.Contracts/Ticketing.Contracts.csproj"),
+            ("Modules/Ticketing/Ticketing.Application/Ticketing.Application.csproj", "Modules/Booking/Booking.Contracts/Booking.Contracts.csproj"),
+            ("Modules/Ticketing/Ticketing.Infrastructure/Ticketing.Infrastructure.csproj", "Modules/Ticketing/Ticketing.Application/Ticketing.Application.csproj"),
+            ("Modules/Ticketing/Ticketing.Infrastructure/Ticketing.Infrastructure.csproj", "Modules/Ticketing/Ticketing.Domain/Ticketing.Domain.csproj"),
+            ("Modules/Ticketing/Ticketing.Infrastructure/Ticketing.Infrastructure.csproj", "Modules/Ticketing/Ticketing.Contracts/Ticketing.Contracts.csproj"),
+            ("Modules/Fulfillment/Fulfillment.Application/Fulfillment.Application.csproj", "Modules/Fulfillment/Fulfillment.Domain/Fulfillment.Domain.csproj"),
+            ("Modules/Fulfillment/Fulfillment.Application/Fulfillment.Application.csproj", "Modules/Payments/Payments.Contracts/Payments.Contracts.csproj"),
+            ("Modules/Fulfillment/Fulfillment.Application/Fulfillment.Application.csproj", "Modules/Ticketing/Ticketing.Contracts/Ticketing.Contracts.csproj"),
+            ("Modules/Fulfillment/Fulfillment.Application/Fulfillment.Application.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
+            ("Modules/Fulfillment/Fulfillment.Infrastructure/Fulfillment.Infrastructure.csproj", "Modules/Fulfillment/Fulfillment.Application/Fulfillment.Application.csproj"),
+            ("Modules/Fulfillment/Fulfillment.Infrastructure/Fulfillment.Infrastructure.csproj", "Modules/Fulfillment/Fulfillment.Domain/Fulfillment.Domain.csproj"),
+            ("Modules/Fulfillment/Fulfillment.Infrastructure/Fulfillment.Infrastructure.csproj", "Modules/Booking/Booking.Contracts/Booking.Contracts.csproj"),
+            ("Modules/Fulfillment/Fulfillment.Infrastructure/Fulfillment.Infrastructure.csproj", "BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj"),
+            ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Ticketing/Ticketing.Infrastructure/Ticketing.Infrastructure.csproj"),
+            ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Fulfillment/Fulfillment.Infrastructure/Fulfillment.Infrastructure.csproj"),
+            ("Modules/Payments/Payments.Application/Payments.Application.csproj", "Modules/Payments/Payments.Domain/Payments.Domain.csproj"),
+            ("Modules/Payments/Payments.Application/Payments.Application.csproj", "Modules/Payments/Payments.Contracts/Payments.Contracts.csproj"),
+            ("Modules/Payments/Payments.Application/Payments.Application.csproj", "Modules/Booking/Booking.Contracts/Booking.Contracts.csproj"),
+            ("Modules/Payments/Payments.Application/Payments.Application.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
+            ("Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj", "Modules/Payments/Payments.Application/Payments.Application.csproj"),
+            ("Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj", "Modules/Payments/Payments.Domain/Payments.Domain.csproj"),
+            ("Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj", "BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj"),
+            ("Modules/Payments/Payments.Presentation/Payments.Presentation.csproj", "Modules/Payments/Payments.Application/Payments.Application.csproj"),
+            ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj"),
+            ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Payments/Payments.Presentation/Payments.Presentation.csproj"),
             ("Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj", "Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj"),
             ("Modules/Scheduling/Scheduling.Domain/Scheduling.Domain.csproj", "BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj"),
             ("Modules/Scheduling/Scheduling.Application/Scheduling.Application.csproj", "Modules/Scheduling/Scheduling.Domain/Scheduling.Domain.csproj"),
@@ -61,6 +87,9 @@ public sealed class DependencyRulesTests
     [InlineData("Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj")]
     [InlineData("Modules/Scheduling/Scheduling.Domain/Scheduling.Domain.csproj")]
     [InlineData("Modules/Booking/Booking.Domain/Booking.Domain.csproj")]
+    [InlineData("Modules/Payments/Payments.Domain/Payments.Domain.csproj")]
+    [InlineData("Modules/Ticketing/Ticketing.Domain/Ticketing.Domain.csproj")]
+    [InlineData("Modules/Fulfillment/Fulfillment.Domain/Fulfillment.Domain.csproj")]
     [InlineData("BuildingBlocks/CinemaTicket.SharedKernel/CinemaTicket.SharedKernel.csproj")]
     public void Domain_and_shared_kernel_have_no_framework_or_package_references(string project)
     {
@@ -74,6 +103,8 @@ public sealed class DependencyRulesTests
     [Theory]
     [InlineData("Modules/Scheduling/Scheduling.Contracts/Scheduling.Contracts.csproj")]
     [InlineData("Modules/Booking/Booking.Contracts/Booking.Contracts.csproj")]
+    [InlineData("Modules/Payments/Payments.Contracts/Payments.Contracts.csproj")]
+    [InlineData("Modules/Ticketing/Ticketing.Contracts/Ticketing.Contracts.csproj")]
     public void Module_contract_projects_only_use_the_base_library(string project)
     {
         var xml = XDocument.Load(Path.Combine(FindRoot(), "src", project));

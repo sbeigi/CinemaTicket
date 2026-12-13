@@ -42,7 +42,7 @@ docker compose exec postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 
 ## RabbitMQ and messaging tests
 
-Compose starts RabbitMQ 4.3.6 with a dedicated named volume. The default loopback ports are 5672 for AMQP and 15672 for management. Set `Messaging__Enabled=true` and `Messaging__Uri` before starting the API to enable the Outbox worker and Booking consumer. Apply the Phase 3 Scheduling and Booking migrations before enabling them. Percent-encode credentials with reserved URI characters, including the password, and use `%2F` for the default vhost.
+Compose starts RabbitMQ 4.3.6 with a dedicated named volume. The default loopback ports are 5672 for AMQP and 15672 for management. Set `Messaging__Enabled=true` and `Messaging__Uri` before starting the API to enable the Outbox worker and consumers. Apply the Scheduling, Booking, and Payments migrations before enabling messaging. Percent-encode credentials with reserved URI characters, including the password, and use `%2F` for the default vhost.
 
 ```powershell
 $env:Messaging__Enabled = "true"
@@ -100,18 +100,19 @@ The API never applies migrations automatically. Review the resolved connection t
 
 Seat number and row/position uniqueness are PostgreSQL `DEFERRABLE INITIALLY DEFERRED` constraints installed with SQL in the module migration. They are intentionally absent from the EF model and model snapshot so EF does not try to order swap updates around modeled unique indexes. Future Catalog migrations must preserve these constraints explicitly; EF snapshot comparison cannot detect their presence or drift.
 
-## Scheduling and Booking migrations
+## Scheduling, Booking, and Payments migrations
 
-For a fresh disposable database, apply Catalog, Scheduling, then Booking explicitly. That order follows the workflow from Catalog eligibility to Scheduling snapshot to Booking inventory. Set `ConnectionStrings__Catalog`, `ConnectionStrings__Scheduling`, and `ConnectionStrings__Booking` to the intended disposable database in the tool's environment. Scheduling and Booking fall back to the Catalog connection string when their own setting is absent.
+For a fresh disposable database, apply Catalog, Scheduling, Booking, then Payments explicitly. Set `ConnectionStrings__Catalog`, `ConnectionStrings__Scheduling`, `ConnectionStrings__Booking`, and `ConnectionStrings__Payments` to the intended disposable target. Scheduling, Booking, and Payments fall back to the Catalog connection string.
 
 ```powershell
 dotnet tool restore
 dotnet ef database update --project src/Modules/Catalog/Catalog.Infrastructure --startup-project src/Hosts/CinemaTicket.Api --context CatalogDbContext
 dotnet ef database update --project src/Modules/Scheduling/Scheduling.Infrastructure --startup-project src/Hosts/CinemaTicket.Api --context SchedulingDbContext
 dotnet ef database update --project src/Modules/Booking/Booking.Infrastructure --startup-project src/Hosts/CinemaTicket.Api --context BookingDbContext
+dotnet ef database update --project src/Modules/Payments/Payments.Infrastructure --startup-project src/Hosts/CinemaTicket.Api --context PaymentsDbContext
 ```
 
-Use the same project and context arguments with `dotnet ef migrations has-pending-model-changes` to compare each current model with its build-time snapshot. History tables are `catalog."__CatalogMigrationsHistory"`, `scheduling."__SchedulingMigrationsHistory"`, and `booking."__BookingMigrationsHistory"`. The API uses the existing schemas when it starts.
+Use the same project and context arguments with `dotnet ef migrations has-pending-model-changes` to compare each current model with its build-time snapshot. History tables are `catalog."__CatalogMigrationsHistory"`, `scheduling."__SchedulingMigrationsHistory"`, `booking."__BookingMigrationsHistory"`, and `payments."__PaymentsMigrationsHistory"`.
 
 ### Booking configuration
 

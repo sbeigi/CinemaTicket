@@ -91,7 +91,7 @@ jobs:
           ConnectionStrings__Catalog: ${{ env.CINEMATICKET_TEST_CONNECTION_STRING }}
         run: |
           dotnet tool restore
-          for module in Catalog Scheduling Booking; do
+          for module in Catalog Scheduling Booking Payments Ticketing Fulfillment; do
             dotnet ef migrations has-pending-model-changes --project "src/Modules/$module/$module.Infrastructure" \
               --startup-project src/Hosts/CinemaTicket.Api --context "${module}DbContext" \
               --configuration Release --no-build || exit $?

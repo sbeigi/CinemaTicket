@@ -21,7 +21,8 @@ public sealed class BookingPhase2MigrationTests
             Assert.Collection(migrations,
                 migration => Assert.EndsWith("_InitialBooking", migration, StringComparison.Ordinal),
                 migration => Assert.EndsWith("_DurableReservationIdempotency", migration, StringComparison.Ordinal),
-                migration => Assert.EndsWith("_MessagingOutboxInbox", migration, StringComparison.Ordinal));
+                migration => Assert.EndsWith("_MessagingOutboxInbox", migration, StringComparison.Ordinal),
+                migration => Assert.EndsWith("_PaymentBoundConfirmation", migration, StringComparison.Ordinal));
 
             var initial = migrations[0];
             await db.Database.MigrateAsync(initial);

@@ -229,11 +229,11 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
         return ToDto(Rehydrate(reservation, seatIds));
     }
 
-    public async Task<Result<ReservationDto>> ConfirmAsync(ReservationId id, CancellationToken token)
+    public async Task<Result<ReservationDto>> ConfirmAsync(ReservationId id, Guid? paymentId, CancellationToken token)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
         var reservation = await db.Reservations.FromSqlInterpolated($"""
-            SELECT id, screening_id, actor_id, created_at_utc, expires_at_utc, status
+            SELECT id, screening_id, actor_id, created_at_utc, expires_at_utc, status, confirming_payment_id
             FROM booking.reservations WHERE id = {id.Value}
             FOR UPDATE
             """).AsNoTracking().SingleOrDefaultAsync(token);
@@ -241,6 +241,15 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
 
         if (reservation.Status == Expired)
             return Result<ReservationDto>.Failure(new Error("Booking.Reservation.Expired", "The reservation has expired.", ErrorType.Conflict));
+        if (reservation.Status == Confirmed && paymentId.HasValue)
+        {
+            if (reservation.ConfirmingPaymentId != paymentId)
+                return PaymentConflict();
+
+            var confirmedSeats = await db.ReservationSeats.AsNoTracking().Where(x => x.ReservationId == id.Value)
+                .OrderBy(x => x.SeatId).Select(x => x.SeatId).ToArrayAsync(token);
+            return Result<ReservationDto>.Success(ToDto(Rehydrate(reservation, confirmedSeats)));
+        }
         if (reservation.Status != ReservationHeld)
             return Result<ReservationDto>.Failure(new Error("Booking.Reservation.NotConfirmable", "The reservation is no longer eligible for confirmation.", ErrorType.Conflict));
 
@@ -253,10 +262,19 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
         if (lockedSeats.Any(x => x.Availability != SeatHeld || x.CurrentReservationId != reservation.Id))
             throw new InvalidOperationException("Reservation seat ownership is inconsistent during confirmation.");
 
-        var reservationChanged = await db.Database.ExecuteSqlInterpolatedAsync($"""
-            UPDATE booking.reservations SET status = {Confirmed}
-            WHERE id = {reservation.Id} AND status = {ReservationHeld} AND expires_at_utc > {now}
-            """, token);
+        int reservationChanged;
+        try
+        {
+            reservationChanged = await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE booking.reservations SET status = {Confirmed}, confirming_payment_id = {paymentId}
+                WHERE id = {reservation.Id} AND status = {ReservationHeld} AND expires_at_utc > {now}
+                """, token);
+        }
+        catch (Npgsql.PostgresException exception) when (exception.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation &&
+            exception.ConstraintName == "ux_reservations_confirming_payment")
+        {
+            return PaymentConflict();
+        }
         var seatsChanged = await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE booking.inventory_seats SET availability = {Booked}
             WHERE screening_id = {reservation.ScreeningId} AND seat_id = ANY ({seatIds})
@@ -269,11 +287,14 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
         return Result<ReservationDto>.Success(ToDto(hold));
     }
 
+    private static Result<ReservationDto> PaymentConflict() => Result<ReservationDto>.Failure(
+        new Error("Booking.Reservation.ConflictingPayment", "This payment cannot confirm the reservation.", ErrorType.Conflict));
+
     public async Task<bool> ExpireNextAsync(CancellationToken token)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
         var candidates = await db.Reservations.FromSqlRaw("""
-            SELECT id, screening_id, actor_id, created_at_utc, expires_at_utc, status
+            SELECT id, screening_id, actor_id, created_at_utc, expires_at_utc, status, confirming_payment_id
             FROM booking.reservations
             WHERE status = 0 AND expires_at_utc <= statement_timestamp()
             ORDER BY expires_at_utc, id

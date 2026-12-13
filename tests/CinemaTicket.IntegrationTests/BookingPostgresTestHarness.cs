@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.TestHost;
 using Npgsql;
 using Scheduling.Infrastructure;
 using Booking.Infrastructure;
+using Payments.Infrastructure;
+using Fulfillment.Infrastructure;
+using Ticketing.Infrastructure;
 using Xunit;
 
 namespace CinemaTicket.IntegrationTests;
@@ -56,6 +59,18 @@ internal sealed class BookingPostgresTestHarness : IAsyncDisposable
         await using var booking = new BookingDbContext(new DbContextOptionsBuilder<BookingDbContext>()
             .UseNpgsql(Database.ConnectionString, p => p.MigrationsHistoryTable(BookingRegistration.MigrationsHistoryTable, BookingDbContext.Schema)).Options);
         await booking.Database.MigrateAsync(bookingTargetMigration);
+
+        await using var payments = new PaymentsDbContext(new DbContextOptionsBuilder<PaymentsDbContext>()
+            .UseNpgsql(Database.ConnectionString, p => p.MigrationsHistoryTable(PaymentsRegistration.MigrationsHistoryTable, PaymentsDbContext.Schema)).Options);
+        await payments.Database.MigrateAsync();
+
+        await using var ticketing = new TicketingDbContext(new DbContextOptionsBuilder<TicketingDbContext>()
+            .UseNpgsql(Database.ConnectionString, p => p.MigrationsHistoryTable(TicketingRegistration.MigrationsHistoryTable, TicketingDbContext.Schema)).Options);
+        await ticketing.Database.MigrateAsync();
+
+        await using var fulfillment = new FulfillmentDbContext(new DbContextOptionsBuilder<FulfillmentDbContext>()
+            .UseNpgsql(Database.ConnectionString, p => p.MigrationsHistoryTable(FulfillmentRegistration.MigrationsHistoryTable, FulfillmentDbContext.Schema)).Options);
+        await fulfillment.Database.MigrateAsync();
     }
 
     public async Task<(Guid ScreeningId, Guid[] SeatIds)> SeedSnapshotAsync(int count, IReadOnlyList<Guid>? requestedSeatIds = null)

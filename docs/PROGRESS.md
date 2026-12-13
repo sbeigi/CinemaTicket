@@ -114,3 +114,9 @@ Task 005.2 remains approved to proceed with documented limitations, not fully ve
 - Restore and build passed with zero warnings and errors. The database-independent filter passed 126 tests. The PostgreSQL filter passed 72 tests. The full suite passed 198 tests with zero skips. NuGet Audit found no known vulnerable packages and all EF models matched their snapshots.
 - Verified the new Booking migration on a fresh PostgreSQL 18.7 database and over existing Phase 1 reservation data. Rollback and reapplication preserved the underlying Phase 1 records in the disposable fixture. Test databases used a separate WSL server.
 - See the [phase plan and verification report](phases/PHASE-02-IDEMPOTENCY.md) and [Persian engineering guide](education/PHASE-02-IDEMPOTENCY.fa.md).
+
+
+## Phases 3 and 4 - Messaging and Payments
+
+- Phase 3 passed 226 local Release tests at b22e17c459a2515efe7991c0377cd0ea2cb3c388. [Phase 3 report](phases/PHASE-03-MESSAGING.md) and [hosted CI run](https://github.com/sbeigi/CinemaTicket/actions/runs/49007327925).
+- Phase 4 passed 238 local Release tests. Payments owns the simulated charge and reconciliation lifecycle. Booking confirms using stable payment identity. [Phase 4 report](phases/PHASE-04-PAYMENTS.md) and [Persian guide](education/PHASE-04-PAYMENTS.fa.md).

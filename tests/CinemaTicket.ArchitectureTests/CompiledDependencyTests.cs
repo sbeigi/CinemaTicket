@@ -27,8 +27,23 @@ public sealed class CompiledDependencyTests
         ["Booking.Application"] = ["Booking.Domain", "Booking.Contracts", "Scheduling.Contracts", "CinemaTicket.Application"],
         ["Booking.Infrastructure"] = ["Booking.Application", "Booking.Domain", "Booking.Contracts", "Scheduling.Contracts", "CinemaTicket.Application", "CinemaTicket.Infrastructure"],
         ["Booking.Presentation"] = ["Booking.Application", "Booking.Contracts", "CinemaTicket.Application"],
+        ["Payments.Domain"] = [],
+        ["Payments.Contracts"] = [],
+        ["Payments.Application"] = ["Payments.Domain", "Payments.Contracts", "Booking.Contracts", "CinemaTicket.Application"],
+        ["Payments.Infrastructure"] = ["Payments.Application", "Payments.Domain", "Payments.Contracts", "CinemaTicket.Application", "CinemaTicket.Infrastructure"],
+        ["Payments.Presentation"] = ["Payments.Application", "CinemaTicket.Application"],
+        ["Ticketing.Contracts"] = [],
+        ["Ticketing.Domain"] = [],
+        ["Ticketing.Application"] = ["Ticketing.Contracts", "Ticketing.Domain", "Booking.Contracts"],
+        ["Ticketing.Infrastructure"] = ["Ticketing.Application", "Ticketing.Contracts", "Ticketing.Domain"],
+        ["Fulfillment.Domain"] = [],
+        ["Fulfillment.Application"] = ["Fulfillment.Domain", "Payments.Contracts", "Ticketing.Contracts", "CinemaTicket.Application"],
+        ["Fulfillment.Infrastructure"] = ["Fulfillment.Application", "Fulfillment.Domain", "Booking.Contracts",
+            "Payments.Contracts", "CinemaTicket.Application", "CinemaTicket.Infrastructure"],
         ["CinemaTicket.Api"] = ["Catalog.Presentation", "Catalog.Infrastructure", "CinemaTicket.Application", "CinemaTicket.Infrastructure", "Scheduling.Application",
-            "Scheduling.Infrastructure", "Scheduling.Presentation", "Booking.Application", "Booking.Infrastructure", "Booking.Presentation"]
+            "Scheduling.Infrastructure", "Scheduling.Presentation", "Booking.Application", "Booking.Infrastructure", "Booking.Presentation",
+            "Payments.Application", "Payments.Contracts", "Payments.Infrastructure", "Payments.Presentation",
+            "Ticketing.Infrastructure", "Fulfillment.Application", "Fulfillment.Infrastructure"]
     };
 
     [Fact]

@@ -52,6 +52,7 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         {
             table.HasCheckConstraint("ck_reservations_status", "status IN (0, 1, 2)");
             table.HasCheckConstraint("ck_reservations_expiry", "expires_at_utc > created_at_utc");
+            table.HasCheckConstraint("ck_reservations_confirming_payment", "confirming_payment_id IS NULL OR status = 1");
         });
         builder.HasKey(x => x.Id);
         builder.HasAlternateKey(x => new { x.ScreeningId, x.Id }).HasName("ak_reservations_screening_id");
@@ -64,6 +65,9 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
         builder.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc").HasColumnType("timestamp with time zone");
         builder.Property(x => x.Status).HasColumnName("status");
+        builder.Property(x => x.ConfirmingPaymentId).HasColumnName("confirming_payment_id");
+        builder.HasIndex(x => x.ConfirmingPaymentId).IsUnique().HasDatabaseName("ux_reservations_confirming_payment")
+            .HasFilter("confirming_payment_id IS NOT NULL");
     }
 }
 

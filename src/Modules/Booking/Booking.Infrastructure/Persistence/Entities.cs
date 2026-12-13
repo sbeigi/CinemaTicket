@@ -28,6 +28,7 @@ internal sealed class Reservation
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset ExpiresAtUtc { get; set; }
     public short Status { get; set; }
+    public Guid? ConfirmingPaymentId { get; set; }
 }
 
 internal sealed class ReservationSeat

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Fulfillment.Application/Fulfillment.Application.csproj" />
+    <ProjectReference Include="../Fulfillment.Domain/Fulfillment.Domain.csproj" />
+    <ProjectReference Include="../../Booking/Booking.Contracts/Booking.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" PrivateAssets="all" />
+    <PackageReference Include="System.Security.Cryptography.Xml" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
