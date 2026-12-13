@@ -38,6 +38,7 @@ public sealed class DependencyRulesTests
             ("Modules/Payments/Payments.Application/Payments.Application.csproj", "BuildingBlocks/CinemaTicket.Application/CinemaTicket.Application.csproj"),
             ("Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj", "Modules/Payments/Payments.Application/Payments.Application.csproj"),
             ("Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj", "Modules/Payments/Payments.Domain/Payments.Domain.csproj"),
+            ("Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj", "Modules/Payments/Payments.Contracts/Payments.Contracts.csproj"),
             ("Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj", "BuildingBlocks/CinemaTicket.Infrastructure/CinemaTicket.Infrastructure.csproj"),
             ("Modules/Payments/Payments.Presentation/Payments.Presentation.csproj", "Modules/Payments/Payments.Application/Payments.Application.csproj"),
             ("Hosts/CinemaTicket.Api/CinemaTicket.Api.csproj", "Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj"),
