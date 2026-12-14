@@ -27,7 +27,7 @@ dotnet test --filter "Category=Database&Category!=Messaging"
 
 Database tests use independent generated names and clean up their own database after execution. They require server-level `CREATE DATABASE` and `DROP DATABASE` privileges.
 
-The `CatalogDbContext` uses the `catalog` default schema and stores its EF migration history in `catalog.__CatalogMigrationsHistory`. These settings do not create the schema, and the API does not create databases or apply migrations during startup. `/health/live` does not depend on PostgreSQL; `/health/ready` checks Catalog database connectivity and returns a generic status without connection details.
+The `CatalogDbContext` uses the `catalog` default schema and stores its EF migration history in `catalog.__CatalogMigrationsHistory`. These settings do not create the schema, and the API does not create databases or apply migrations during startup. `/health/live` does not depend on PostgreSQL; `/health/ready` checks **Catalog database connectivity only** and returns a generic status without connection details. It does not check the other module schemas or RabbitMQ.
 
 ## Start and inspect
 

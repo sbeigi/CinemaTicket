@@ -42,7 +42,8 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
             {
                 try
                 {
-                    Backlogs[store.Schema] = await store.ReadBacklogAsync(stoppingToken);
+                    await TelemetryGuard.ReadBacklogAsync(store.ReadBacklogAsync,
+                        backlog => Backlogs[store.Schema] = backlog, stoppingToken);
                     await ProcessBatchAsync(store, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

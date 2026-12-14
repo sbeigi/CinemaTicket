@@ -4,6 +4,14 @@ namespace CinemaTicket.Infrastructure.Messaging;
 
 internal static class TelemetryGuard
 {
+    public static async Task ReadBacklogAsync<T>(Func<CancellationToken, Task<T>> read,
+        Action<T> publish, CancellationToken token)
+    {
+        try { publish(await read(token)); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch (Exception) { /* Backlog telemetry is optional; worker processing continues. */ }
+    }
+
     public static void Record(Action measurement)
     {
         try { measurement(); }

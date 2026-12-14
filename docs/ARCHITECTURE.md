@@ -157,16 +157,17 @@ Implementation: `src/BuildingBlocks/CinemaTicket.Infrastructure/Messaging/*`, `H
 sequenceDiagram
   participant A as API request
   participant DB as Booking PostgreSQL
-  A->>DB: lookup (actor, endpoint, key)
+  A->>DB: lookup (actor, operation, key)
   alt existing completed claim and same fingerprint
     DB-->>A: original stored success result
   else absent claim
     A->>DB: insert unique claim and business writes
     Note over A,DB: one transaction includes claim, seats, reservation, replay result, Outbox
     DB-->>A: commit once
-  else same key with changed request or actor
+  else same actor, operation, key with changed fingerprint
     DB-->>A: conflict
   end
+  Note over A,DB: Another actor may independently use the same key.
   par simultaneous first claims
     A->>DB: unique insert / ON CONFLICT path
   and
@@ -180,13 +181,19 @@ Booking preserves the successful response as a durable snapshot separate from mu
 
 ```mermaid
 sequenceDiagram
-  participant B as Booking
-  participant P as Payments
+  participant P as Payments Outbox
+  participant C as PaymentCapturedConsumer
+  participant H as ResolveCapturedPaymentHandler
+  participant B as Booking confirmation contract
+  participant R as Payments resolution store and Outbox
   participant F as Fulfillment process manager
   participant T as Ticketing
-  B->>P: reservation created event
-  P->>F: captured payment event
-  F->>B: confirm with payment identity
+  P->>C: PaymentCapturedV1
+  C->>H: dispatch ResolveCapturedPayment
+  H->>B: confirm reservation using payment identity
+  B-->>H: confirmation disposition
+  H->>R: persist resolution and PaymentBookingResolvedV1
+  R->>F: publish PaymentBookingResolvedV1
   alt confirmation accepted
     F->>T: issue tickets idempotently
   else late, rejected, or conflicting confirmation

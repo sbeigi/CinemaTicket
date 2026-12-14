@@ -44,3 +44,12 @@ Inbox identity receipts remain indefinitely because message contracts do not bou
 ## Exact next action
 
 No required Phase 7 work remains. Review the uncommitted changes. Do not commit, push, merge, deploy, reset a development database, or claim production readiness.
+
+## Bounded audit correction on `8d668da`
+
+- Isolated Outbox and Payment backlog telemetry query failures from durable work through `TelemetryGuard.ReadBacklogAsync`; cancellation during shutdown is rethrown. Added focused regression coverage for progression after query failure and cancellation preservation.
+- Guarded duration histogram recording in ScreeningCreatedConsumer, PaymentCapturedConsumer, and FulfillmentConsumer, including their `finally` paths.
+- Corrected Saga and idempotency diagrams in `docs/ARCHITECTURE.md`; documented Catalog-only readiness and missing screening-overlap prevention in `docs/KNOWN-LIMITATIONS.md` and `docs/Development-Database.md`.
+- Removed tracked `CinemaTicket-review.tar.gz`.
+- Focused verification: `dotnet test tests/CinemaTicket.UnitTests/CinemaTicket.UnitTests.csproj -c Release --filter FullyQualifiedName~TelemetryGuardTests` passed **4/4, zero skips**. Release solution build passed with **0 warnings and 0 errors**.
+- No benchmarks, unrelated suites, commits, or pushes were performed.

@@ -98,7 +98,8 @@ internal sealed class PaymentReconciliationWorker(IServiceScopeFactory scopeFact
                     var store = scope.ServiceProvider.GetRequiredService<PaymentStore>();
                     if (!backlogRefreshed)
                     {
-                        Backlog["payments"] = await store.ReadReconciliationBacklogAsync(stoppingToken);
+                        await TelemetryGuard.ReadBacklogAsync(store.ReadReconciliationBacklogAsync,
+                            backlog => Backlog["payments"] = backlog, stoppingToken);
                         backlogRefreshed = true;
                     }
                     var claim = await store.ClaimAsync(_owner, settings.LeaseDuration, stoppingToken);

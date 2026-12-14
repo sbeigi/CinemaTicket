@@ -32,7 +32,7 @@ public sealed class ScreeningCreatedConsumer(ICommandDispatcher commands) : ICon
         }
         finally
         {
-            Duration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            TelemetryGuard.Record(() => Duration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds));
         }
     }
 

@@ -37,3 +37,11 @@ Inbox identity receipts remain indefinitely; no unsafe expiry was introduced. Po
 - All six `dotnet ef migrations has-pending-model-changes` checks passed. Transitive NuGet Audit found no vulnerable packages across 34 projects.
 - Root and performance Compose configurations passed. actionlint 1.7.7 and the pinned k6 2.4.0 script inspections passed. `git diff --check` passed.
 - Reproduction was checked from a fresh source copy under `/tmp/cinematicket-phase7-clean`. The full Phase 7 gate was run once after integration; no Phase 6 benchmark suite was repeated.
+
+## Bounded audit correction for `8d668da`
+
+- Backlog reads in Outbox and Payment reconciliation now use `TelemetryGuard.ReadBacklogAsync`. Query/metric failures are isolated from the subsequent durable claim/process path; shutdown cancellation still propagates. The focused regression proves a failing read permits the worker continuation and that cancellation is preserved.
+- `ScreeningCreatedConsumer`, `PaymentCapturedConsumer`, and `FulfillmentConsumer` now guard histogram recording in `finally`, so telemetry exceptions cannot replace processing outcomes or mask handler exceptions.
+- Corrected Saga sequence to show `PaymentCapturedConsumer` → `ResolveCapturedPaymentHandler` → Booking confirmation → `PaymentBookingResolvedV1` → Fulfillment. Clarified that idempotency keys are scoped by actor/operation/key and fingerprints; different actors may reuse a key.
+- Documented that readiness checks Catalog connectivity only and that screening overlap is not prevented. Removed tracked `CinemaTicket-review.tar.gz`.
+- Verification on this correction: focused `TelemetryGuardTests` passed **4/4**, and `dotnet build CinemaTicket.slnx -c Release --no-restore` passed with **0 warnings and 0 errors**.

@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <InternalsVisibleTo Include="Payments.Infrastructure" />
+    <InternalsVisibleTo Include="Booking.Infrastructure" />
+    <InternalsVisibleTo Include="Fulfillment.Infrastructure" />
     <InternalsVisibleTo Include="CinemaTicket.UnitTests" />
   </ItemGroup>
   <ItemGroup>

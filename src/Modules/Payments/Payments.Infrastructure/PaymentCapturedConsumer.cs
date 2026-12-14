@@ -47,7 +47,7 @@ public sealed class PaymentCapturedConsumer(ICommandDispatcher dispatcher) : ICo
         }
         finally
         {
-            Duration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            TelemetryGuard.Record(() => Duration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds));
         }
     }
 }
