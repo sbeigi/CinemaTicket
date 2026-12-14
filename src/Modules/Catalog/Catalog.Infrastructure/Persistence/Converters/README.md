@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S03</span> — <span dir="ltr">Entity</span>، <span dir="ltr">Value Object</span> و <span dir="ltr">Typed ID</span>](../../../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md)
-- [<span dir="ltr">S08</span> — <span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل](../Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
+- [<span dir="ltr">S03</span> — موجودیت، شیء مقداری و شناسهٔ نوع‌دار](../../../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md)
+- [<span dir="ltr">S08</span> — نگاشت مدل دامنه و تکامل پایگاه داده با <span dir="ltr">EF Core</span>](../Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
 
 ## فایل‌های پیشنهادی برای مطالعه
 

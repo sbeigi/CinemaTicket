@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S08</span> — <span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل](../../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
-- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
+- [<span dir="ltr">S08</span> — نگاشت مدل دامنه و تکامل پایگاه داده با <span dir="ltr">EF Core</span>](../../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
+- [<span dir="ltr">S24</span> — صدور بلیت، جبران پرداخت و بازیابی پس از ثبت اثر](../../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
 
 ## راهنمای پوشه‌های زیر
 

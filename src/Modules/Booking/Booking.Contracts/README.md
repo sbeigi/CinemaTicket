@@ -8,6 +8,6 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S01</span> — <span dir="ltr">Bounded Context</span> و مرز ماژول‌ها](../../../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md) — <span dir="ltr">[ReservationConfirmation.cs](ReservationConfirmation.cs)</span>
+- [<span dir="ltr">S01</span> — زمینهٔ محدود و مرز ماژول‌ها](../../../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md) — <span dir="ltr">[ReservationConfirmation.cs](ReservationConfirmation.cs)</span>
 
 </div>

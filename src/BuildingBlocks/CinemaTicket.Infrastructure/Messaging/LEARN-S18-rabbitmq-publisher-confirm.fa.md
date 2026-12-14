@@ -1,34 +1,36 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S18</span> | <span dir="ltr">RabbitMQ</span>، <span dir="ltr">MassTransit</span> و <span dir="ltr">Publisher Confirm</span>
+# مسیر پیام در <span dir="ltr">RabbitMQ</span> و تأیید انتشار · <span dir="ltr">S18</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 18 از ۳۲ | هفته 5 — <span dir="ltr">Reliable Messaging</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱۸ از ۳۲ · هفتهٔ ۵، پیام‌رسانی قابل بازیابی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](LEARN-S17-transactional-outbox.fa.md) · [جلسه بعد](../../../Modules/Booking/Booking.Infrastructure/LEARN-S19-inbox-duplicates.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">RabbitMQ</span>، <span dir="ltr">MassTransit</span> و <span dir="ltr">Publisher Confirm</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S17](LEARN-S17-transactional-outbox.fa.md)</span>.
+وقتی فرستنده می‌گوید «پیام ارسال شد»، باید بدانیم چه چیزی را دیده است. پذیرفتن پیام توسط <span dir="ltr">RabbitMQ</span> و پایان پردازش آن توسط مصرف‌کننده دو مرحلهٔ مستقل‌اند و شکست میان آن‌ها رفتار سیستم را تعیین می‌کند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](LEARN-S17-transactional-outbox.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[RabbitMqOutboxTransport.cs](RabbitMqOutboxTransport.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`class RabbitMqOutboxTransport`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[RabbitMqOutboxTransport.cs](RabbitMqOutboxTransport.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`class RabbitMqOutboxTransport`</span>
 2. <span dir="ltr">[MessagingRegistration.cs](../../../Hosts/CinemaTicket.Api/MessagingRegistration.cs)</span>
 3. <span dir="ltr">[OutboxPublisher.cs](OutboxPublisher.cs)</span>
 4. <span dir="ltr">[PostgresOutbox.cs](PostgresOutbox.cs)</span>
 5. <span dir="ltr">[ScreeningCreatedV1.cs](../../../Modules/Scheduling/Scheduling.Contracts/ScreeningCreatedV1.cs)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Exchange</span> پیام را <span dir="ltr">route</span> می‌کند و <span dir="ltr">Queue</span> آن را برای مصرف نگه می‌دارد. در ثبت <span dir="ltr">Messaging</span>، <span dir="ltr">queue</span>های مستقل برای <span dir="ltr">Screening</span>، اعمال <span dir="ltr">Payment Capture</span> در <span dir="ltr">Booking</span> و <span dir="ltr">Fulfillment</span> وجود دارد. <span dir="ltr">Capture</span> به <span dir="ltr">exchange</span> مشترک <span dir="ltr">fan-out</span> می‌شود تا مصرف‌کننده‌ها با هم برای یک پیام رقابت نکنند. <span dir="ltr">Envelope</span> و <span dir="ltr">message identity</span> حفظ می‌شوند.
+<span dir="ltr">Exchange</span> بر اساس اتصال‌ها پیام را به صف‌ها می‌رساند. صف پیام را برای مصرف نگه می‌دارد. در جریان برداشت وجه، مصرف‌کننده‌های مستقل باید نسخهٔ خودشان را دریافت کنند، بنابراین پیام به صف‌های مرتبط می‌رسد. چند پردازش‌گرِ یک مصرف‌کننده می‌توانند روی یک صف رقابت کنند تا بار کار میانشان تقسیم شود.
 
-<span dir="ltr">Publisher confirm</span> از <span dir="ltr">broker</span> درباره پذیرش <span dir="ltr">publish</span> خبر می‌دهد؛ <span dir="ltr">consumer ACK</span> درباره پایان <span dir="ltr">delivery</span> است و با <span dir="ltr">publisher confirm</span> یکی نیست. <span dir="ltr">Mandatory routing</span> و <span dir="ltr">topology</span> برای جلوگیری از گم‌شدن <span dir="ltr">silent</span> پیام اهمیت دارند. <span dir="ltr">Publisher timeout</span> را به شکست قابل <span dir="ltr">retry</span> تبدیل می‌کند و تنها با <span dir="ltr">fence</span> معتبر وضعیت <span dir="ltr">published</span> را ثبت می‌کند.
+تأیید انتشار خبر می‌دهد که کارگزار انتشار را پذیرفته است. <span dir="ltr">ACK</span> مصرف‌کننده به تحویل مشخص مربوط است و پس از رسیدگی به آن اعلام می‌شود. بررسی مسیر‌یابی نیز اهمیت دارد، چون پیام باید صف مقصد قابل استفاده داشته باشد. اگر انتشار یا ثبت وضعیت محلی به مشکل بخورد، فرستنده ممکن است دوباره همان شناسه را منتشر کند.
 
-یک <span dir="ltr">queue</span> برای چند <span dir="ltr">subscriber</span> مستقل اشتباه است؛ <span dir="ltr">competing consumers</span> برای <span dir="ltr">scale</span> یک <span dir="ltr">subscriber</span> مناسب‌اند، اما هر <span dir="ltr">subscriber</span> نیازمند <span dir="ltr">delivery</span> خودش است.
+در <span dir="ltr">`RabbitMqOutboxTransport`</span> مسیر ارسال را ببین و بعد سراغ پیکربندی صف‌ها و اتصال‌ها برو. در آخر مسیر تغییر وضعیت <span dir="ltr">Outbox</span> را دنبال کن تا روشن شود ثبت «منتشر شده» به کدام دریافت تأیید و کدام مالکیت معتبر وابسته است.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[RabbitMqOutboxTransport.cs](RabbitMqOutboxTransport.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 12–23 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[RabbitMqOutboxTransport.cs](RabbitMqOutboxTransport.cs)</span> در نسخهٔ پایه است (خط‌های ۱۲–۲۳). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,18 +51,20 @@ public sealed class RabbitMqOutboxTransport(ISendEndpointProvider endpoints, IEn
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-در <span dir="ltr">RabbitMQ</span> آزمایشی <span dir="ltr">topology</span> و <span dir="ltr">queue binding</span>ها را مشاهده کن. <span dir="ltr">capture exchange</span> و دو <span dir="ltr">queue</span> مصرف آن را پیدا کن. تست <span dir="ltr">OutboxDeliveryRecovery</span> را برای <span dir="ltr">failure</span> پیش از ثبت <span dir="ltr">published</span> دنبال کن.
+در <span dir="ltr">RabbitMQ</span> آزمایشی، <span dir="ltr">Exchange</span> پیام برداشت وجه و صف‌های متصل را پیدا کن. در تست بازیابی ارسال هم وقفهٔ پیش از ثبت وضعیت منتشرشده را علامت بزن و شناسهٔ پیام را در هر دو تلاش مقایسه کن.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">MessageId</span> در ارسال مجدد ثابت باشد؛ <span dir="ltr">publish confirm</span> و <span dir="ltr">consumer ACK</span> را جدا ثبت کن.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+در ارسال دوباره، شناسه باید ثابت بماند. برای تأیید انتشار و <span dir="ltr">ACK</span> مصرف‌کننده دو شاهد جدا ثبت کن.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[OutboxDeliveryRecoveryTests.cs](../../../../tests/CinemaTicket.IntegrationTests/OutboxDeliveryRecoveryTests.cs)</span>
 - <span dir="ltr">[PaymentBrokerTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentBrokerTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -70,32 +74,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** اگر <span dir="ltr">Broker</span> پیام را پذیرفته اما <span dir="ltr">MarkPublished</span> شکست بخورد چه می‌شود؟
+اگر <span dir="ltr">RabbitMQ</span> انتشار را بپذیرد و ثبت وضعیت محلی شکست بخورد، دفعهٔ بعد چه می‌بینیم؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-همان <span dir="ltr">MessageId</span> ممکن است دوباره <span dir="ltr">publish</span> شود؛ <span dir="ltr">Inbox</span> مصرف‌کننده باید <span dir="ltr">replay</span> را تحمل کند.
+رکورد محلی هنوز منتشرشده ثبت نشده و ممکن است پس از پایان اجاره دوباره انتخاب شود. فرستنده همان شناسه را استفاده می‌کند و مصرف‌کننده برای تشخیص تکرار به <span dir="ltr">Inbox</span> نگاه می‌کند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+از تأیید انتشار می‌توان پذیرش پیام را نتیجه گرفت. برای بررسی اثر نهایی کسب‌وکار یا ترتیب رسیدن چند پیام، شواهد سمت مصرف‌کننده لازم است.
 
-<span dir="ltr">publisher confirm</span> تضمین انجام اثر کسب‌وکار یا ترتیب جهانی پیام نیست.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

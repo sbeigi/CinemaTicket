@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S04</span> — <span dir="ltr">Domain Event</span>، <span dir="ltr">LayoutVersion</span> و <span dir="ltr">Snapshot</span>](../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md) — <span dir="ltr">[Registration.cs](Registration.cs)</span>
-- [<span dir="ltr">S17</span> — <span dir="ltr">Transactional Outbox</span> و <span dir="ltr">Dual-write Problem</span>](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md) — <span dir="ltr">[Registration.cs](Registration.cs)</span>
+- [<span dir="ltr">S04</span> — رویداد دامنه و ثبت چیدمان یک سانس](../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md) — <span dir="ltr">[Registration.cs](Registration.cs)</span>
+- [<span dir="ltr">S17</span> — ثبت اتمیک تغییر و پیام با <span dir="ltr">Outbox</span>](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md) — <span dir="ltr">[Registration.cs](Registration.cs)</span>
 
 ## راهنمای پوشه‌های زیر
 

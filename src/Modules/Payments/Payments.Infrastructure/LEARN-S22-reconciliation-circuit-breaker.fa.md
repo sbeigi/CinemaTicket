@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S22</span> | <span dir="ltr">Reconciliation</span>، <span dir="ltr">Gateway Simulator</span> و <span dir="ltr">Circuit Breaker</span>
+# پیگیری نتیجهٔ پرداخت و محدودکردن تماس با درگاه · <span dir="ltr">S22</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 22 از ۳۲ | هفته 6 — <span dir="ltr">Payments</span> و <span dir="ltr">Saga</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۲۲ از ۳۲ · هفتهٔ ۶، پرداخت و هماهنگی خرید · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md) · [جلسه بعد](../../Fulfillment/Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Reconciliation</span>، <span dir="ltr">Gateway Simulator</span> و <span dir="ltr">Circuit Breaker</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S21](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md)</span>.
+وقتی نتیجهٔ پرداخت معلوم نیست، پردازش‌گر باید همان عملیات را دوباره پیگیری کند. اگر خود درگاه هم پی‌درپی پاسخ ندهد، لازم است بخشی از تماس‌ها موقتاً متوقف شوند. این دو مسئله راه‌حل‌های جدا دارند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public bool TryEnter`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`public bool TryEnter`</span>
 2. <span dir="ltr">[PaymentStore.cs](PaymentStore.cs)</span>
 3. <span dir="ltr">[SimulatedGateways.cs](SimulatedGateways.cs)</span>
 4. <span dir="ltr">[GatewayWebhook.cs](GatewayWebhook.cs)</span>
 5. <span dir="ltr">[PaymentIntent.cs](../Payments.Domain/PaymentIntent.cs)</span>
 6. <span dir="ltr">[PHASE-04-PAYMENTS.fa.md](../../../../docs/education/PHASE-04-PAYMENTS.fa.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">`PaymentStore`</span> کار <span dir="ltr">due</span> را با <span dir="ltr">lease/fence claim</span> و <span dir="ltr">attempt</span> پایدار را پیش از <span dir="ltr">external call</span> ذخیره می‌کند. <span dir="ltr">Reconciliation Worker</span> با <span dir="ltr">timeout</span> محدود همان <span dir="ltr">operation</span> را به شبیه‌ساز می‌فرستد. پاسخ <span dir="ltr">Unknown job</span> را با <span dir="ltr">backoff</span> به آینده منتقل می‌کند؛ <span dir="ltr">Capture</span> با <span dir="ltr">Outbox</span> در <span dir="ltr">commit</span> محلی ثبت می‌شود. <span dir="ltr">Webhook</span> نیز باید <span dir="ltr">identity</span> معتبر و مسیر <span dir="ltr">durable</span> داشته باشد.
+<span dir="ltr">`PaymentStore`</span> کار موعدرسیده را با اجاره و شمارهٔ نسل می‌گیرد و هویت تلاش را پیش از تماس بیرونی ثبت می‌کند. پردازش‌گر با مهلت تماس محدود همان شناسه را به شبیه‌ساز می‌فرستد. <span dir="ltr">Unknown</span> باعث زمان‌بندی تلاش بعدی می‌شود. نتیجهٔ برداشت موفق و پیام آن در یک تراکنش محلی ثبت می‌شوند. ورودی <span dir="ltr">Webhook</span> هم باید بتواند به همان هویت پایدار برسد.
 
-<span dir="ltr">Circuit registry</span> در <span dir="ltr">process</span> با <span dir="ltr">lock</span> کوتاه کار می‌کند. <span dir="ltr">Closed</span> عبور می‌دهد، <span dir="ltr">Open</span> تا <span dir="ltr">cooldown</span> مانع تماس می‌شود و <span dir="ltr">Half-open</span> یک <span dir="ltr">probe</span> می‌پذیرد. <span dir="ltr">`AbandonProbe`</span> در <span dir="ltr">shutdown</span> از گیرکردن <span dir="ltr">probe</span> جلوگیری می‌کند. <span dir="ltr">Breaker</span> حفاظت بار است، نه تضمین عدم <span dir="ltr">charge</span> تکراری؛ <span dir="ltr">operation identity</span> و <span dir="ltr">reconciliation</span> مرز <span dir="ltr">safety</span> هستند.
+مدارشکن <span dir="ltr">(Circuit Breaker)</span> فشار تماس را کنترل می‌کند. در حالت بسته تماس مجاز است. در حالت باز تا پایان مهلت خنک‌شدن تماسی آغاز نمی‌شود. در حالت نیمه‌باز یک تماس آزمایشی مجاز است تا معلوم شود درگاه دوباره پاسخ می‌دهد. در هنگام توقف برنامه، <span dir="ltr">`AbandonProbe`</span> اجازه می‌دهد آن مجوز آزمایشی آزاد شود.
 
-جایگزین <span dir="ltr">Polly</span> ممکن است رفتار <span dir="ltr">policy</span> را ساده کند، اما در این آزمایشگاه <span dir="ltr">state</span> صریح برای مطالعه و تست قابل مشاهده است.
+مدارشکن شمار تماس‌ها با درگاه را محدود می‌کند. تشخیص اثر تکراری به شناسه و رسید همان عملیات بستگی دارد. در این مخزن حالت‌های مدارشکن صریح پیاده شده‌اند تا بتوان گذر از هر حالت را در تست دید.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 19–30 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span> در نسخهٔ پایه است (خط‌های ۱۹–۳۰). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,18 +52,20 @@ public bool TryEnter(int gatewayIndex, DateTimeOffset now)
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-تست‌های <span dir="ltr">GatewayCircuitRegistry</span> را اجرا کن و با زمان مصنوعی <span dir="ltr">Closed/Open/Half-open</span> را ترسیم کن. تست <span dir="ltr">webhook</span> مربوط به <span dir="ltr">Unknown</span> را بخوان و بررسی کن <span dir="ltr">retry</span> با همان <span dir="ltr">attempt</span> و <span dir="ltr">operation</span> انجام می‌شود.
+تست رجیستری مدارشکن را با ساعت مصنوعی دنبال کن و برای هر حالت بنویس چند تماس مجاز است. بعد تست پرداخت نامعلوم یا <span dir="ltr">Webhook</span> را بررسی کن و هویت تلاش را قبل و بعد از پیگیری مقایسه کن.
 
-**معیار مشاهده/پذیرش تمرین:** فقط یک <span dir="ltr">half-open probe</span> در <span dir="ltr">registry</span> محلی مجاز باشد و <span dir="ltr">shutdown probe</span> را آزاد کند.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+در حالت نیمه‌باز فقط یک تماس آزمایشی باید در همان رجیستری مجاز باشد. توقف برنامه باید مجوز را آزاد کند و پیگیری پرداخت باید همچنان به عملیات اولیه مربوط باشد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[GatewayCircuitRegistryTests.cs](../../../../tests/CinemaTicket.UnitTests/Payments/GatewayCircuitRegistryTests.cs)</span>
 - <span dir="ltr">[PaymentPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentPostgresTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -72,32 +76,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** آیا <span dir="ltr">Circuit Breaker</span> باید نتیجه <span dir="ltr">Unknown</span> را به <span dir="ltr">Declined</span> تبدیل کند؟
+آیا باز شدن مدارشکن نتیجهٔ عملیات قبلی را تعیین می‌کند؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-خیر؛ صرفاً تماس جدید را محدود می‌کند و وضعیت نامعلوم همچنان باید <span dir="ltr">reconcile</span> شود.
+مدارشکن تصمیم می‌گیرد تماس تازه اجازه دارد یا باید منتظر بماند. برای تعیین نتیجهٔ تلاش قبلی، رسید درگاه یا پیگیری همان عملیات با شناسهٔ ثبت‌شده لازم است.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+رجیستری درون همان فرایند است. در اجرای چند نمونه‌ای، هر نمونه وضعیت مدارشکن خودش را دارد.
 
-<span dir="ltr">Breaker process-local</span> است و هماهنگی سراسری چند <span dir="ltr">replica</span> را تضمین نمی‌کند.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

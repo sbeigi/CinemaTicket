@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S24</span> | <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی
+# صدور بلیت، جبران پرداخت و بازیابی پس از ثبت اثر · <span dir="ltr">S24</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 24 از ۳۲ | هفته 6 — <span dir="ltr">Payments</span> و <span dir="ltr">Saga</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۲۴ از ۳۲ · هفتهٔ ۶، پرداخت و هماهنگی خرید · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md) · [جلسه بعد](../../../../perf/k6/LEARN-S25-k6-methodology.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S23](../Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md)</span>.
+ممکن است <span dir="ltr">Ticketing</span> بلیت‌ها را ثبت کند و پردازش‌گر پیش از ثبت پایان کار از کار بیفتد. وقتی همان کار دوباره از صف برداشته می‌شود، چگونه می‌توان اثر قبلی را شناخت و بلیت تازه نساخت؟
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[FulfillmentCommands.cs](FulfillmentCommands.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`var outcome = claim.Effect switch`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[FulfillmentCommands.cs](FulfillmentCommands.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`var outcome = claim.Effect switch`</span>
 2. <span dir="ltr">[TicketIssuer.cs](../../Ticketing/Ticketing.Application/TicketIssuer.cs)</span>
 3. <span dir="ltr">[TicketingStore.cs](../../Ticketing/Ticketing.Infrastructure/TicketingStore.cs)</span>
 4. <span dir="ltr">[TicketIssuance.cs](../../Ticketing/Ticketing.Domain/TicketIssuance.cs)</span>
 5. <span dir="ltr">[PaymentRefunds.cs](../../Payments/Payments.Infrastructure/PaymentRefunds.cs)</span>
 6. <span dir="ltr">[FulfillmentStore.cs](../Fulfillment.Infrastructure/FulfillmentStore.cs)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Handler</span> ابتدا <span dir="ltr">job</span> را <span dir="ltr">claim</span> می‌کند، سپس <span dir="ltr">Ticketing</span> یا <span dir="ltr">Refund</span> را خارج از تراکنش <span dir="ltr">claim</span> فراخوانی می‌کند و در آخر <span dir="ltr">Finish</span> را ثبت می‌کند. اگر مقصد <span dir="ltr">commit</span> کند ولی <span dir="ltr">Finish</span> شکست بخورد، <span dir="ltr">replay</span> با همان <span dir="ltr">OperationId</span> باید اثر قبلی را بشناسد. <span dir="ltr">Ticketing</span> ابتدا <span dir="ltr">confirmation</span> متعلق به همان <span dir="ltr">payment</span> را از <span dir="ltr">Booking</span> می‌خواند و <span dir="ltr">issuance</span> و <span dir="ltr">ticket</span>ها را در یک <span dir="ltr">transaction</span> ثبت می‌کند؛ <span dir="ltr">replay</span> تنها با <span dir="ltr">tuple</span> و مجموعه <span dir="ltr">seat</span> یکسان پذیرفته می‌شود.
+رسیدگی‌کننده ابتدا کار را می‌گیرد، بیرون از تراکنش دریافت کار به مقصد می‌رود و سپس پایان را ثبت می‌کند. <span dir="ltr">Ticketing</span> تأیید رزروی را می‌خواند که به همان پرداخت تعلق دارد. صدور و بلیت‌ها در یک تراکنش ذخیره می‌شوند و تکرار با شناسهٔ ثابت، تنها در صورت سازگاری اطلاعات رزرو و مجموعهٔ صندلی‌ها پذیرفته می‌شود.
 
-<span dir="ltr">Refund</span> خودش یک اثر جدید جبرانی است نه <span dir="ltr">rollback</span> تراکنش <span dir="ltr">capture</span>. <span dir="ltr">PaymentRefunds claim</span> با <span dir="ltr">RefundId</span> پایدار را ذخیره، <span dir="ltr">receipt</span> شبیه‌ساز را بررسی و سپس <span dir="ltr">completion</span> را ثبت می‌کند. <span dir="ltr">Timeout-after-effects</span> باید همان <span dir="ltr">receipt</span> را بازیابی کند. <span dir="ltr">Fence</span> تنها <span dir="ltr">Finish</span> قدیمی را رد می‌کند؛ <span dir="ltr">identity</span> مقصد مانع <span dir="ltr">duplication</span> اثر می‌شود.
+بازپرداخت یک عملیات جبرانی مستقل است. در این مسیر، شناسهٔ پایدار بازپرداخت و رسید شبیه‌ساز کمک می‌کنند اثر ثبت‌شده پس از قطع پاسخ پیدا شود. شمارهٔ نسل از ثبت پایان توسط مالک قدیمی جلوگیری می‌کند، ولی تشخیص درخواست تکراری در مقصد با هویت عملیات انجام می‌شود.
 
-این الگو در تست <span dir="ltr">broker</span> با <span dir="ltr">trigger</span> شکست ثبت <span dir="ltr">terminal state</span> پس از <span dir="ltr">ticket commit</span> بررسی شده است.
+در تست مبتنی بر <span dir="ltr">RabbitMQ</span> پس از ثبت بلیت، خطایی در ثبت وضعیت نهایی تزریق می‌شود. مشاهدهٔ مهم این است که پس از راه‌اندازی دوباره، رکورد وضعیت به پایان برسد و تعداد بلیت‌ها همان تعداد مورد انتظار بماند.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[FulfillmentCommands.cs](FulfillmentCommands.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 41–52 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[FulfillmentCommands.cs](FulfillmentCommands.cs)</span> در نسخهٔ پایه است (خط‌های ۴۱–۵۲). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,19 +52,21 @@ private async Task<FulfillmentWorkOutcome> IssueAsync(FulfillmentClaim claim, Ca
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-سناریوی <span dir="ltr">`Fulfillment_issues_tickets_or_recovers_late_refund_after_restart`</span> را بخوان. مسیر <span dir="ltr">trigger</span>، <span dir="ltr">restart</span> و افزایش <span dir="ltr">fence</span> را دنبال کن؛ تعداد <span dir="ltr">issuance</span> و <span dir="ltr">ticket</span> و <span dir="ltr">seat IDs</span> را بررسی کن. در سناریوی <span dir="ltr">late capture</span> تعداد <span dir="ltr">refund</span> و <span dir="ltr">simulator effect</span> را مقایسه کن.
+تست <span dir="ltr">`Fulfillment_issues_tickets_or_recovers_late_refund_after_restart`</span> را دنبال کن. برای مسیر موفق، محل تزریق شکست، تغییر شمارهٔ نسل و تعداد بلیت‌ها را یادداشت کن. برای برداشت دیرهنگام، رسید بازپرداخت و تعداد اثرهای شبیه‌ساز را مقایسه کن.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">seat set</span> بلیت‌ها دقیقاً برابر رزرو و تعداد اثر <span dir="ltr">refund</span> در شبیه‌ساز یک باشد؛ <span dir="ltr">operation identity</span> ثابت بماند.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+مجموعهٔ صندلی‌های بلیت باید دقیقاً برابر مجموعهٔ رزرو باشد و فقط یک اثر بازپرداخت در شبیه‌ساز ثبت شود. ثابت‌ماندن شناسهٔ عملیات را هم بررسی کن.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[TicketingPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/TicketingPostgresTests.cs)</span>
 - <span dir="ltr">[PaymentRefundPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentRefundPostgresTests.cs)</span>
 - <span dir="ltr">[FulfillmentBrokerTests.cs](../../../../tests/CinemaTicket.IntegrationTests/FulfillmentBrokerTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -72,32 +76,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** اگر <span dir="ltr">Ticketing</span> موفق شود و <span dir="ltr">Saga crash</span> کند چه می‌شود؟
+اگر صدور بلیت ثبت شود و پردازش‌گر پیش از ثبت پایان کار متوقف شود، چه می‌شود؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-<span dir="ltr">lease</span> منقضی و <span dir="ltr">job</span> با همان <span dir="ltr">operation claim</span> می‌شود؛ <span dir="ltr">Ticketing AlreadyIssued</span> برمی‌گرداند و <span dir="ltr">Saga</span> می‌تواند <span dir="ltr">terminal</span> شود.
+کار پس از انقضای اجاره دوباره گرفته می‌شود. شناسهٔ عملیات ثابت می‌ماند و <span dir="ltr">Ticketing</span> صدور قبلی را برای همان اطلاعات پیدا می‌کند. سپس پردازش‌گر جدید می‌تواند پایان کار را ثبت کند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+این سناریو شکست ثبت وضعیت پس از انجام اثر را بررسی می‌کند. تعمیم آن به دیگر اختلال‌های شبکه یا درگاه واقعی به آزمایش جدا نیاز دارد.
 
-این تست تزریق خطای ثبت <span dir="ltr">state</span> است، نه ادعای همه <span dir="ltr">failure</span>های شبکه یا <span dir="ltr">gateway</span> واقعی.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

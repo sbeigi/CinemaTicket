@@ -1,33 +1,35 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S14</span> | <span dir="ltr">Durable Claim</span>، <span dir="ltr">Retry</span> و <span dir="ltr">Commit Uncertainty</span>
+# ثبت پایدار درخواست و نتیجهٔ نامعلوم تراکنش · <span dir="ltr">S14</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 14 از ۳۲ | هفته 4 — <span dir="ltr">Idempotency</span> و <span dir="ltr">Coordination</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱۴ از ۳۲ · هفتهٔ ۴، تکرار امن عملیات و هماهنگی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](LEARN-S13-idempotency-fingerprint.fa.md) · [جلسه بعد](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S15-lease-fencing.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Durable Claim</span>، <span dir="ltr">Retry</span> و <span dir="ltr">Commit Uncertainty</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S13](LEARN-S13-idempotency-fingerprint.fa.md)</span>.
+فرض کن برنامه هنگام ثبت نهایی تراکنش ارتباطش را از دست می‌دهد. شاید پایگاه داده رزرو را ثبت کرده باشد و شاید هیچ تغییری ثبت نشده باشد. در این وضعیت، ساخت یک درخواست تازه با کلیدی دیگر می‌تواند مسئلهٔ تازه‌ای ایجاد کند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](LEARN-S13-idempotency-fingerprint.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync`</span>
 2. <span dir="ltr">[BookingDbContext.cs](BookingDbContext.cs)</span>
 3. <span dir="ltr">[BookingExpirationWorker.cs](BookingExpirationWorker.cs)</span>
 4. <span dir="ltr">[PHASE-02-IDEMPOTENCY.fa.md](../../../../docs/education/PHASE-02-IDEMPOTENCY.fa.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-اگر <span dir="ltr">claim</span> موجود نیست، <span dir="ltr">INSERT</span> ... <span dir="ltr">ON CONFLICT DO NOTHING</span> با کلید یکتا رقابت درخواست‌های نخستین را <span dir="ltr">serialize</span> می‌کند. پس از آن <span dir="ltr">claim</span> خوانده و <span dir="ltr">fingerprint</span> مقایسه می‌شود. <span dir="ltr">lock_timeout</span> محدود برای <span dir="ltr">claim</span> باعث <span dir="ltr">Busy</span> قابل <span dir="ltr">retry</span> می‌شود؛ باقیمانده رزرو در همان <span dir="ltr">transaction</span> ادامه دارد. <span dir="ltr">claim</span> نیمه‌تمام و اثر کسب‌وکار نباید مستقل <span dir="ltr">commit</span> شوند.
+وقتی رکورد کلید وجود ندارد، <span dir="ltr">`INSERT ... ON CONFLICT DO NOTHING`</span> به کمک قید یکتا، رقابت اولین تلاش‌ها را هماهنگ می‌کند. سپس اثرانگشت از روی رکورد به دست می‌آید و با درخواست مقایسه می‌شود. اگر گرفتن قفل ثبت اولیه بیش از زمان تعیین‌شده طول بکشد، پاسخ قابل تلاش مجدد برگردانده می‌شود. رکورد کلید، دادهٔ رزرو و نتیجه در یک تراکنش ثبت می‌شوند.
 
-در <span dir="ltr">commit uncertainty</span> ممکن است <span dir="ltr">server commit</span> کرده اما <span dir="ltr">client</span> پاسخ دریافت نکرده باشد. <span dir="ltr">retry</span> با همان <span dir="ltr">key</span> و <span dir="ltr">fingerprint</span> می‌تواند نتیجه <span dir="ltr">durable</span> را بازیابی کند. این تضمین در محدوده نگهداری <span dir="ltr">claim</span> است؛ تغییر <span dir="ltr">key</span> یا <span dir="ltr">retry</span> پس از <span dir="ltr">expiry</span> تضمین مشابه ندارد. <span dir="ltr">Cleanup</span> فقط رکوردهای واجد شرایط را <span dir="ltr">batch</span> حذف می‌کند.
+در نتیجهٔ نامعلوم، هویت اولیهٔ درخواست ابزار بازیابی است. با همان کلید و همان محتوا، سیستم می‌تواند پاسخ ثبت‌شده را پیدا کند. تغییر دادن کلید، مسیر شناسایی درخواست قبلی را از بین می‌برد. حذف رکورد پس از پایان بازهٔ نگهداری هم به این معنی است که همان پاسخ دیگر تضمین‌شده نیست.
 
-<span dir="ltr">Read-first optimization</span> هزینه <span dir="ltr">SELECT</span> در <span dir="ltr">cold path</span> دارد؛ مزیت اندازه‌گیری‌شده حذف <span dir="ltr">INSERT</span> تکراری در <span dir="ltr">replay</span> است، نه افزایش قطعی <span dir="ltr">latency</span>.
+خواندن قبل از نوشتن برای اولین درخواست هزینهٔ یک خواندن اضافه دارد، اما برای درخواست‌های تکراری نوشتن اضافی کم می‌شود. اثر این تغییر بر تعداد نوشتن را جدا از اثر آن بر زمان پاسخ اندازه بگیر.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 380–398 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در نسخهٔ پایه است (خط‌های ۳۸۰–۳۹۸). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -55,19 +57,21 @@ private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync(st
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-تست <span dir="ltr">trigger</span> رد <span dir="ltr">INSERT</span> برای <span dir="ltr">replay</span> را بخوان و اجرا کن. سپس دو درخواست هم‌زمان با همان <span dir="ltr">key</span> ایجاد کن و تعداد <span dir="ltr">reservation/outbox</span> و <span dir="ltr">response identity</span> را بررسی کن. قطع پاسخ <span dir="ltr">client</span> را صرفاً به عنوان شبیه‌سازی <span dir="ltr">timeout</span> گزارش کن، نه <span dir="ltr">fault</span> قطعی <span dir="ltr">commit ACK</span>.
+تست جلوگیری از <span dir="ltr">INSERT</span> تکراری را بخوان. در آزمایش محلی، دو درخواست با کلید و محتوای یکسان بفرست و شناسهٔ پاسخ، تعداد رزرو و پیام خروجی را مقایسه کن. پیش از اجرا بگو کدام رکوردها باید مشترک باشند.
 
-**معیار مشاهده/پذیرش تمرین:** برای همان <span dir="ltr">key</span> تنها یک رزرو و یک <span dir="ltr">event</span> ایجاد شود؛ <span dir="ltr">test trigger</span> عدم <span dir="ltr">INSERT</span> مجدد را اثبات کند.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+باید فقط یک رزرو و یک پیام مرتبط ثبت شود و درخواست معتبر تکراری نتیجهٔ همان رزرو را بگیرد. تست تریگر باید نشان دهد مسیر بازیابی به درج دوباره تکیه ندارد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[BookingIdempotencyPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingIdempotencyPostgresTests.cs)</span>
 - <span dir="ltr">[BookingPostgresConcurrencyTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs)</span>
 - <span dir="ltr">[BookingPhase2MigrationTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPhase2MigrationTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -77,32 +81,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** اگر پاسخ <span dir="ltr">Commit</span> گم شود، چرا نباید <span dir="ltr">key</span> جدید بسازیم؟
+اگر پاسخ ثبت تراکنش نرسد، چرا کلید تازه خطر دارد؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-شاید اثر قبلی ثبت شده باشد؛ <span dir="ltr">key</span> جدید <span dir="ltr">intent</span> تازه است و می‌تواند اثر دوباره ایجاد کند.
+ممکن است تراکنش اول موفق شده باشد. کلید تازه اجازه می‌دهد درخواست به‌عنوان عملیاتی دیگر بررسی شود، در حالی که همان کلید و محتوا راه بازیابی نتیجهٔ ثبت‌شده‌اند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+قطع پاسخ از سمت مشتری را به‌عنوان شبیه‌سازی قطع ارتباط ثبت کن. آزمون دقیق قطع تأیید در فاصلهٔ پس از ثبت قطعی تراکنش در پوشش فعلی پروژه نیست.
 
-آزمایش شبکه‌ای دقیق <span dir="ltr">post-commit/pre-ack</span> در پروژه انجام نشده است.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

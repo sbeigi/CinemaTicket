@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S25</span> | روش‌شناسی <span dir="ltr">k6</span>، <span dir="ltr">Throughput</span> و <span dir="ltr">Latency</span>
+# خواندن درست نتایج آزمایش بار با <span dir="ltr">k6</span> · <span dir="ltr">S25</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 25 از ۳۲ | هفته 7 — <span dir="ltr">Performance</span> و <span dir="ltr">Observability</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۲۵ از ۳۲ · هفتهٔ ۷، کارایی و مشاهده‌پذیری · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../LEARNING.fa.md) · [جلسه قبل](../../src/Modules/Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) · [جلسه بعد](../../src/Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «روش‌شناسی <span dir="ltr">k6</span>، <span dir="ltr">Throughput</span> و <span dir="ltr">Latency</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S24](../../src/Modules/Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)</span>.
+اگر یک آزمایش صدها درخواست در ثانیه گزارش کند، هنوز نمی‌دانیم چند رزرو سالم ثبت شده یا کاربرِ کندترین بخش سیستم چقدر منتظر مانده است. در این درس شاخص‌های <span dir="ltr">HTTP</span> را در کنار نتیجهٔ کسب‌وکار می‌خوانیم.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../src/Modules/Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[common.js](common.js)</span> — عبارت جست‌وجو: <span dir="ltr">`export function options`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[common.js](common.js)</span> — عبارتِ جست‌وجو <span dir="ltr">`export function options`</span>
 2. <span dir="ltr">[availability.js](availability.js)</span>
 3. <span dir="ltr">[hot-seat.js](hot-seat.js)</span>
 4. <span dir="ltr">[disjoint-booking.js](disjoint-booking.js)</span>
 5. <span dir="ltr">[mixed.js](mixed.js)</span>
 6. <span dir="ltr">[LOAD-TEST-RUNBOOK.md](../../docs/performance/LOAD-TEST-RUNBOOK.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">VU</span> تعداد کاربر مجازی فعال است و <span dir="ltr">request/s</span> نرخ درخواست <span dir="ltr">HTTP</span>؛ هیچ‌کدام معادل تعداد کاربران واقعی سامانه نیستند. <span dir="ltr">workload closed-loop</span> با <span dir="ltr">constant-vus</span> به <span dir="ltr">latency</span> وابسته است. <span dir="ltr">P95/P99</span> صدک توزیع <span dir="ltr">latency</span> هستند و از نمونه کوچک نباید <span dir="ltr">tail</span> قطعی استنتاج کرد. <span dir="ltr">HTTP 409</span> در <span dir="ltr">hot-seat</span> ممکن است <span dir="ltr">outcome</span> مورد انتظار باشد، نه خطای غیرمنتظره.
+کاربر مجازی در <span dir="ltr">k6</span> یک عامل آزمایشی است که سناریو را اجرا می‌کند. در آزمایش با تعداد ثابت کاربر مجازی، هر عامل برای درخواست قبلی منتظر می‌ماند؛ بنابراین افزایش زمان پاسخ ممکن است نرخ درخواست را پایین بیاورد. صدک ۹۵ می‌گوید ۹۵ درصد اندازه‌گیری‌ها در آن زمان یا کمتر انجام شده‌اند. برای نتیجه‌گیری دربارهٔ صدک‌های بالاتر، به حجم نمونه و مدت اجرا هم توجه کن.
 
-<span dir="ltr">`common.js`</span> <span dir="ltr">outcome</span>ها را جدا می‌شمارد؛ <span dir="ltr">threshold</span> برای نرخ شکست و <span dir="ltr">latency</span> و <span dir="ltr">unexpected error</span> دارد و در نسخه نهایی <span dir="ltr">abort-on-fail</span> با تأخیر ارزیابی فعال است. <span dir="ltr">workload</span>های <span dir="ltr">read</span>، <span dir="ltr">disjoint</span>، <span dir="ltr">hot</span> و <span dir="ltr">replay</span> مستقل‌اند. معیارهای کسب‌وکار مثل تعداد <span dir="ltr">reservation</span> واقعی باید بعد از اجرا با <span dir="ltr">SQL</span> بررسی شوند.
+در <span dir="ltr">`common.js`</span> ببین پاسخ‌ها چگونه دسته‌بندی می‌شوند. در رقابت بر سر یک صندلی، پاسخ ۴۰۹ می‌تواند نشانهٔ سالم کار کردن قاعدهٔ رزرو باشد. آن را از خطای غیرمنتظره جدا بشمار و پس از آزمایش، تعداد رزروهای واقعی را با خواندن داده بررسی کن. بار خواندن، رزروهای بدون رقابت، رزروهای پررقابت و تکرار یک کلید پرسش‌های متفاوتی دارند.
 
-در <span dir="ltr">baseline</span> و <span dir="ltr">final</span> باید <span dir="ltr">fixture</span>، <span dir="ltr">CPU cap</span>، <span dir="ltr">VU</span>، مدت و تنظیم <span dir="ltr">instrumentation</span> ثابت یا تفاوت‌ها گزارش شوند.
+برای مقایسهٔ دو نسخه، داده، سقف <span dir="ltr">CPU</span>، شمار کاربران مجازی، زمان اجرا و تنظیمات مشاهده‌پذیری را ثبت کن. اختلاف این شرایط می‌تواند خودش بخشی از اختلاف نتیجه را توضیح دهد.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[common.js](common.js)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 50–61 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[common.js](common.js)</span> در نسخهٔ پایه است (خط‌های ۵۰–۶۱). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,17 +52,19 @@ export function options(tag, scenarioOverrides = {}) {
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-<span dir="ltr">Runbook</span> را بخوان و ابتدا <span dir="ltr">smoke</span> کوتاه روی <span dir="ltr">Compose disposable</span> اجرا کن. قبل از <span dir="ltr">load</span>، تعداد <span dir="ltr">seat</span>ها و <span dir="ltr">actor prefix</span> را کنترل کن. <span dir="ltr">P50/P95/P99</span>، <span dir="ltr">throughput</span> و <span dir="ltr">expected conflicts</span> را ثبت و صحت <span dir="ltr">business invariant</span> را جدا بررسی کن.
+طبق <span dir="ltr">Runbook</span> ابتدا روی محیط آزمایشی جدا یک اجرای کوتاه انجام بده. بعد از کنترل تعداد صندلی و پیشوند شناسهٔ درخواست‌کننده، زمان پاسخ، نرخ درخواست و تعداد تعارض‌های مورد انتظار را ثبت کن. در پایان، تعداد رزروهای واقعی را جدا از شمار پاسخ‌ها بسنج.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">HTTP throughput</span> و <span dir="ltr">business throughput</span> جدا ثبت شوند؛ <span dir="ltr">conflict</span> مورد انتظار به‌عنوان <span dir="ltr">failure</span> زیرساخت محاسبه نشود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+گزارش باید نرخ درخواست <span dir="ltr">HTTP</span> و نرخ ایجاد رزرو را از هم جدا کند و نشان دهد پاسخ‌های ۴۰۹ کدام قاعده را آزموده‌اند.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[BookingPostgresConcurrencyTests.cs](../../tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -70,32 +74,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** چرا ۱۰۰۰ <span dir="ltr">req/s</span> در <span dir="ltr">availability</span> به معنی ۱۰۰۰ فروش بلیت در ثانیه نیست؟
+چرا هزار خواندن موجودی در ثانیه معادل هزار فروش بلیت در ثانیه نیست؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-<span dir="ltr">endpoint</span> خواندن با جریان <span dir="ltr">async</span> چندمرحله‌ای رزرو/پرداخت/بلیت هزینه و معیار متفاوت دارد.
+فروش صندلی را تغییر می‌دهد، بر سر داده رقابت می‌کند و از مسیر پرداخت، تأیید و صدور می‌گذرد. نرخ خواندن فقط همان کار خواندنی را توصیف می‌کند. شمار فروش سالم باید در بار ترکیبی و از روی اثر نهایی اندازه‌گیری شود.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+بار را فقط به محیط آزمایش تعیین‌شده بفرست. حدود منابع و شرط توقف به‌هنگام افزایش خطا را در اجرای آموزشی حفظ کن.
 
-بار آزمایش را به میزبان یا سرویس عملیاتی هدایت نکن؛ <span dir="ltr">cap</span>ها و <span dir="ltr">abort threshold</span>ها را حفظ کن.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

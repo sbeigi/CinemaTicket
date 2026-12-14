@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S23</span> | <span dir="ltr">Payment Capture</span>، تأیید <span dir="ltr">Booking</span> و <span dir="ltr">Saga State Machine</span>
+# هماهنگی صدور بلیت و بازپرداخت با <span dir="ltr">Saga</span> · <span dir="ltr">S23</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 23 از ۳۲ | هفته 6 — <span dir="ltr">Payments</span> و <span dir="ltr">Saga</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۲۳ از ۳۲ · هفتهٔ ۶، پرداخت و هماهنگی خرید · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../Payments/Payments.Infrastructure/LEARN-S22-reconciliation-circuit-breaker.fa.md) · [جلسه بعد](../Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Payment Capture</span>، تأیید <span dir="ltr">Booking</span> و <span dir="ltr">Saga State Machine</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S22](../../Payments/Payments.Infrastructure/LEARN-S22-reconciliation-circuit-breaker.fa.md)</span>.
+پیام برداشت وجه و پیام نتیجهٔ تأیید رزرو الزاماً به همان ترتیبی که انتظار داریم به <span dir="ltr">Fulfillment</span> نمی‌رسند. با وجود این، سامانه باید یک تصمیم پایدار بگیرد و فقط کار متناسب با آن تصمیم را زمان‌بندی کند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../Payments/Payments.Infrastructure/LEARN-S22-reconciliation-circuit-breaker.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[FulfillmentProcess.cs](FulfillmentProcess.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public bool Observe`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[FulfillmentProcess.cs](FulfillmentProcess.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`public bool Observe`</span>
 2. <span dir="ltr">[ResolveCapturedPayment.cs](../../Payments/Payments.Application/ResolveCapturedPayment.cs)</span>
 3. <span dir="ltr">[PaymentBookingResolution.cs](../../Payments/Payments.Infrastructure/PaymentBookingResolution.cs)</span>
 4. <span dir="ltr">[FulfillmentConsumer.cs](../Fulfillment.Infrastructure/FulfillmentConsumer.cs)</span>
 5. <span dir="ltr">[FulfillmentStore.cs](../Fulfillment.Infrastructure/FulfillmentStore.cs)</span>
 6. <span dir="ltr">[PHASE-05-SAGA-TICKETING.fa.md](../../../../docs/education/PHASE-05-SAGA-TICKETING.fa.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Capture</span> در <span dir="ltr">Payments</span> ثبت و منتشر می‌شود. <span dir="ltr">`PaymentCapturedConsumer`</span> به <span dir="ltr">handler</span> تأیید <span dir="ltr">dispatch</span> می‌کند؛ <span dir="ltr">handler</span> ابتدا <span dir="ltr">recorded capture</span> را اعتبارسنجی می‌کند، <span dir="ltr">Booking</span> را با <span dir="ltr">payment identity</span> تأیید می‌کند و <span dir="ltr">disposition</span> را در <span dir="ltr">Payments</span> همراه <span dir="ltr">event</span> <span dir="ltr">`PaymentBookingResolvedV1`</span> ذخیره می‌کند. <span dir="ltr">Fulfillment</span> هم رخداد <span dir="ltr">capture</span> و هم <span dir="ltr">resolution</span> را مشاهده می‌کند؛ خودش تأیید <span dir="ltr">Booking</span> را آغاز نمی‌کند.
+پس از برداشت وجه، رسیدگی‌کنندهٔ مربوط از <span dir="ltr">Booking</span> نتیجهٔ تأیید را می‌گیرد و در <span dir="ltr">Payments</span> همراه <span dir="ltr">`PaymentBookingResolvedV1`</span> ثبت می‌کند. <span dir="ltr">Fulfillment</span> هر دو پیام برداشت و نتیجه را دریافت می‌کند. مسئولیتش واکنش به نتیجهٔ ثبت‌شده است. مسیر تأیید <span dir="ltr">Booking</span> قبل از این مرحله و از طریق قرارداد خودش انجام می‌شود.
 
-<span dir="ltr">State machine</span> پرداخت را <span dir="ltr">bind</span> می‌کند و با <span dir="ltr">BookingConfirmed</span> یک <span dir="ltr">TicketPending</span> یا با <span dir="ltr">BookingRejected</span> یک <span dir="ltr">RefundPending</span> می‌سازد. <span dir="ltr">resolution</span> ممکن است قبل از <span dir="ltr">capture</span> به مصرف‌کننده برسد. اثر و <span dir="ltr">OperationId</span> در اولین <span dir="ltr">resolution</span> تثبیت می‌شوند و واقعیت متناقض رد می‌شود. <span dir="ltr">ReservationExpired</span> فقط در <span dir="ltr">state</span> مناسب اثر می‌گذارد و نباید <span dir="ltr">process</span> موفق را <span dir="ltr">downgrade</span> کند.
+ماشین حالت خرید، هویت پرداخت را به فرایند پیوند می‌دهد. تأیید به انتظار صدور بلیت و رد رزرو به انتظار بازپرداخت می‌انجامد. اولین نتیجهٔ معتبر، عمل و <span dir="ltr">`OperationId`</span> را تثبیت می‌کند. پیام ناسازگار نباید آن تصمیم را عوض کند و پیام انقضای دیررس هم نباید فرایند موفق را به عقب برگرداند.
 
-<span dir="ltr">Inbox</span>، <span dir="ltr">process transition</span> و <span dir="ltr">job</span> اتمیک هستند؛ <span dir="ltr">downstream</span> در <span dir="ltr">transaction</span> جدا انجام می‌شود.
+در یک تراکنش محلی، رسید پیام، تغییر فرایند و کار بعدی ثبت می‌شوند. اجرای آن کار در ماژول مقصد تراکنش جدا دارد. هنگام تحلیل <span dir="ltr">Saga</span>، لحظهٔ ثبت تصمیم را از لحظهٔ انجام عمل در ماژول مقصد جدا کن.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[FulfillmentProcess.cs](FulfillmentProcess.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 31–42 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[FulfillmentProcess.cs](FulfillmentProcess.cs)</span> در نسخهٔ پایه است (خط‌های ۳۱–۴۲). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,18 +52,20 @@ public bool Observe(FulfillmentSignalKind kind, Guid? paymentId, Guid operationI
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-تست <span dir="ltr">concurrent first signals</span> را بخوان: چند پیام قبل از ایجاد <span dir="ltr">process</span> ارسال می‌شوند. توضیح بده چرا فقط یک <span dir="ltr">process/job</span> و یک <span dir="ltr">OperationId</span> داریم. سپس ترتیب <span dir="ltr">capture</span> و <span dir="ltr">resolution</span> را برعکس رسم کن.
+تست دریافت هم‌زمان نخستین پیام‌ها را بخوان. سپس دو ترتیب رسم کن، یکی با رسیدن پیام برداشت وجه در ابتدا و دیگری با رسیدن پیام نتیجه در ابتدا. تعداد فرایندها، کارها و شناسه‌های عملیات را مقایسه کن.
 
-**معیار مشاهده/پذیرش تمرین:** با ترتیب متفاوت پیام‌ها <span dir="ltr">process</span> و <span dir="ltr">job</span> یکتا و <span dir="ltr">effect</span> ثابت بماند؛ واقعیت ناسازگار رد شود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+در هر دو ترتیب باید یک فرایند و کار سازگار با نتیجه ساخته شود. پیام ناسازگار نباید عمل یا شناسهٔ تثبیت‌شده را تغییر دهد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[FulfillmentPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/FulfillmentPostgresTests.cs)</span>
 - <span dir="ltr">[PaymentBrokerTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentBrokerTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -71,32 +75,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** <span dir="ltr">Saga orchestration</span> با <span dir="ltr">choreography</span> چه تفاوتی دارد؟
+هماهنگی متمرکز و واکنش زنجیره‌ای به پیام‌ها در <span dir="ltr">Saga</span> چه فرقی دارند؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-<span dir="ltr">orchestration state</span> و مرحله بعد را در <span dir="ltr">process manager</span> نگه می‌دارد؛ <span dir="ltr">choreography</span> تصمیم را در <span dir="ltr">consumer</span>های رخداد پخش می‌کند. اینجا هر دو قرارداد رخدادی و <span dir="ltr">coordinator</span> پایدار دارند.
+در هماهنگی متمرکز، یک فرایند حالت و گام بعدی را نگه می‌دارد. در واکنش زنجیره‌ای، هر ماژول به رخدادهای مربوط به خودش پاسخ می‌دهد. در این پروژه <span dir="ltr">Fulfillment</span> تصمیم جبرانی و کار بعدی خودش را ثبت می‌کند و نتیجهٔ <span dir="ltr">Booking</span> را از مسیر پیام دریافت می‌کند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+<span dir="ltr">`ReviewRequired`</span> وضعیت پایدار خطای دائمی است. روند عملیاتی بررسی انسانی در این نسخه پیاده‌سازی نشده است.
 
-<span dir="ltr">ReviewRequired</span> برای خطای دائمی <span dir="ltr">terminal</span> خودکار است؛ عملیات انسانی <span dir="ltr">review</span> پیاده‌سازی نشده است.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

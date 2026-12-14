@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S00</span> — نقشه کلی سیستم و مسیر خرید بلیت](../../../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md)
-- [<span dir="ltr">S07</span> — <span dir="ltr">DI Lifetime</span>، <span dir="ltr">Scope</span> و مرز <span dir="ltr">HTTP</span>](../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md)
-- [<span dir="ltr">S17</span> — <span dir="ltr">Transactional Outbox</span> و <span dir="ltr">Dual-write Problem</span>](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md)
+- [<span dir="ltr">S00</span> — نقشهٔ معماری و مسیر خرید بلیت](../../../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md)
+- [<span dir="ltr">S07</span> — محدودهٔ تزریق وابستگی و مرز <span dir="ltr">HTTP</span>](../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md)
+- [<span dir="ltr">S17</span> — ثبت اتمیک تغییر و پیام با <span dir="ltr">Outbox</span>](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md)
 
 </div>

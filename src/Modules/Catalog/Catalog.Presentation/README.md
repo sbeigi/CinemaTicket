@@ -8,7 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S06</span> — <span dir="ltr">Pipeline</span>، <span dir="ltr">FluentValidation</span> و <span dir="ltr">Result Pattern</span>](../../../BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S06-validation-result-pipeline.fa.md)
-- [<span dir="ltr">S07</span> — <span dir="ltr">DI Lifetime</span>، <span dir="ltr">Scope</span> و مرز <span dir="ltr">HTTP</span>](../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md)
+- [<span dir="ltr">S06</span> — زنجیرهٔ اعتبارسنجی و نتیجهٔ کاربردی](../../../BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S06-validation-result-pipeline.fa.md)
+- [<span dir="ltr">S07</span> — محدودهٔ تزریق وابستگی و مرز <span dir="ltr">HTTP</span>](../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md)
 
 </div>

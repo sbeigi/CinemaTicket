@@ -6,6 +6,6 @@
 
 درس‌های مرتبط با سورس این مسیر. هر درس یک فایل اصلی دارد؛ این فهرست مسیر رسیدن به راهنمای آن را نشان می‌دهد.
 
-- [<span dir="ltr">S01</span> — <span dir="ltr">Bounded Context</span> و مرز ماژول‌ها](../../../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md) — <span dir="ltr">[SchedulingCatalog.cs](SchedulingCatalog.cs)</span>
+- [<span dir="ltr">S01</span> — زمینهٔ محدود و مرز ماژول‌ها](../../../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md) — <span dir="ltr">[SchedulingCatalog.cs](SchedulingCatalog.cs)</span>
 
 </div>

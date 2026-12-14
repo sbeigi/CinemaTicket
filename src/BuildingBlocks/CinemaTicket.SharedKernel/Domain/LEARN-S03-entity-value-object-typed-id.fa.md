@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S03</span> | <span dir="ltr">Entity</span>، <span dir="ltr">Value Object</span> و <span dir="ltr">Typed ID</span>
+# موجودیت، شیء مقداری و شناسهٔ نوع‌دار · <span dir="ltr">S03</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 03 از ۳۲ | هفته 1 — معماری و <span dir="ltr">DDD</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۳ از ۳۲ · هفتهٔ ۱، معماری و مدل دامنه · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../../Modules/Catalog/Catalog.Domain/Auditoriums/LEARN-S02-aggregates-invariants.fa.md) · [جلسه بعد](LEARN-S04-domain-events-snapshots.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Entity</span>، <span dir="ltr">Value Object</span> و <span dir="ltr">Typed ID</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S02](../../../Modules/Catalog/Catalog.Domain/Auditoriums/LEARN-S02-aggregates-invariants.fa.md)</span>.
+فرض کن نام یک سینما عوض شده است. از کجا می‌فهمیم هنوز همان سینماست؟ حالا دو شمارهٔ صندلی با حروف کوچک و بزرگ را مقایسه کن. تفاوت این دو پرسش، فرق میان هویت یک موجودیت و برابری یک مقدار را روشن می‌کند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../../Modules/Catalog/Catalog.Domain/Auditoriums/LEARN-S02-aggregates-invariants.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[Entity.cs](Entity.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public bool Equals`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[Entity.cs](Entity.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`public bool Equals`</span>
 2. <span dir="ltr">[SeatNumber.cs](../../../Modules/Catalog/Catalog.Domain/ValueObjects/SeatNumber.cs)</span>
 3. <span dir="ltr">[CinemaId.cs](../../../Modules/Catalog/Catalog.Domain/Identifiers/CinemaId.cs)</span>
 4. <span dir="ltr">[SeatId.cs](../../../Modules/Catalog/Catalog.Domain/Identifiers/SeatId.cs)</span>
 5. <span dir="ltr">[Address.cs](../../../Modules/Catalog/Catalog.Domain/ValueObjects/Address.cs)</span>
 6. <span dir="ltr">[ADR-0002-domain-identity.md](../../../../docs/adr/ADR-0002-domain-identity.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Entity</span> با هویت شناخته می‌شود، نه برابری تمام فیلدها. در <span dir="ltr">SharedKernel</span> برابری نوع <span dir="ltr">runtime</span> و شناسه مقداردهی‌شده را بررسی می‌کند. شناسه بعد از مقداردهی نباید تغییر کند؛ <span dir="ltr">Entity</span> موقت بدون هویت معتبر نباید با <span dir="ltr">Entity</span> موقت دیگری صرفاً به دلیل <span dir="ltr">default</span> بودن برابر شود.
+موجودیت <span dir="ltr">(Entity)</span> با هویتش شناخته می‌شود. <span dir="ltr">`Entity.cs`</span> برای برابری، نوع واقعی و شناسهٔ مقداردهی‌شده را بررسی می‌کند. بنابراین برابری همهٔ فیلدها شرط یکی‌بودن موجودیت نیست و دو نمونهٔ موقت با شناسهٔ پیش‌فرض صرفاً به دلیل مقدار پیش‌فرض برابر شناخته نمی‌شوند. اگر شناسه پس از ورود به یک مجموعهٔ مبتنی بر هش تغییر کند، جست‌وجوی همان شیء ممکن است شکست بخورد.
 
-<span dir="ltr">`SeatNumber`</span> یک <span dir="ltr">record</span> با <span dir="ltr">factory</span> است؛ مقدار را <span dir="ltr">trim</span> و <span dir="ltr">uppercase</span> می‌کند و طول و <span dir="ltr">whitespace</span> را می‌سنجد. <span dir="ltr">Value Object</span> با مقدار برابر است. <span dir="ltr">Typed ID</span> مانند <span dir="ltr">`CinemaId`</span> از جابه‌جایی اشتباه شناسه‌های مختلف در <span dir="ltr">signature</span> جلوگیری می‌کند؛ <span dir="ltr">UUIDv7</span> برای تولید شناسه مستقل از دیتابیس استفاده می‌شود، ولی <span dir="ltr">default struct</span> هنوز نیازمند اعتبارسنجی در مرزهاست.
+شیء مقداری <span dir="ltr">(Value Object)</span> از روی مقدار معتبرش مقایسه می‌شود. سازندهٔ <span dir="ltr">`SeatNumber`</span> فاصلهٔ اضافی را حذف و حروف را بزرگ می‌کند و سپس اعتبار قالب را می‌سنجد. شناسهٔ نوع‌دار نیز به کامپایلر اجازه می‌دهد <span dir="ltr">`CinemaId`</span> و <span dir="ltr">`MovieId`</span> را از هم تشخیص دهد، حتی اگر بازنمایی ذخیره‌شدهٔ هر دو از یک نوع باشد.
 
-در <span dir="ltr">EF converter</span>ها تبدیل نوع دامنه به ستون <span dir="ltr">uuid</span> یا <span dir="ltr">string</span> را انجام می‌دهند؛ این جداسازی نباید قوانین دامنه را به <span dir="ltr">ORM</span> وابسته کند.
+در مرز ذخیره‌سازی، مبدل <span dir="ltr">EF Core</span> مقدار دامنه را به ستون پایگاه داده و برعکس تبدیل می‌کند. کاربرد <span dir="ltr">UUIDv7</span> تولید شناسه را از پایگاه داده مستقل می‌کند. هنگام ورود داده از <span dir="ltr">HTTP</span> یا ذخیره‌سازی، معتبر بودن شناسه را بررسی کن، چون مقدار پیش‌فرض یک ساختار نوع‌دار همچنان ممکن است نامعتبر باشد.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[Entity.cs](Entity.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 24–33 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[Entity.cs](Entity.cs)</span> در نسخهٔ پایه است (خط‌های ۲۴–۳۳). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -48,19 +50,21 @@
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-دو <span dir="ltr">SeatNumber</span> با ورودی <span dir="ltr">`a1`</span> و <span dir="ltr">` A1 `</span> بساز و برابری را پیش‌بینی کن. سپس تست <span dir="ltr">Entity</span> با شناسه مشابه ولی نوع متفاوت را بررسی کن. یک نمونه کد بنویس که <span dir="ltr">Typed ID</span> جلوی ارسال <span dir="ltr">MovieId</span> به جای <span dir="ltr">CinemaId</span> را بگیرد.
+شمارهٔ صندلی را یک بار با ورودی <span dir="ltr">`a1`</span> و بار دیگر با <span dir="ltr">` A1 `</span> بساز و پیش از اجرا نتیجهٔ برابری را پیش‌بینی کن. سپس در یک نمونهٔ آموزشی، <span dir="ltr">`MovieId`</span> را به پارامتری از نوع <span dir="ltr">`CinemaId`</span> بده و پیام کامپایلر را ثبت کن.
 
-**معیار مشاهده/پذیرش تمرین:** برابری <span dir="ltr">Value Object</span> نرمال‌شده <span dir="ltr">true</span> باشد؛ <span dir="ltr">Typed ID</span> اشتباه در <span dir="ltr">signature</span> در زمان <span dir="ltr">compile</span> رد شود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+دو شمارهٔ نرمال‌شده باید برابر باشند. کامپایلر نیز باید جابه‌جایی نوع شناسه را رد کند. نتیجهٔ برابری دو موجودیت با نوع متفاوت را جدا بررسی کن.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[EntityTests.cs](../../../../tests/CinemaTicket.UnitTests/SharedKernel/EntityTests.cs)</span>
 - <span dir="ltr">[DomainValueTests.cs](../../../../tests/CinemaTicket.UnitTests/Catalog/DomainValueTests.cs)</span>
 - <span dir="ltr">[PersistenceConverterTests.cs](../../../../tests/CinemaTicket.UnitTests/Catalog/PersistenceConverterTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -70,32 +74,27 @@ dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+## پرسش برای سنجش فهم
 
-## سؤال مصاحبه
-
-**سؤال:** آیا <span dir="ltr">UUIDv7</span> تضمین می‌کند همه <span dir="ltr">insert</span>ها دقیقاً به ترتیب زمانی باشند؟
+آیا <span dir="ltr">UUIDv7</span> ترتیب دقیق همهٔ درج‌ها را در چند میزبان تضمین می‌کند؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-خیر؛ ساختار زمان‌محور به <span dir="ltr">locality</span> کمک می‌کند ولی ترتیب سراسری قطعی بین میزبان‌ها یا تراکنش‌ها نیست.
+بخش زمانی شناسه می‌تواند به محلی‌بودن درج در ایندکس کمک کند. تولید هم‌زمان، اختلاف ساعت میزبان و زمان واقعی ثبت تراکنش اجازه نمی‌دهند آن را ترتیب قطعی درج‌ها بدانیم.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+پیش از استفاده از یک موجودیت به‌عنوان کلید یا عضو <span dir="ltr">`HashSet`</span>، مطمئن شو شناسهٔ معتبر و پایداری دارد.
 
-تغییر هویت یا <span dir="ltr">hash</span> یک <span dir="ltr">Entity</span> در حالی که در <span dir="ltr">HashSet</span> است می‌تواند <span dir="ltr">lookup</span> را خراب کند؛ هویت را پیش از استفاده پایدار کن.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

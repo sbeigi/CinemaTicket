@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S06</span> | <span dir="ltr">Pipeline</span>، <span dir="ltr">FluentValidation</span> و <span dir="ltr">Result Pattern</span>
+# زنجیرهٔ اعتبارسنجی و نتیجهٔ کاربردی · <span dir="ltr">S06</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 06 از ۳۲ | هفته 2 — <span dir="ltr">Application</span> و <span dir="ltr">Persistence</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۶ از ۳۲ · هفتهٔ ۲، لایهٔ کاربرد و ذخیره‌سازی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](LEARN-S05-cqrs-dispatcher.fa.md) · [جلسه بعد](../LEARN-S07-di-scope-http.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Pipeline</span>، <span dir="ltr">FluentValidation</span> و <span dir="ltr">Result Pattern</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S05](LEARN-S05-cqrs-dispatcher.fa.md)</span>.
+وقتی شناسهٔ ورودی نامعتبر است، بهتر است درخواست پیش از رسیدن به منطق کسب‌وکار متوقف شود. این درس نشان می‌دهد خطا کجا تشخیص داده می‌شود، چگونه به لایهٔ <span dir="ltr">HTTP</span> می‌رسد و چه فرقی با یک استثنای غیرمنتظره دارد.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](LEARN-S05-cqrs-dispatcher.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[PipelineBehaviors.cs](PipelineBehaviors.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`foreach (var validator`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[PipelineBehaviors.cs](PipelineBehaviors.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`foreach (var validator`</span>
 2. <span dir="ltr">[DependencyInjection.cs](../DependencyInjection.cs)</span>
 3. <span dir="ltr">[RequestPipeline.cs](RequestPipeline.cs)</span>
 4. <span dir="ltr">[ResultOfT.cs](../Results/ResultOfT.cs)</span>
 5. <span dir="ltr">[Error.cs](../Results/Error.cs)</span>
 6. <span dir="ltr">[BookingContracts.cs](../../../Modules/Booking/Booking.Application/BookingContracts.cs)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-ترتیب ثبت <span dir="ltr">Behavior</span>ها <span dir="ltr">logging</span>، <span dir="ltr">performance</span> و <span dir="ltr">validation</span> است؛ ساخت زنجیره معکوس باعث می‌شود اولین <span dir="ltr">behavior</span> بیرونی‌ترین <span dir="ltr">wrapper</span> باشد. <span dir="ltr">Validation</span> تمام <span dir="ltr">validator</span>های همان درخواست را <span dir="ltr">async</span> اجرا و خطاها را به <span dir="ltr">`ValidationFailure`</span> تبدیل می‌کند. در صورت خطا <span dir="ltr">handler</span> فراخوانی نمی‌شود. ثبت <span dir="ltr">validator</span> در <span dir="ltr">DI</span> به‌تنهایی اجرای <span dir="ltr">validation</span> نیست.
+ترتیب ثبت رفتارها، ثبت گزارش، سنجش زمان و اعتبارسنجی است. <span dir="ltr">`RequestPipeline`</span> زنجیره را از انتها می‌سازد، بنابراین اولین رفتار ثبت‌شده دور بقیه قرار می‌گیرد. <span dir="ltr">FluentValidation</span> اعتبارسنج‌های درخواست را اجرا می‌کند و خطاها در قالب <span dir="ltr">`ValidationFailure`</span> جمع می‌شوند. اگر خطایی وجود داشته باشد، رسیدگی‌کننده فراخوانی نمی‌شود.
 
-<span dir="ltr">Result</span> برای شکست‌های قابل انتظار کسب‌وکار است؛ <span dir="ltr">Exception</span> برای خطای غیرمنتظره یا قرارداد نادرست داخلی. کد خطای پایدار از متن انسانی مستقل است. <span dir="ltr">Result generic</span> با <span dir="ltr">response typed</span> سازگار است و <span dir="ltr">mapping HTTP</span> در <span dir="ltr">Presentation</span> باقی می‌ماند.
+برای ردهای قابل انتظار، لایهٔ کاربرد نتیجه‌ای از نوع <span dir="ltr">Result</span> برمی‌گرداند. کد خطا برای مصرف‌کنندهٔ <span dir="ltr">API</span> پایدار می‌ماند و متن پیام می‌تواند خواناتر شود. تبدیل این نتیجه به وضعیت <span dir="ltr">HTTP</span> در لایهٔ ارائه انجام می‌شود. استثناهای پیش‌بینی‌نشده از مسیر رسیدگی به خطای عمومی عبور می‌کنند.
 
-در حلقه <span dir="ltr">validator</span>ها، اجرای ترتیبی از اجرای هم‌زمان <span dir="ltr">validator</span>هایی که وابستگی <span dir="ltr">scoped</span> مشترک دارند جلوگیری می‌کند. ترتیب و <span dir="ltr">cancellation</span> را در تست دنبال کن.
+اعتبارسنج‌ها معمولاً در همان محدودهٔ تزریق وابستگی درخواست اجرا می‌شوند و ممکن است یک وابستگی مشترک داشته باشند. اجرای ترتیبی از استفادهٔ هم‌زمان ناخواسته از آن وابستگی جلوگیری می‌کند. هنگام خواندن تست، علاوه بر محتوای خطا، توقف زنجیره و انتقال درخواست لغو را هم بررسی کن.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[PipelineBehaviors.cs](PipelineBehaviors.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 50–61 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[PipelineBehaviors.cs](PipelineBehaviors.cs)</span> در نسخهٔ پایه است (خط‌های ۵۰–۶۱). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,19 +52,21 @@ foreach (var validator in validators)
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-یک <span dir="ltr">validation</span> نامعتبر مثل <span dir="ltr">GUID</span> خالی به <span dir="ltr">command</span> بده و با تست اثبات کن <span dir="ltr">handler</span> اجرا نمی‌شود. سپس یک خطای مدل بدون <span dir="ltr">PropertyName</span> را بررسی کن و انتظار <span dir="ltr">`$model`</span> را مقایسه کن.
+شناسهٔ خالی را به یکی از فرمان‌ها بده و در تست تعداد فراخوانی رسیدگی‌کننده را ثبت کن. بعد خطایی را بررسی کن که به یک فیلد مشخص تعلق ندارد و ببین کلید <span dir="ltr">`$model`</span> در کدام مرحله ساخته می‌شود.
 
-**معیار مشاهده/پذیرش تمرین:** برای <span dir="ltr">validation failure</span> نتیجه ناموفق و تعداد فراخوانی <span dir="ltr">handler</span> صفر باشد.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+برای ورودی نامعتبر، نتیجه باید ناموفق و شمار فراخوانی رسیدگی‌کننده صفر باشد. پاسخ <span dir="ltr">HTTP</span> را به‌عنوان مرحله‌ای جدا در نمودار مشخص کن.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[CqrsDispatcherTests.cs](../../../../tests/CinemaTicket.UnitTests/Application/CqrsDispatcherTests.cs)</span>
 - <span dir="ltr">[ResultTests.cs](../../../../tests/CinemaTicket.UnitTests/Application/ResultTests.cs)</span>
 - <span dir="ltr">[BookingHttpValidationTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingHttpValidationTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -73,32 +77,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** چرا همه خطاها <span dir="ltr">Exception</span> نیستند؟
+چرا تعارض قابل انتظار رزرو را در قالب <span dir="ltr">Result</span> برمی‌گردانیم؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-<span dir="ltr">Conflict</span> و <span dir="ltr">validation</span> مسیر عادی قابل انتظار هستند؛ <span dir="ltr">Result</span> امکان مدیریت صریح آن‌ها را بدون <span dir="ltr">stack unwind</span> به <span dir="ltr">caller</span> می‌دهد.
+رد رزرو در رقابت بر سر صندلی یکی از پاسخ‌های شناخته‌شدهٔ عملیات است. <span dir="ltr">Result</span> به لایهٔ ارائه اجازه می‌دهد کد خطای پایدار را به پاسخ مناسب تبدیل کند. شکست پیش‌بینی‌نشدهٔ وابستگی مسیر استثنا را طی می‌کند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+زنجیره از خطاهای قابل پیش‌بینی ورودی خبر می‌دهد. رفتار سیستم در برابر استثنای فراهم‌کنندهٔ گزارش یا وابستگی داخلی را در مسیر رسیدگی به استثنا بررسی کن.
 
-<span dir="ltr">Pipeline</span> تضمین نمی‌کند تمام <span dir="ltr">logging provider</span>ها بی‌خطا باشند؛ خطای غیرمنتظره همچنان مسیر <span dir="ltr">ExceptionHandler</span> دارد.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S00</span> — نقشه کلی سیستم و مسیر خرید بلیت](../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md)
-- [<span dir="ltr">S01</span> — <span dir="ltr">Bounded Context</span> و مرز ماژول‌ها](../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md)
+- [<span dir="ltr">S00</span> — نقشهٔ معماری و مسیر خرید بلیت](../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md)
+- [<span dir="ltr">S01</span> — زمینهٔ محدود و مرز ماژول‌ها](../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md)
 
 ## راهنمای پوشه‌های زیر
 

@@ -8,7 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S07</span> — <span dir="ltr">DI Lifetime</span>، <span dir="ltr">Scope</span> و مرز <span dir="ltr">HTTP</span>](../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md)
-- [<span dir="ltr">S21</span> — <span dir="ltr">Payment Intent</span>، <span dir="ltr">Unknown Outcome</span> و <span dir="ltr">Failover</span>](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md)
+- [<span dir="ltr">S07</span> — محدودهٔ تزریق وابستگی و مرز <span dir="ltr">HTTP</span>](../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md)
+- [<span dir="ltr">S21</span> — ثبت قصد پرداخت، نتیجهٔ نامعلوم و تغییر درگاه](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md)
 
 </div>

@@ -8,9 +8,9 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S08</span> — <span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل](../../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
-- [<span dir="ltr">S23</span> — <span dir="ltr">Payment Capture</span>، تأیید <span dir="ltr">Booking</span> و <span dir="ltr">Saga State Machine</span>](../../Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md)
-- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../../Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
+- [<span dir="ltr">S08</span> — نگاشت مدل دامنه و تکامل پایگاه داده با <span dir="ltr">EF Core</span>](../../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
+- [<span dir="ltr">S23</span> — هماهنگی صدور بلیت و بازپرداخت با <span dir="ltr">Saga</span>](../../Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md)
+- [<span dir="ltr">S24</span> — صدور بلیت، جبران پرداخت و بازیابی پس از ثبت اثر](../../Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
 
 ## راهنمای پوشه‌های زیر
 

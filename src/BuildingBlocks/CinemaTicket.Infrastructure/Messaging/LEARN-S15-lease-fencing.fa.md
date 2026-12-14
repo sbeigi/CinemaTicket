@@ -1,34 +1,36 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S15</span> | <span dir="ltr">Lease</span>، <span dir="ltr">Fencing Token</span> و صف کار <span dir="ltr">PostgreSQL</span>
+# مالکیت موقت کار و شمارهٔ نسل آن · <span dir="ltr">S15</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 15 از ۳۲ | هفته 4 — <span dir="ltr">Idempotency</span> و <span dir="ltr">Coordination</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱۵ از ۳۲ · هفتهٔ ۴، تکرار امن عملیات و هماهنگی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../../Modules/Booking/Booking.Infrastructure/LEARN-S14-durable-claim-replay.fa.md) · [جلسه بعد](../../../Modules/Booking/Booking.Infrastructure/LEARN-S16-cleanup-time-horizon.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Lease</span>، <span dir="ltr">Fencing Token</span> و صف کار <span dir="ltr">PostgreSQL</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S14](../../../Modules/Booking/Booking.Infrastructure/LEARN-S14-durable-claim-replay.fa.md)</span>.
+یک پردازش‌گر پیام را برمی‌دارد و هنگام ارسال کند می‌شود. وقتی مدت مالکیتش تمام شد، پردازش‌گر دوم همان کار را می‌گیرد. اگر نتیجهٔ اولی دیرتر برسد، پایگاه داده چگونه تشخیص می‌دهد کدام پردازش‌گر اجازهٔ ثبت پایان کار را دارد؟
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../../Modules/Booking/Booking.Infrastructure/LEARN-S14-durable-claim-replay.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[PostgresOutbox.cs](PostgresOutbox.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public async Task<IReadOnlyList<OutboxClaim>> ClaimAsync`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[PostgresOutbox.cs](PostgresOutbox.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`public async Task<IReadOnlyList<OutboxClaim>> ClaimAsync`</span>
 2. <span dir="ltr">[FulfillmentStore.cs](../../../Modules/Fulfillment/Fulfillment.Infrastructure/FulfillmentStore.cs)</span>
 3. <span dir="ltr">[PaymentStore.cs](../../../Modules/Payments/Payments.Infrastructure/PaymentStore.cs)</span>
 4. <span dir="ltr">[BookingLeaseFencingExperiment.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingLeaseFencingExperiment.cs)</span>
 5. <span dir="ltr">[PHASE-03-MESSAGING.fa.md](../../../../docs/education/PHASE-03-MESSAGING.fa.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Lease</span> مالکیت موقت کار را ثبت می‌کند. <span dir="ltr">`ClaimAsync`</span> ردیف‌های <span dir="ltr">due</span> یا <span dir="ltr">lease-expired</span> را با <span dir="ltr">FOR UPDATE SKIP LOCKED</span> انتخاب می‌کند، <span dir="ltr">owner</span> و زمان پایان را ثبت و <span dir="ltr">fence</span> را افزایش می‌دهد. تراکنش کوتاه قبل از <span dir="ltr">external effect commit</span> می‌شود؛ ارسال شبکه زیر <span dir="ltr">lock</span> بلندمدت انجام نمی‌شود.
+اجارهٔ کار <span dir="ltr">(Lease)</span> مالکیت موقت یک ردیف را مشخص می‌کند. <span dir="ltr">`ClaimAsync`</span> کارهای موعدرسیده یا ردیف‌های دارای اجارهٔ منقضی‌شده را با <span dir="ltr">`FOR UPDATE SKIP LOCKED`</span> انتخاب می‌کند. سپس نام مالک، مهلت و شمارهٔ نسل مالکیت <span dir="ltr">(Fencing Token)</span> ثبت می‌شود. تراکنش کوتاه می‌ماند تا ارسال شبکه زیر قفل پایگاه داده انجام نشود.
 
-بعد از پایان <span dir="ltr">lease</span>، <span dir="ltr">Worker B</span> می‌تواند <span dir="ltr">claim</span> تازه با <span dir="ltr">fence</span> بزرگ‌تر بگیرد. <span dir="ltr">A</span> ممکن است دیر پاسخ بگیرد؛ <span dir="ltr">MarkPublished</span> یا <span dir="ltr">Finish</span> فقط با <span dir="ltr">owner/fence</span> معتبر و <span dir="ltr">lease</span> فعال باید موفق شود. <span dir="ltr">`clock_timestamp()`</span> زمان واقعی <span dir="ltr">PostgreSQL</span> است، نه <span dir="ltr">timestamp</span> ثابت <span dir="ltr">transaction</span>. <span dir="ltr">`SKIP LOCKED`</span> <span dir="ltr">throughput</span> صف را بالا می‌برد ولی <span dir="ltr">exactly-once</span> و <span dir="ltr">fairness</span> قطعی ایجاد نمی‌کند.
+وقتی پردازش‌گر دوم کار را تحویل می‌گیرد، شمارهٔ نسل بیشتر می‌شود. عملیات تکمیل مالک، شمارهٔ نسل و مهلت را بررسی می‌کند. پاسخ دیرهنگام مالک اول با شمارهٔ قدیمی می‌رسد و نباید وضعیت جاری را تغییر دهد. مهلت از روی ساعت جاری <span dir="ltr">PostgreSQL</span> سنجیده می‌شود.
 
-<span dir="ltr">Fence</span> اثر قدیمی در دیتابیس را رد می‌کند؛ برای <span dir="ltr">side effect</span> بیرونی به <span dir="ltr">operation ID</span> پایدار و <span dir="ltr">dedupe</span> مقصد نیاز داریم.
+رد ثبت قدیمی در پایگاه داده به معنای جلوگیری از هر اثر بیرونی نیست. شاید پردازش‌گر اول قبلاً به مقصد درخواست فرستاده باشد. مقصد باید با شناسهٔ پایدار عملیات بتواند درخواست تکراری را تشخیص دهد.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[PostgresOutbox.cs](PostgresOutbox.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 70–81 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[PostgresOutbox.cs](PostgresOutbox.cs)</span> در نسخهٔ پایه است (خط‌های ۷۰–۸۱). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,19 +51,21 @@ public async Task<IReadOnlyList<OutboxClaim>> ClaimAsync(Guid owner, int batchSi
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-در تست <span dir="ltr">lease takeover</span>، <span dir="ltr">owner</span> اول را ثبت کن، <span dir="ltr">lease</span> را با <span dir="ltr">SQL fixture</span> منقضی کن، <span dir="ltr">owner</span> دوم <span dir="ltr">claim</span> بگیرد. <span dir="ltr">fence</span> را مقایسه و <span dir="ltr">Finish</span> قدیمی را اجرا کن. بررسی کن <span dir="ltr">state</span> هنوز <span dir="ltr">pending</span> است تا <span dir="ltr">owner</span> جدید تمام کند.
+در دادهٔ آزمایشی، کار را به مالک اول بده، مهلت را منقضی کن و همان کار را به مالک دوم بسپار. ثبت تکمیل را ابتدا با اطلاعات اولی و سپس با اطلاعات دومی امتحان کن.
 
-**معیار مشاهده/پذیرش تمرین:** فنس دوم افزایش یابد و <span dir="ltr">completion owner</span> قدیمی <span dir="ltr">state</span> را تغییر ندهد.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+شمارهٔ نسل مالک دوم باید بیشتر باشد. ثبت دیرهنگام مالک اول باید بی‌اثر بماند و مالک جاری بتواند کار را به پایان برساند.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[OutboxPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/OutboxPostgresTests.cs)</span>
 - <span dir="ltr">[FulfillmentPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/FulfillmentPostgresTests.cs)</span>
 - <span dir="ltr">[BookingLeaseFencingExperiment.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingLeaseFencingExperiment.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -71,32 +75,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** آیا <span dir="ltr">Lease</span> به تنهایی کافی است؟
+انقضای اجاره چگونه جلوی ثبت نتیجهٔ پردازش‌گر قدیمی را می‌گیرد؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-خیر؛ <span dir="ltr">Worker</span> قدیمی می‌تواند بعد از انقضا برگردد؛ <span dir="ltr">fence</span> و <span dir="ltr">owner check</span> جلوی تکمیل <span dir="ltr">stale</span> را می‌گیرند.
+مهلت به‌تنهایی نشان می‌دهد کار می‌تواند دوباره واگذار شود. هر واگذاری شمارهٔ نسل را عوض می‌کند و ثبت نتیجه با شمارهٔ نسل قدیمی رد می‌شود. برای اثری که قبلاً به مقصد رسیده همچنان باید هویت عملیات را در مقصد کنترل کرد.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+ردیفِ درگیرِ قفل ممکن است در یک دور انتخاب نشود. <span dir="ltr">`SKIP LOCKED`</span> به پیشروی کارهای دیگر کمک می‌کند و نوبت‌دهی قطعی یا تحویل یکتا را تضمین نمی‌کند.
 
-دستکاری <span dir="ltr">lease</span> فقط در <span dir="ltr">DB</span> آزمایشی مجاز است.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

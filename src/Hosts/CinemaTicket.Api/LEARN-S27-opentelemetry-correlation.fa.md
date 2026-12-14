@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S27</span> | <span dir="ltr">OpenTelemetry</span>، <span dir="ltr">Correlation</span> و <span dir="ltr">Cardinality</span>
+# ردیابی، شاخص‌ها و شمار برچسب‌های <span dir="ltr">OpenTelemetry</span> · <span dir="ltr">S27</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 27 از ۳۲ | هفته 7 — <span dir="ltr">Performance</span> و <span dir="ltr">Observability</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۲۷ از ۳۲ · هفتهٔ ۷، کارایی و مشاهده‌پذیری · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../LEARNING.fa.md) · [جلسه قبل](../../Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md) · [جلسه بعد](../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S28-fault-isolation.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">OpenTelemetry</span>، <span dir="ltr">Correlation</span> و <span dir="ltr">Cardinality</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S26](../../Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md)</span>.
+اگر زمان رزرو بالا برود، یک نمودار می‌گوید چه زمانی وضع عوض شده، یک ردگیری نمونه نشان می‌دهد کدام مرحله کند بوده و گزارش ساخت‌یافته جزئیات رخداد را در اختیار می‌گذارد. با سه ابزار به سه پرسش متفاوت پاسخ می‌دهیم.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[ObservabilityRegistration.cs](ObservabilityRegistration.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`tracing.SetSampler`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[ObservabilityRegistration.cs](ObservabilityRegistration.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`tracing.SetSampler`</span>
 2. <span dir="ltr">[otel-collector.yaml](../../../perf/otel-collector.yaml)</span>
 3. <span dir="ltr">[OutboxPublisher.cs](../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/OutboxPublisher.cs)</span>
 4. <span dir="ltr">[PaymentReconciliationWorker.cs](../../Modules/Payments/Payments.Infrastructure/PaymentReconciliationWorker.cs)</span>
 5. <span dir="ltr">[FulfillmentConsumer.cs](../../Modules/Fulfillment/Fulfillment.Infrastructure/FulfillmentConsumer.cs)</span>
 6. <span dir="ltr">[TelemetryGuard.cs](../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/TelemetryGuard.cs)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Trace</span> مسیر درخواست و پیام را برای نمونه‌ها نشان می‌دهد؛ <span dir="ltr">Metric</span> روند جمعی <span dir="ltr">latency</span>، <span dir="ltr">count</span> و <span dir="ltr">backlog</span> را می‌سنجد؛ <span dir="ltr">structured log</span> جزئیات رخداد را ثبت می‌کند. <span dir="ltr">Host</span> به‌صورت اختیاری <span dir="ltr">OTLP exporter</span> را تنظیم می‌کند و نسبت نمونه‌برداری پیش‌فرض <span dir="ltr">trace</span> پنج درصد است. <span dir="ltr">ASP.NET</span>، <span dir="ltr">HttpClient</span>، <span dir="ltr">runtime</span>، <span dir="ltr">Npgsql</span> و <span dir="ltr">meter</span>های اختصاصی در پیکربندی دیده می‌شوند.
+ردگیری <span dir="ltr">(Trace)</span> مسیر نمونه‌ای از درخواست‌ها و پیام‌ها را دنبال می‌کند. شاخص <span dir="ltr">(Metric)</span> برای روند جمعی زمان پاسخ، شمار درخواست و عقب‌ماندگی مفید است. در <span dir="ltr">`ObservabilityRegistration.cs`</span> منابع داده و تنظیم نمونه‌برداری را پیدا کن. نرخ پیش‌فرض ردیابی پنج درصد است و امکان فرستادن داده از طریق <span dir="ltr">OTLP</span> وجود دارد.
 
-<span dir="ltr">Label</span> با <span dir="ltr">ReservationId</span> یا <span dir="ltr">MessageId</span> تعداد سری‌های زمانی را بی‌حد زیاد می‌کند؛ <span dir="ltr">route template</span>، <span dir="ltr">schema</span> و نوع <span dir="ltr">outcome</span> مناسب‌ترند. <span dir="ltr">correlation/causation</span> و <span dir="ltr">OperationId</span> برای ردیابی منطقی مهم‌اند، ولی یکسان نیستند. حذف <span dir="ltr">raw path/query</span> از <span dir="ltr">trace</span> بخشی از کاهش افشای اطلاعات است، نه تضمین <span dir="ltr">scrub</span> همه <span dir="ltr">log</span>ها.
+اگر شمارهٔ رزرو یا شناسهٔ هر پیام را برچسب شاخص کنی، به ازای هر مقدار تازه ممکن است یک سری زمانی تازه بسازی. الگوی مسیر <span dir="ltr">HTTP</span>، طرح‌واره و نوع نتیجه دامنهٔ کوچک‌تری دارند. برای پیوند رخدادهای مربوط به یک خرید، شناسهٔ هم‌بستگی، علت پیام و شناسهٔ عملیات را در گزارش یا ردگیری بررسی کن؛ هر کدام رابطهٔ متفاوتی را نشان می‌دهد.
 
-<span dir="ltr">Backlog gauge</span> و <span dir="ltr">oldest age</span> به تشخیص عقب‌افتادگی کمک می‌کنند؛ <span dir="ltr">scrape</span> واحد نشان‌دهنده <span dir="ltr">peak</span> یا <span dir="ltr">recovery</span> کامل نیست.
+شمار کار عقب‌مانده و سن قدیمی‌ترین کار را کنار هم بخوان. تعداد ثابت همراه با افزایش سن می‌تواند از گیر کردن یک کار خبر بدهد. برای قضاوت دربارهٔ بهبود پس از اختلال، روند چند نمونه را بررسی کن.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[ObservabilityRegistration.cs](ObservabilityRegistration.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 26–37 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[ObservabilityRegistration.cs](ObservabilityRegistration.cs)</span> در نسخهٔ پایه است (خط‌های ۲۶–۳۷). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,17 +52,19 @@ Npgsql.TracerProviderBuilderExtensions.AddNpgsql(tracing);
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-<span dir="ltr">collector</span> اختیاری <span dir="ltr">perf</span> را مطابق <span dir="ltr">runbook</span> روشن کن. یک <span dir="ltr">reservation</span> بفرست و <span dir="ltr">route template</span> در <span dir="ltr">metrics</span> و <span dir="ltr">correlation</span> در <span dir="ltr">trace/log</span> را بررسی کن. بررسی کن <span dir="ltr">metric label</span> شناسه‌های <span dir="ltr">high-cardinality</span> ندارد.
+طبق <span dir="ltr">Runbook</span> گردآورنده را روی محیط آزمایشی فعال کن. یک درخواست رزرو را از الگوی مسیر در شاخص‌ها تا شناسهٔ هم‌بستگی در ردگیری یا گزارش دنبال کن و برچسب‌های شاخص را یادداشت کن.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">route template</span> و <span dir="ltr">schema</span> از شناسه‌های پرکاردینالیتی متمایز باشند؛ دریافت <span dir="ltr">telemetry</span> با شواهد واقعی ثبت شود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+بتوانی نشان بدهی کدام برچسب برای جمع‌بندی شاخص است و کدام شناسه برای پیگیری یک رخداد. اگر ردگیری نمونه‌برداری نشده، آن را با نبود مطلق تله‌متری اشتباه نگیر.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[TelemetryGuardTests.cs](../../../tests/CinemaTicket.UnitTests/Payments/TelemetryGuardTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -70,32 +74,27 @@ dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+## پرسش برای سنجش فهم
 
-## سؤال مصاحبه
-
-**سؤال:** چرا <span dir="ltr">metrics</span> بدون <span dir="ltr">trace</span> هم مفید است؟
+اگر یک درخواست ردگیری نشده باشد، شاخص‌ها هنوز چه کمکی می‌کنند؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-<span dir="ltr">metrics</span> برای روند و <span dir="ltr">alert</span> مقیاس‌پذیر است؛ <span dir="ltr">trace</span> برای علت‌یابی مسیر نمونه‌ای استفاده می‌شود.
+شاخص‌ها روند جمعی خطا، زمان پاسخ و عقب‌ماندگی را نشان می‌دهند. می‌توان از تغییر روند برای پیدا کردن بازهٔ اختلال استفاده کرد و بعد جزئیات نمونه‌های موجود را در ردگیری یا گزارش خواند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+گردآوری داده برای پردازنده، حافظه و پایگاه داده هزینه دارد. حذف مسیر خام و رشتهٔ پرس‌وجو از یک ردگیری فقط بخشی از کنترل اطلاعات ثبت‌شده است.
 
-<span dir="ltr">OpenTelemetry</span> هزینه <span dir="ltr">CPU</span>/حافظه و <span dir="ltr">polling</span> دارد؛ آن را رایگان یا تضمین پوشش کامل فرض نکن.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

@@ -1,33 +1,35 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S13</span> | <span dir="ltr">Idempotency Key</span>، <span dir="ltr">Scope</span> و <span dir="ltr">Fingerprint</span>
+# کلید تکرار درخواست و اثرانگشت محتوا · <span dir="ltr">S13</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 13 از ۳۲ | هفته 4 — <span dir="ltr">Idempotency</span> و <span dir="ltr">Coordination</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱۳ از ۳۲ · هفتهٔ ۴، تکرار امن عملیات و هماهنگی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md) · [جلسه بعد](LEARN-S14-durable-claim-replay.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Idempotency Key</span>، <span dir="ltr">Scope</span> و <span dir="ltr">Fingerprint</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S12](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md)</span>.
+فرض کن مشتری پس از زدن دکمهٔ رزرو، پاسخ را به‌دلیل قطع ارتباط نمی‌بیند و دوباره همان درخواست را می‌فرستد. سامانه باید هم درخواست تکراری را تشخیص دهد و هم اجازه ندهد همان کلید برای عملیات متفاوتی استفاده شود.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`var fingerprint = BookingIdempotency.ComputeFingerprint`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`var fingerprint = BookingIdempotency.ComputeFingerprint`</span>
 2. <span dir="ltr">[BookingContracts.cs](../Booking.Application/BookingContracts.cs)</span>
 3. <span dir="ltr">[BookingDbContext.cs](BookingDbContext.cs)</span>
 4. <span dir="ltr">[PHASE-02-IDEMPOTENCY.fa.md](../../../../docs/education/PHASE-02-IDEMPOTENCY.fa.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Idempotency</span> یعنی <span dir="ltr">retry</span> همان عملیات منطقی اثر تازه ایجاد نکند. کلید در این پروژه <span dir="ltr">`(actor_id, operation, idempotency_key)`</span> است؛ <span dir="ltr">actor</span> دیگر می‌تواند همان <span dir="ltr">key</span> را مستقل استفاده کند. <span dir="ltr">Fingerprint</span> نسخه‌دار از <span dir="ltr">screening</span> و مجموعه مرتب‌شده <span dir="ltr">seat</span>ها ساخته می‌شود. یک کلید با <span dir="ltr">payload</span> متفاوت در همان <span dir="ltr">scope</span> باید <span dir="ltr">conflict</span> بدهد.
+خاصیت <span dir="ltr">Idempotency</span> یعنی تکرار همان عملیات منطقی اثر تازه‌ای ایجاد نکند. دامنهٔ کلید رزرو از شناسهٔ درخواست‌کننده، نوع عملیات و کلید ارسالی به دست می‌آید. برای تشخیص اینکه محتوای عملیات همان قبلی است، اثرانگشت نسخه‌دار از سانس و مجموعهٔ مرتب‌شدهٔ صندلی‌ها ساخته می‌شود. جابه‌جایی ترتیب همان صندلی‌ها محتوای منطقی را عوض نمی‌کند، ولی تعویض یکی از صندلی‌ها آن را عوض می‌کند.
 
-ذخیره پاسخ اولیه مهم است: <span dir="ltr">replay</span> بعد از تغییر وضعیت رزرو، <span dir="ltr">snapshot</span> موفق اولیه را برمی‌گرداند نه وضعیت جاری. <span dir="ltr">GET</span> رزرو برای وضعیت فعلی است. خواندن <span dir="ltr">claim</span> موجود قبل از <span dir="ltr">INSERT</span> در <span dir="ltr">Phase 6 write amplification replay</span> را کاهش داده، ولی نخستین درخواست هنوز از <span dir="ltr">unique constraint</span> محافظت می‌شود.
+در تکرار معتبر، پاسخ اولیهٔ ذخیره‌شده برمی‌گردد. اگر رزرو در این فاصله تغییر وضعیت داده باشد، باز هم پاسخ همان عملیات بازسازی می‌شود. برای دانستن وضعیت فعلی باید مسیر خواندن رزرو را دنبال کرد. این دو پاسخ از دو پرسش متفاوت می‌آیند.
 
-<span dir="ltr">Idempotency</span> با <span dir="ltr">cache response</span> صرف فرق دارد: <span dir="ltr">cache</span> جدا از <span dir="ltr">business write</span> ممکن است در <span dir="ltr">crash</span> میان <span dir="ltr">commit</span> و <span dir="ltr">cache write</span> خالی بماند.
+کد ابتدا دنبال رکورد موجود می‌گردد تا در درخواست‌های تکراری نیازی به تلاش دوباره برای درج نداشته باشد. قید یکتا همچنان رقابت اولین درخواست‌ها را کنترل می‌کند. ذخیرهٔ پاسخ در یک کش جدا از دادهٔ رزرو، فاصله‌ای می‌سازد که در آن رزرو ثبت شده ولی پاسخ قابل بازیابی هنوز ثبت نشده است.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 146–157 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در نسخهٔ پایه است (خط‌های ۱۴۶–۱۵۷). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -48,18 +50,20 @@ catch (PostgresException exception) when (exception.SqlState == PostgresErrorCod
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-با دو <span dir="ltr">Actor</span> متفاوت همان <span dir="ltr">key</span> را روی صندلی‌های مجزا استفاده کن. سپس با <span dir="ltr">actor</span> اول همان <span dir="ltr">key</span> و <span dir="ltr">seat</span> متفاوت بفرست و <span dir="ltr">conflict</span> را ثبت کن. همان <span dir="ltr">key</span> با ترتیب معکوس همان مجموعه را نیز مقایسه کن.
+همان کلید را از دو درخواست‌کننده روی صندلی‌های مجزا بفرست. سپس برای یکی از آن‌ها یک بار فقط ترتیب صندلی‌ها و بار دیگر یکی از صندلی‌ها را تغییر بده. پاسخ و شناسهٔ رزرو هر بار را ثبت کن.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">actor</span> متفاوت <span dir="ltr">scope</span> مستقل داشته باشد؛ <span dir="ltr">fingerprint</span> متفاوت در همان <span dir="ltr">scope</span> رد و ترتیب معکوس همان <span dir="ltr">seat set</span> قابل <span dir="ltr">replay</span> باشد.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+درخواست‌کننده‌ها باید دامنهٔ مستقل داشته باشند. تغییر ترتیب باید همان پاسخ را بازیابی کند و تغییر مجموعه با همان کلید باید تعارض بدهد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[ReservationIdempotencyTests.cs](../../../../tests/CinemaTicket.UnitTests/Booking/ReservationIdempotencyTests.cs)</span>
 - <span dir="ltr">[BookingIdempotencyPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingIdempotencyPostgresTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -70,32 +74,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** چرا <span dir="ltr">hash payload</span> به تنهایی کلید عملیات نیست؟
+چرا اثرانگشت محتوا جای کلید درخواست را نمی‌گیرد؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-دو درخواست عمدی با <span dir="ltr">payload</span> برابر می‌توانند عملیات مستقل باشند؛ کلید <span dir="ltr">caller</span> هویت <span dir="ltr">intent</span> را مشخص می‌کند و <span dir="ltr">fingerprint</span> صحت <span dir="ltr">reuse</span> را می‌سنجد.
+ممکن است کسی عامدانه دو عملیات جدا با محتوای یکسان بخواهد. کلید تعیین می‌کند کدام فراخوانی ادامهٔ همان عملیات است. اثرانگشت بررسی می‌کند محتوا پس از استفادهٔ دوباره از کلید عوض نشده باشد.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+بازیابی پاسخ تنها در بازهٔ نگهداری رکورد درخواست تضمین می‌شود. این بازه را از مهلت نگه‌داشتن صندلی جدا در نظر بگیر.
 
-<span dir="ltr">TTL</span> فعلی <span dir="ltr">idempotency</span> رزرو محدود است؛ تضمین <span dir="ltr">replay</span> همیشگی نیست.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

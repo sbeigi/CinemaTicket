@@ -1,44 +1,48 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S32</span> | مصاحبه نهایی و دفاع از کل معماری
+# جمع‌بندی و دفاع از تصمیم‌های معماری · <span dir="ltr">S32</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 32 از ۳۲ | هفته 8 — <span dir="ltr">System Design</span> و مصاحبه | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۳۲ از ۳۲ · هفتهٔ ۸، طراحی سیستم و مصاحبه · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../LEARNING.fa.md) · [جلسه قبل](LEARN-S31-capacity-risk.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «مصاحبه نهایی و دفاع از کل معماری» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S31](LEARN-S31-capacity-risk.fa.md)</span>.
+در پایان دوره باید بتوانی مسیر یک خرید را برای کسی که پروژه را ندیده توضیح بدهی. از لحظهٔ رزرو شروع کن و یک بار مسیر موفق و یک بار مسیر برداشت وجه دیرهنگام را تا پایان روایت کن.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](LEARN-S31-capacity-risk.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[INTERVIEW-GUIDE.fa.md](INTERVIEW-GUIDE.fa.md)</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[INTERVIEW-GUIDE.fa.md](INTERVIEW-GUIDE.fa.md)</span>
 2. <span dir="ltr">[STUDY-ROADMAP.fa.md](STUDY-ROADMAP.fa.md)</span>
 3. <span dir="ltr">[ARCHITECTURE.md](../ARCHITECTURE.md)</span>
 4. <span dir="ltr">[PHASE-07-FINAL-AUDIT.md](../phases/PHASE-07-FINAL-AUDIT.md)</span>
 5. <span dir="ltr">[KNOWN-LIMITATIONS.md](../KNOWN-LIMITATIONS.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-مصاحبه نهایی باید توان تحلیل سیستم را بسنجد، نه حفظ اصطلاحات. در ۵ دقیقه مسیر خرید را رسم کن و مالک <span dir="ltr">state</span> و <span dir="ltr">commit</span> هر ماژول را مشخص کن. سپس سه <span dir="ltr">invariant</span> را با نام کلاس، <span dir="ltr">SQL constraint</span> یا <span dir="ltr">test</span> واقعی دفاع کن. مثال <span dir="ltr">failure</span> را از نقطه دقیق شکست تا <span dir="ltr">recovery</span> شرح بده.
+برای هر مرحله سه نکته را مشخص کن. مالک داده کیست، تغییر کجا قطعی می‌شود و ماژول بعدی چگونه باخبر می‌شود؟ سپس برای قواعد اصلی، مانند رزرو یکتای صندلی یا بازپرداخت بدون اثر تکراری، یک محل مشخص در کد یا یک تست بیاور. این کار تفاوت میان پاسخ کلی و توضیح قابل بررسی را نشان می‌دهد.
 
-سه سطح پاسخ: <span dir="ltr">Senior</span> باید کد و <span dir="ltr">failure</span> را توضیح دهد؛ <span dir="ltr">Tech Lead</span> باید <span dir="ltr">trade-off</span>، <span dir="ltr">test strategy</span> و راه تکامل را مشخص کند؛ <span dir="ltr">Architect</span> باید <span dir="ltr">consistency</span> و <span dir="ltr">operational limitations</span> و هزینه تغییر مرزها را تحلیل کند. اگر پاسخ قطعی نیست، فرضیات و <span dir="ltr">evidence</span> لازم را صریح بیان کن.
+در سطح مهندسی ارشد، نقطهٔ شکست و رفتار کد را توضیح بده. در سطح راهبری فنی، بگو کدام آزمون و کدام گزینهٔ ساده‌تر را بررسی می‌کنی. در سطح معماری، هزینهٔ تغییر مرزها و محدودیت‌های بهره‌برداری را به بحث اضافه کن. وقتی شواهد کافی نیست، فرض خود را صریح بگو و اندازه‌گیری لازم را پیشنهاد بده.
 
-ساختار پاسخ تمرینی: مسئله → <span dir="ltr">invariant</span> → تصمیم → دلیل رد گزینه‌ها → <span dir="ltr">failure → recovery → evidence → limitation</span>. پاسخ ۲ تا ۳ دقیقه‌ای بهتر از فهرست طولانی نام فناوری‌هاست.
+ساختار پاسخ را کوتاه نگه دار. مسئله و قاعده را بگو، تصمیم و دلیلش را توضیح بده، سپس یک خطا، مسیر بازیابی، شاهد و محدودیت را اضافه کن. اصطلاح فنی زمانی ارزش دارد که در روایت نقشی داشته باشد.
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-بدون کمک <span dir="ltr">AI</span>، جریان <span dir="ltr">capture</span> دیرهنگام و <span dir="ltr">refund</span>، رقابت صندلی، <span dir="ltr">replay</span> پس از <span dir="ltr">timeout</span> و <span dir="ltr">broker outage</span> را توضیح بده. یک <span dir="ltr">diagram</span> و یک <span dir="ltr">ADR</span> بنویس. بعد از پاسخ، راهنمای مصاحبه موجود را باز کن و شکاف‌های دانش را ثبت کن.
+بدون کمک هوش مصنوعی، چهار سناریو را توضیح بده، پرداخت دیرهنگام، رقابت دو رزرو، تکرار پس از قطع پاسخ و قطعی <span dir="ltr">RabbitMQ</span>. یک نمودار و یک <span dir="ltr">ADR</span> کوتاه تهیه کن. بعد پاسخ‌ها را با راهنمای مصاحبه مقایسه و نقاط مبهم را ثبت کن.
 
-**معیار مشاهده/پذیرش تمرین:** برای هر <span dir="ltr">invariant</span> یک محل کد یا تست و یک <span dir="ltr">failure/recovery</span> واقعی معرفی شود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+برای هر قاعده باید بتوانی یک شاهد قابل بررسی و برای هر سناریوی شکست، نقطهٔ شروع بازیابی را نشان بدهی.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[BookingPostgresConcurrencyTests.cs](../../tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs)</span>
 - <span dir="ltr">[OutboxDeliveryRecoveryTests.cs](../../tests/CinemaTicket.IntegrationTests/OutboxDeliveryRecoveryTests.cs)</span>
 - <span dir="ltr">[FulfillmentBrokerTests.cs](../../tests/CinemaTicket.IntegrationTests/FulfillmentBrokerTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -48,32 +52,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** اگر مجبور به حذف یک <span dir="ltr">abstraction</span> باشی چه می‌کنی؟
+اگر بخواهی یک لایهٔ انتزاع را ساده کنی، از کجا شروع می‌کنی؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-ابتدا <span dir="ltr">invariant</span> و هزینه را مشخص می‌کنم؛ مثلاً <span dir="ltr">Dispatcher</span> را تنها در صورت حفظ رفتار <span dir="ltr">validation/logging</span> و کاهش پیچیدگی جایگزین می‌کنم و <span dir="ltr">regression</span> می‌گیرم.
+مصرف‌کننده‌ها، قواعدی که آن لایه محافظت می‌کند و تست‌های فعلی را پیدا کن. سپس یک مسیر کوچک را با گزینهٔ ساده‌تر بسنج و برای رفتار در زمان خطا، کارایی و هزینهٔ نگهداری شاهد جمع کن.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+دوره را وقتی جمع‌بندی کن که بتوانی یکی از مسیرها را توضیح بدهی، تغییری کوچک پیشنهاد کنی و روش سنجش درست‌بودن آن را بنویسی.
 
-پایان دوره زمانی است که بتوانی مستقل توضیح، تغییر و آزمایش کنی؛ نه فقط همه فایل‌ها را خوانده باشی.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

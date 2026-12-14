@@ -8,7 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — <span dir="ltr">[TicketingStore.cs](TicketingStore.cs)</span>
+- [<span dir="ltr">S24</span> — صدور بلیت، جبران پرداخت و بازیابی پس از ثبت اثر](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — <span dir="ltr">[TicketingStore.cs](TicketingStore.cs)</span>
 
 ## راهنمای پوشه‌های زیر
 

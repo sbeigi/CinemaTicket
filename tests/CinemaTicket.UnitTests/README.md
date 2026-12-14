@@ -8,9 +8,9 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S02</span> — <span dir="ltr">Aggregate</span> و <span dir="ltr">Invariant</span>های سالن](../../src/Modules/Catalog/Catalog.Domain/Auditoriums/LEARN-S02-aggregates-invariants.fa.md)
-- [<span dir="ltr">S06</span> — <span dir="ltr">Pipeline</span>، <span dir="ltr">FluentValidation</span> و <span dir="ltr">Result Pattern</span>](../../src/BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S06-validation-result-pipeline.fa.md)
-- [<span dir="ltr">S22</span> — <span dir="ltr">Reconciliation</span>، <span dir="ltr">Gateway Simulator</span> و <span dir="ltr">Circuit Breaker</span>](../../src/Modules/Payments/Payments.Infrastructure/LEARN-S22-reconciliation-circuit-breaker.fa.md)
+- [<span dir="ltr">S02</span> — قواعد چیدمان سالن و مرز <span dir="ltr">Aggregate</span>](../../src/Modules/Catalog/Catalog.Domain/Auditoriums/LEARN-S02-aggregates-invariants.fa.md)
+- [<span dir="ltr">S06</span> — زنجیرهٔ اعتبارسنجی و نتیجهٔ کاربردی](../../src/BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S06-validation-result-pipeline.fa.md)
+- [<span dir="ltr">S22</span> — پیگیری نتیجهٔ پرداخت و محدودکردن تماس با درگاه](../../src/Modules/Payments/Payments.Infrastructure/LEARN-S22-reconciliation-circuit-breaker.fa.md)
 
 ## راهنمای پوشه‌های زیر
 

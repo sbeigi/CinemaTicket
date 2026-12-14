@@ -1,34 +1,36 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S30</span> | <span dir="ltr">Code Review</span>، تست معماری و <span dir="ltr">Quality Gate</span>
+# بازبینی تغییر و انتخاب شواهد مناسب · <span dir="ltr">S30</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 30 از ۳۲ | هفته 8 — <span dir="ltr">System Design</span> و مصاحبه | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۳۰ از ۳۲ · هفتهٔ ۸، طراحی سیستم و مصاحبه · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../LEARNING.fa.md) · [جلسه قبل](LEARN-S29-architecture-adr.fa.md) · [جلسه بعد](LEARN-S31-capacity-risk.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Code Review</span>، تست معماری و <span dir="ltr">Quality Gate</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S29](LEARN-S29-architecture-adr.fa.md)</span>.
+فرض کن در یک تغییر کوچک، بررسی اثرانگشت درخواست حذف شده است. هدف بازبینی این است که مسیر مشکل، اثر آن و راه اثباتش را چنان روشن بنویسی که نفر بعد بتواند همان رفتار را مشاهده کند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](LEARN-S29-architecture-adr.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[ci.yml](../../.github/workflows/ci.yml)</span> — عبارت جست‌وجو: <span dir="ltr">`name: CI`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[ci.yml](../../.github/workflows/ci.yml)</span> — عبارتِ جست‌وجو <span dir="ltr">`name: CI`</span>
 2. <span dir="ltr">[DependencyRulesTests.cs](../../tests/CinemaTicket.ArchitectureTests/DependencyRulesTests.cs)</span>
 3. <span dir="ltr">[CompiledDependencyTests.cs](../../tests/CinemaTicket.ArchitectureTests/CompiledDependencyTests.cs)</span>
 4. <span dir="ltr">[PHASE-07-FINAL-AUDIT.md](../phases/PHASE-07-FINAL-AUDIT.md)</span>
 5. <span dir="ltr">[EXECUTION-STATE.md](../EXECUTION-STATE.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-ممیزی مهندسی باید یافته را با <span dir="ltr">path</span>، رفتار قابل بازتولید، <span dir="ltr">severity</span> و <span dir="ltr">acceptance criteria</span> ثبت کند. تست <span dir="ltr">Architecture</span> مرز پروژه<span dir="ltr">/assembly</span>، <span dir="ltr">Unit</span> قوانین محلی، <span dir="ltr">Integration</span> واقعی <span dir="ltr">PostgreSQL</span> و <span dir="ltr">RabbitMQ</span> رفتار زیرساخت را بررسی می‌کنند. سبز بودن <span dir="ltr">suite</span> فقط موارد پوشش‌داده‌شده را اثبات می‌کند. در <span dir="ltr">CI category</span>ها جدا اجرا و مدل <span dir="ltr">EF</span> شش ماژول و <span dir="ltr">restore/audit</span> بررسی می‌شود.
+در <span dir="ltr">GitHub Actions</span> مراحل بازیابی بسته، ساخت، تست و بررسی مدل <span dir="ltr">EF Core</span> را دنبال کن. تست معماری به مرزهای ارجاع می‌پردازد، تست واحد قاعدهٔ محلی را می‌سنجد و تست یکپارچه تماس واقعی با <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> را بررسی می‌کند. هر کدام دربارهٔ بخش مشخصی از رفتار شواهد می‌دهد.
 
-در <span dir="ltr">review</span> یک تغییر کوچک، ابتدا <span dir="ltr">diff</span> و <span dir="ltr">invariants</span> متاثر را بخوان؛ سپس تست <span dir="ltr">focused</span> و در مرز <span dir="ltr">release full regression</span>. عدم تغییر <span dir="ltr">schema</span> نیازمند <span dir="ltr">migration</span> جدید نیست. <span dir="ltr">No skip</span>، <span dir="ltr">warning</span>، نتیجه <span dir="ltr">audit</span> و محیط را دقیق ثبت کن. یافته غیرمسدودکننده را از <span dir="ltr">defect</span> بحرانی تفکیک کن.
+در بازبینی، از خود تغییر و قاعدهٔ در معرض خطر شروع کن. بررسی متمرکز باید سناریوی شکست را روشن کند. برای انتشار گسترده‌تر، تست رگرسیون و وضعیت محیط را هم ثبت کن. اگر طرح‌واره تغییر کرده، مدل و مهاجرت را با هم بررسی کن. شدت یافته را بر پایهٔ اثر عملی آن بنویس، نه تعداد فایل‌های درگیر.
 
-گزارش نهایی <span dir="ltr">Phase 7</span> پیش از <span dir="ltr">patch</span> تعداد ۲۶۰ تست موفق ثبت کرده؛ <span dir="ltr">patch</span> نهایی دو <span dir="ltr">Unit Test</span> اضافه کرده و ۴ تست <span dir="ltr">focused</span> و <span dir="ltr">build</span> موفق گزارش شده، نه اجرای <span dir="ltr">full suite</span> ۲۶۲ مورد توسط ما.
+گزارش فاز ۷ برای نسخهٔ پیش از اصلاح نهایی ۲۶۰ تست موفق ثبت کرده است. پس از اصلاح، دو تست واحد اضافه شد و شواهد موجود به ساخت و چهار تست متمرکز مربوط بود. این اعداد را کنار نسخه و نوع اجرا بنویس تا با نتیجهٔ اجرای کامل اشتباه نشوند.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[ci.yml](../../.github/workflows/ci.yml)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 1–12 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[ci.yml](../../.github/workflows/ci.yml)</span> در نسخهٔ پایه است (خط‌های ۱–۱۲). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,19 +51,21 @@ concurrency:
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-یک <span dir="ltr">PR</span> فرضی حذف <span dir="ltr">fingerprint check</span> را <span dir="ltr">review</span> کن. <span dir="ltr">finding</span> با <span dir="ltr">severity</span> و مثال <span dir="ltr">replay</span> بنویس، سپس تست لازم را مشخص کن. <span dir="ltr">CI</span> را از <span dir="ltr">restore</span> تا <span dir="ltr">upload artifact</span> دنبال کن.
+تغییر فرضی حذف بررسی اثرانگشت را بازبینی کن. یک درخواست اول و یک درخواست تکراری با کلید یکسان و محتوای تغییرکرده تعریف کن. سپس محل دقیق، اثر بر مشتری، شدت و تست لازم را در قالب یک یافته بنویس.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">finding</span> شامل محل دقیق، <span dir="ltr">failure scenario</span>، شدت و تست تکرارپذیر باشد؛ <span dir="ltr">CI</span> با تست محلی اشتباه گرفته نشود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+نفر بعد باید بتواند از روی یافته سناریو را بازسازی کند، رفتار مورد انتظار را بسنجد و بفهمد نتیجهٔ ثبت‌شده از تست محلی آمده یا از <span dir="ltr">CI</span>.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[CqrsDispatcherTests.cs](../../tests/CinemaTicket.UnitTests/Application/CqrsDispatcherTests.cs)</span>
 - <span dir="ltr">[BookingIdempotencyPostgresTests.cs](../../tests/CinemaTicket.IntegrationTests/BookingIdempotencyPostgresTests.cs)</span>
 - <span dir="ltr">[FulfillmentBrokerTests.cs](../../tests/CinemaTicket.IntegrationTests/FulfillmentBrokerTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -72,32 +76,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** آیا سبز بودن <span dir="ltr">CI</span> برای <span dir="ltr">production readiness</span> کافی است؟
+موفقیت <span dir="ltr">CI</span> چه چیزی دربارهٔ استقرار واقعی نشان می‌دهد؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-خیر؛ <span dir="ltr">test scope</span>، امنیت، عملیات، <span dir="ltr">scale</span>، <span dir="ltr">backup</span> و <span dir="ltr">failure model</span> مستقل باید بررسی شوند.
+نشان می‌دهد بررسی‌های تعریف‌شده در همان محیط روی نسخهٔ مشخص موفق بوده‌اند. رفتار در محیط اجرا، هویت کاربران، ظرفیت و بازیابی پس از اختلال به شواهد عملیاتی جداگانه نیاز دارد.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+برای نتیجهٔ <span dir="ltr">CI</span> به گزارش اجرای همان نسخه مراجعه کن. شواهد تاریخی این درس فقط اجراهایی را پوشش می‌دهند که در گزارش ثبت شده‌اند.
 
-آخرین <span dir="ltr">Hosted CI</span> بعد از <span dir="ltr">patch</span> از این محیط مستقلاً تأیید نشده است.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

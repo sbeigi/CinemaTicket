@@ -1,18 +1,18 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S00</span> | نقشه کلی سیستم و مسیر خرید بلیت
+# نقشهٔ معماری و مسیر خرید بلیت · <span dir="ltr">S00</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 00 از ۳۲ (جلسه صفر / پیش‌نیاز) | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ آغازین دورهٔ <span dir="ltr">CinemaTicket</span> · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../LEARNING.fa.md) · [جلسه بعد](../../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «نقشه کلی سیستم و مسیر خرید بلیت» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. ابتدا فقط ساختار <span dir="ltr">Solution</span> و <span dir="ltr">README</span> را نگاه کن.
+وقتی مشتری صندلی‌اش را انتخاب می‌کند، هنوز خرید کامل نشده است. صندلی باید برای مدتی به او اختصاص پیدا کند، نتیجهٔ پرداخت روشن شود و در پایان بلیت صادر شود. در این جلسه مسیر یک خرید را از تعریف سانس تا صدور بلیت یا بازپرداخت دنبال کن تا بدانی هر تصمیم در کدام ماژول گرفته و ثبت می‌شود.
 
-## مسیر مطالعه سورس
+## کد را از اینجا دنبال کن
 
-1. **نقطه شروع:** <span dir="ltr">[Program.cs](Program.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`builder.Services.AddCatalogPersistence`</span>
+1. <span dir="ltr">[Program.cs](Program.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`builder.Services.AddCatalogPersistence`</span>
 2. <span dir="ltr">[ARCHITECTURE.md](../../../docs/ARCHITECTURE.md)</span>
 3. <span dir="ltr">[Screenings.cs](../../Modules/Scheduling/Scheduling.Application/Screenings.cs)</span>
 4. <span dir="ltr">[BookingStore.cs](../../Modules/Booking/Booking.Infrastructure/BookingStore.cs)</span>
@@ -20,11 +20,13 @@
 6. <span dir="ltr">[FulfillmentCommands.cs](../../Modules/Fulfillment/Fulfillment.Application/FulfillmentCommands.cs)</span>
 7. <span dir="ltr">[TicketIssuer.cs](../../Modules/Ticketing/Ticketing.Application/TicketIssuer.cs)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">CinemaTicket</span> یک <span dir="ltr">Modular Monolith</span> با یک <span dir="ltr">Host</span> اجرایی و شش مالک مستقل داده است. <span dir="ltr">Catalog</span> اطلاعات سالن و فیلم را فراهم می‌کند؛ <span dir="ltr">Scheduling</span> با <span dir="ltr">Snapshot</span> صندلی‌ها سانس می‌سازد؛ <span dir="ltr">Booking</span> موجودی سانس و <span dir="ltr">Hold</span> را مدیریت می‌کند. <span dir="ltr">Payments</span> پرداخت را ثبت و با شبیه‌ساز <span dir="ltr">reconciliate</span> می‌کند. <span dir="ltr">Consumer</span> پرداختِ <span dir="ltr">Capture</span> شده از طریق <span dir="ltr">`ResolveCapturedPaymentHandler`</span> تأیید <span dir="ltr">Booking</span> را فراخوانی می‌کند و نتیجه را در <span dir="ltr">Payments</span> ثبت می‌کند. <span dir="ltr">Fulfillment</span> با مشاهده <span dir="ltr">`PaymentBookingResolvedV1`</span> عملیات صدور بلیت یا بازپرداخت را زمان‌بندی می‌کند.
+از تعریف سانس شروع کن. <span dir="ltr">Catalog</span> مشخصات سالن و فیلم را نگه می‌دارد. <span dir="ltr">Scheduling</span> هنگام ساخت سانس، نسخه‌ای از چیدمان سالن را برای همان سانس ثبت می‌کند. <span dir="ltr">Booking</span> از روی آن چیدمان، موجودی صندلی‌های قابل رزرو را می‌سازد و مهلت نگه‌داشتن صندلی را مدیریت می‌کند. بنابراین ممکن است چیدمان فعلی سالن تغییر کند و سانس قبلی همچنان با چیدمان زمان ایجادش به کار ادامه دهد.
 
-در <span dir="ltr">`Program.cs`</span> ترتیب ثبت سرویس‌ها، <span dir="ltr">endpoint</span>ها و <span dir="ltr">pipeline</span> را ببین. <span dir="ltr">Host</span> نقطه ترکیب است، نه مالک قوانین همه ماژول‌ها. پیام‌های بین ماژولی از <span dir="ltr">RabbitMQ</span> عبور می‌کنند و هر تغییر محلی با تراکنش ماژول خود پایدار می‌شود؛ هیچ <span dir="ltr">Commit</span> سراسری برای خرید کامل وجود ندارد.
+پس از ثبت برداشت وجه، <span dir="ltr">`ResolveCapturedPaymentHandler`</span> برای تأیید رزرو، قرارداد <span dir="ltr">Booking</span> را فراخوانی می‌کند. این ماژول بر اساس وضعیت و مهلت رزرو تصمیم می‌گیرد. نتیجه در <span dir="ltr">Payments</span> ثبت می‌شود و پیام <span dir="ltr">`PaymentBookingResolvedV1`</span> به <span dir="ltr">Fulfillment</span> می‌رسد. <span dir="ltr">Fulfillment</span> بر پایهٔ همین نتیجه برای صدور بلیت یا بازپرداخت کار زمان‌بندی می‌کند. همین نقطه توضیح می‌دهد چرا برداشت موفق وجه به‌تنهایی به معنای صدور بلیت نیست.
+
+در <span dir="ltr">`Program.cs`</span> ببین میزبان چگونه ماژول‌ها، مسیرهای <span dir="ltr">HTTP</span> و پیام‌رسان را به هم متصل می‌کند. این معماری یکپارچهٔ ماژولار، یک واحد استقرار دارد و هر ماژول داده‌های خودش را در تراکنشی محلی ثبت می‌کند. برای فهم بازیابی پس از خطا، کنار هر مرحله بنویس کدام داده پایدار شده و مرحلهٔ بعدی از کجا باخبر می‌شود.
 
 <div dir="ltr" align="left">
 
@@ -42,9 +44,9 @@ flowchart TD
 
 </div>
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[Program.cs](Program.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 26–37 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[Program.cs](Program.cs)</span> در نسخهٔ پایه است (خط‌های ۲۶–۳۷). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -65,17 +67,19 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-مسیر یک خرید موفق و یک پرداخت دیرهنگام را روی کاغذ رسم کن. کنار هر پیکان نوع ارتباط (فراخوانی قرارداد یا پیام) و کنار هر تغییر محل <span dir="ltr">Commit</span> را بنویس. سپس <span dir="ltr">`FulfillmentBrokerTests`</span> را بخوان و مسیرهای نمودار را با <span dir="ltr">assertion</span>های آن تطبیق بده.
+یک خرید موفق و یک پرداخت دیرهنگام را روی کاغذ رسم کن. روی هر پیکان مشخص کن ارتباط از طریق فراخوانی قرارداد است یا پیام. سپس در <span dir="ltr">`FulfillmentBrokerTests`</span> بررسی کن کدام گزارهٔ تست از صدور بلیت و کدام از بازپرداخت خبر می‌دهد.
 
-**معیار مشاهده/پذیرش تمرین:** نمودار باید مسیر <span dir="ltr">Capture → Resolve → Booking → Resolution → Fulfillment</span> و مرزهای <span dir="ltr">Commit</span> را تفکیک کند.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+نمودار باید برداشت وجه، بررسی امکان تأیید رزرو و واکنش <span dir="ltr">Fulfillment</span> را از هم جدا کند. محل ثبت قطعی داده و پیام خروجی هر ماژول را هم مشخص کن.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[FulfillmentBrokerTests.cs](../../../tests/CinemaTicket.IntegrationTests/FulfillmentBrokerTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -85,32 +89,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** چرا <span dir="ltr">Fulfillment</span> خودش <span dir="ltr">Booking</span> را تأیید نمی‌کند؟
+چرا <span dir="ltr">Fulfillment</span> قبل از نتیجهٔ تأیید رزرو تصمیم به صدور بلیت نمی‌گیرد؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-تأیید توسط <span dir="ltr">handler</span> پرداخت انجام می‌شود؛ <span dir="ltr">Fulfillment</span> نتیجه <span dir="ltr">durable</span> تأیید را مصرف می‌کند و مالک صدور اثر بعدی است. این تفکیک، مسئولیت‌ها و مرز <span dir="ltr">Commit</span>ها را روشن می‌کند.
+نتیجهٔ برداشت وجه فقط وضعیت پرداخت را روشن می‌کند. <span dir="ltr">Booking</span> باید معتبر بودن رزرو و تعلق آن به همان پرداخت را بررسی کند. <span dir="ltr">Fulfillment</span> بر پایهٔ نتیجهٔ ثبت‌شدهٔ این بررسی به یکی از دو مسیر صدور بلیت یا بازپرداخت می‌رود.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+در این آزمایشگاه، <span dir="ltr">`X-Actor-Id`</span> شناسهٔ آزمایشی درخواست‌کننده است. پرداخت و بازپرداخت با شبیه‌ساز انجام می‌شوند و طرح برای مطالعهٔ رفتار سیستم در اختیار توست.
 
-شناسه <span dir="ltr">X-Actor-Id</span> احراز هویت واقعی نیست؛ هیچ ادعای آمادگی عملیاتی یا پرداخت واقعی نداریم.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S17</span> | <span dir="ltr">Transactional Outbox</span> و <span dir="ltr">Dual-write Problem</span>
+# ثبت اتمیک تغییر و پیام با <span dir="ltr">Outbox</span> · <span dir="ltr">S17</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 17 از ۳۲ | هفته 5 — <span dir="ltr">Reliable Messaging</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱۷ از ۳۲ · هفتهٔ ۵، پیام‌رسانی قابل بازیابی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../../Modules/Booking/Booking.Infrastructure/LEARN-S16-cleanup-time-horizon.fa.md) · [جلسه بعد](LEARN-S18-rabbitmq-publisher-confirm.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Transactional Outbox</span> و <span dir="ltr">Dual-write Problem</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S16](../../../Modules/Booking/Booking.Infrastructure/LEARN-S16-cleanup-time-horizon.fa.md)</span>.
+اگر پایگاه داده رزرو را ثبت کند و درست پیش از ارسال پیام برنامه متوقف شود، ماژول بعدی از رزرو باخبر نمی‌شود. اگر ابتدا پیام بفرستیم، ممکن است گیرنده دربارهٔ رزروی خبر بگیرد که هنوز ثبت نشده است.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../../Modules/Booking/Booking.Infrastructure/LEARN-S16-cleanup-time-horizon.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[OutboxMessage.cs](OutboxMessage.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public static OutboxMessage Create`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[OutboxMessage.cs](OutboxMessage.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`public static OutboxMessage Create`</span>
 2. <span dir="ltr">[Registration.cs](../../../Modules/Scheduling/Scheduling.Infrastructure/Registration.cs)</span>
 3. <span dir="ltr">[BookingStore.cs](../../../Modules/Booking/Booking.Infrastructure/BookingStore.cs)</span>
 4. <span dir="ltr">[PaymentStore.cs](../../../Modules/Payments/Payments.Infrastructure/PaymentStore.cs)</span>
 5. <span dir="ltr">[PostgresOutbox.cs](PostgresOutbox.cs)</span>
 6. <span dir="ltr">[PHASE-03-MESSAGING.fa.md](../../../../docs/education/PHASE-03-MESSAGING.fa.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-اگر <span dir="ltr">business write</span> در <span dir="ltr">PostgreSQL</span> و ارسال پیام به <span dir="ltr">RabbitMQ</span> دو عمل مستقل باشند، <span dir="ltr">crash</span> میان آن‌ها می‌تواند پیام از دست‌رفته یا پیام بدون داده معتبر ایجاد کند. <span dir="ltr">Outbox</span>، <span dir="ltr">envelope</span> و <span dir="ltr">payload</span> را در همان <span dir="ltr">transaction</span> تغییر کسب‌وکار می‌نویسد. <span dir="ltr">Publisher</span> بعدها آن را <span dir="ltr">claim</span> می‌کند و پیام را با <span dir="ltr">identity</span> پایدار می‌فرستد.
+الگوی <span dir="ltr">Outbox</span> این دو اثر را به دو مرحله تقسیم می‌کند. در مرحلهٔ اول، دادهٔ کسب‌وکار و متن پیام به همراه فراداده‌اش در یک تراکنش پایگاه داده ثبت می‌شوند. در مرحلهٔ دوم، منتشرکننده کار ثبت‌شده را پیدا می‌کند و با شناسهٔ ثابت به <span dir="ltr">RabbitMQ</span> می‌فرستد. بنابراین برای ادامهٔ کار پس از راه‌اندازی مجدد، سندی پایدار در پایگاه داده وجود دارد.
 
-در <span dir="ltr">Scheduling</span> ثبت <span dir="ltr">Screening</span> و <span dir="ltr">event</span> ساخت سانس، در <span dir="ltr">Booking</span> ثبت <span dir="ltr">ReservationCreated/Expired</span> و در <span dir="ltr">Payments</span> ثبت <span dir="ltr">PaymentCaptured</span> نمونه‌های واقعی این الگو هستند. <span dir="ltr">MessageId</span>، <span dir="ltr">logical event type</span>، <span dir="ltr">version</span>، <span dir="ltr">correlation/causation</span> و <span dir="ltr">timestamp</span> برای دنبال‌کردن جریان و قرارداد مهم‌اند.
+در <span dir="ltr">Scheduling</span>، ثبت سانس و پیام ساخت سانس را کنار هم پیدا کن. در <span dir="ltr">Booking</span> پیام‌های ایجاد و انقضای رزرو و در <span dir="ltr">Payments</span> پیام برداشت وجه نمونه‌های دیگری‌اند. شناسه، نوع و نسخهٔ پیام به گیرنده می‌گویند چه قراردادی را بخواند. شناسه‌های هم‌بستگی و علت نیز به دنبال کردن زنجیرهٔ پیام‌ها کمک می‌کنند.
 
-<span dir="ltr">CDC</span> جایگزین دیگر برای استخراج تغییرات از <span dir="ltr">log</span> دیتابیس است؛ این پروژه <span dir="ltr">polling</span> صریح را برای مشاهده <span dir="ltr">claim/lease</span> و <span dir="ltr">failure</span> انتخاب کرده است.
+به‌جای سر زدن دوره‌ای به جدول، می‌توان تغییرات ثبت‌شدهٔ پایگاه داده را از گزارش تراکنش‌ها استخراج کرد. روش این پروژه به خواننده اجازه می‌دهد گرفتن کار، مالکیت موقت و خطاهای انتشار را مستقیم در سورس دنبال کند.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[OutboxMessage.cs](OutboxMessage.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 26–37 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[OutboxMessage.cs](OutboxMessage.cs)</span> در نسخهٔ پایه است (خط‌های ۲۶–۳۷). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,18 +52,20 @@ public static OutboxMessage Create<T>(Guid messageId, string eventType, int cont
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-در تست <span dir="ltr">BookingOutbox</span>، پیش از <span dir="ltr">Commit failure</span> تزریق‌شده را مطالعه کن؛ پیش‌بینی کن کدام رکوردها باید <span dir="ltr">rollback</span> شوند. سپس <span dir="ltr">query read-only</span> روی <span dir="ltr">outbox_messages</span> اجرا و <span dir="ltr">payload</span> و <span dir="ltr">correlation</span> را با <span dir="ltr">reservation</span> تطبیق بده.
+در تست <span dir="ltr">Outbox</span> رزرو، محل تزریق خطا پیش از ثبت نهایی تراکنش را پیدا کن. پیش‌بینی کن پس از شکست چه چیزی در جدول رزرو و جدول پیام باید دیده شود. در نمونهٔ موفق، شناسهٔ رزرو و هم‌بستگی پیام را روی دادهٔ آزمایشی تطبیق بده.
 
-**معیار مشاهده/پذیرش تمرین:** در <span dir="ltr">failure</span> قبل از <span dir="ltr">commit</span> هم <span dir="ltr">business write</span> و هم <span dir="ltr">Outbox rollback</span> شوند.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+در شکست پیش از ثبت قطعی، هم رزرو و هم پیام باید از تراکنش برگردند. در نمونهٔ موفق، هر دو باید قابل مشاهده باشند.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[BookingOutboxPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingOutboxPostgresTests.cs)</span>
 - <span dir="ltr">[OutboxPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/OutboxPostgresTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -71,32 +75,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** آیا <span dir="ltr">Outbox</span> ارسال <span dir="ltr">exactly-once</span> می‌دهد؟
+چرا پیام <span dir="ltr">Outbox</span> ممکن است دوبار برسد؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-خیر؛ <span dir="ltr">commit</span> محلی ثبت پیام را تضمین می‌کند ولی شکست بین <span dir="ltr">publish</span> و <span dir="ltr">mark</span> ممکن است باعث ارسال دوباره شود.
+کارگزار ممکن است پیام را بپذیرد اما برنامه پیش از ثبت وضعیت منتشرشده از کار بیفتد. تلاش بعدی پیام را با همان شناسه می‌فرستد. مصرف‌کننده باید آن شناسه را برای جلوگیری از اثر محلی تکراری بشناسد.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+جدول <span dir="ltr">Outbox</span> صف انتشار و نگهداری محدود پیام است. برای بازسازی تمام تاریخچهٔ دامنه باید از منبعی استفاده شود که تاریخچه را با آن هدف نگه می‌دارد.
 
-<span dir="ltr">Outbox history</span> جای <span dir="ltr">event store</span> کامل نیست و <span dir="ltr">published retention</span> می‌تواند <span dir="ltr">replay</span> از همان جدول را محدود کند.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

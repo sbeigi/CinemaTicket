@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S01</span> | <span dir="ltr">Bounded Context</span> و مرز ماژول‌ها
+# زمینهٔ محدود و مرز ماژول‌ها · <span dir="ltr">S01</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 01 از ۳۲ | هفته 1 — معماری و <span dir="ltr">DDD</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱ از ۳۲ · هفتهٔ ۱، معماری و مدل دامنه · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../LEARNING.fa.md) · [جلسه قبل](../../src/Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md) · [جلسه بعد](../../src/Modules/Catalog/Catalog.Domain/Auditoriums/LEARN-S02-aggregates-invariants.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Bounded Context</span> و مرز ماژول‌ها» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S00](../../src/Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md)</span>.
+واژهٔ «صندلی» برای مدیر سالن و سامانهٔ رزرو یک معنی ندارد. در این درس یاد می‌گیری این تفاوت را به مرز مدل تبدیل کنی و با کمک تست‌های معماری ببینی کدام بخش آن مرز واقعاً قابل بررسی است.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../src/Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[DependencyRulesTests.cs](DependencyRulesTests.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`class DependencyRulesTests`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[DependencyRulesTests.cs](DependencyRulesTests.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`class DependencyRulesTests`</span>
 2. <span dir="ltr">[CompiledDependencyTests.cs](CompiledDependencyTests.cs)</span>
 3. <span dir="ltr">[ADR-0001-modular-monolith.md](../../docs/adr/ADR-0001-modular-monolith.md)</span>
 4. <span dir="ltr">[SchedulingCatalog.cs](../../src/Modules/Catalog/Catalog.Contracts/SchedulingCatalog.cs)</span>
 5. <span dir="ltr">[ReservationConfirmation.cs](../../src/Modules/Booking/Booking.Contracts/ReservationConfirmation.cs)</span>
 6. <span dir="ltr">[ARCHITECTURE.md](../../docs/ARCHITECTURE.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Bounded Context</span> مرز معنایی مدل است، نه صرفاً یک فولدر. <span dir="ltr">Seat</span> در <span dir="ltr">Catalog</span> مشخصات فیزیکی دارد، در <span dir="ltr">Scheduling</span> یک <span dir="ltr">Snapshot</span> از سانس است و در <span dir="ltr">Booking</span> موجودی قابل رزرو با وضعیت و مالکیت. به همین دلیل این سه مفهوم یک <span dir="ltr">Entity</span> مشترک نیستند.
+زمینهٔ محدود <span dir="ltr">(Bounded Context)</span> محدوده‌ای است که در آن یک مدل و واژگانش معنای مشترک دارند. صندلی در <span dir="ltr">Catalog</span> جزئی از چیدمان فیزیکی سالن است. <span dir="ltr">Scheduling</span> تصویری از آن چیدمان را برای یک سانس ثبت می‌کند. <span dir="ltr">Booking</span> همان صندلی را از دید موجودی می‌بیند و باید بداند آزاد است یا به یک رزرو تعلق دارد. اگر هر سه مدل را در یک کلاس جمع کنیم، قواعدی که فقط به یکی از آن‌ها تعلق دارند به دو بخش دیگر هم سرایت می‌کنند.
 
-در تست‌های معماری، ارجاع پروژه‌ای و وابستگی اسمبلی را جداگانه دنبال کن. ارتباط میان ماژول‌ها باید از <span dir="ltr">Contracts</span> عبور کند؛ <span dir="ltr">Host</span> مجاز به ترکیب پیاده‌سازی‌ها است. داشتن یک دیتابیس فیزیکی، مالکیت داده را مشترک نمی‌کند: <span dir="ltr">schema</span>ها و <span dir="ltr">migration</span>های جدا، وابستگی پنهان را کاهش می‌دهند.
+از <span dir="ltr">`DependencyRulesTests.cs`</span> شروع کن و قواعد ارجاع پروژه‌ها را بخوان. سپس با <span dir="ltr">`CompiledDependencyTests.cs`</span> مقایسه کن تا فرق میان وابستگی تعریف‌شده در فایل پروژه و وابستگی دیده‌شده در اسمبلی را بفهمی. ماژول‌ها از قراردادهای عمومی هم استفاده می‌کنند و میزبان، پیاده‌سازی‌ها را در نقطهٔ ترکیب به هم وصل می‌کند.
 
-جایگزین: <span dir="ltr">Microservice</span> مستقل هزینه استقرار و شبکه و هماهنگی بیشتری دارد. <span dir="ltr">Modular Monolith</span> برای این آزمایشگاه همان مرزهای مفهومی را با یک واحد استقرار تمرین می‌کند.
+جداسازی مالکیت داده با وجود یک <span dir="ltr">PostgreSQL</span> مشترک هم اهمیت دارد. طرح‌واره و تاریخچهٔ مهاجرت مستقل، مسئولیت هر جدول را روشن می‌کند. جدا کردن هر ماژول به یک سرویس شبکه‌ای، هزینهٔ استقرار و هماهنگی تازه‌ای ایجاد می‌کند. در این پروژه، مرزهای مدل را می‌توان در یک واحد استقرار تمرین کرد.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[DependencyRulesTests.cs](DependencyRulesTests.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 6–17 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[DependencyRulesTests.cs](DependencyRulesTests.cs)</span> در نسخهٔ پایه است (خط‌های ۶–۱۷). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,18 +52,20 @@ public sealed class DependencyRulesTests
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-در شاخه آموزشی، یک <span dir="ltr">ProjectReference</span> ممنوع از <span dir="ltr">Domain</span> به <span dir="ltr">Infrastructure</span> اضافه کن و فقط تست معماری را اجرا کن؛ خطا را تحلیل و تغییر را برگردان. سپس یک ارتباط مجاز از طریق <span dir="ltr">Contracts</span> را روی نمودار مشخص کن.
+در شاخهٔ آموزشی، یک ارجاع ممنوع از <span dir="ltr">Domain</span> به <span dir="ltr">Infrastructure</span> اضافه کن و ساخت یا تست معماری را اجرا کن. محل خطا را پیدا کن، تغییر آزمایشی را برگردان و یک نمونهٔ مجاز از ارتباط با <span dir="ltr">Contracts</span> را کنار آن رسم کن.
 
-**معیار مشاهده/پذیرش تمرین:** تست <span dir="ltr">Architecture</span> یا <span dir="ltr">build</span> وابستگی نامعتبر را رد کند و تغییر آزمایشی برگردانده شود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+با اشاره به فایل پروژه یا اسمبلی توضیح بده چه وابستگی‌ای رد شد. سپس نشان بده ارتباط مجاز از کدام قرارداد می‌گذرد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[DependencyRulesTests.cs](DependencyRulesTests.cs)</span>
 - <span dir="ltr">[CompiledDependencyTests.cs](CompiledDependencyTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -71,32 +75,27 @@ dotnet test tests/CinemaTicket.ArchitectureTests -c Release --filter "FullyQuali
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+## پرسش برای سنجش فهم
 
-## سؤال مصاحبه
-
-**سؤال:** آیا جدا بودن <span dir="ltr">schema</span> یعنی دو ماژول مستقل‌اند؟
+آیا جدا بودن طرح‌واره برای استقلال دو ماژول کافی است؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-خیر؛ اگر مستقیماً جدول یا مدل داخلی هم را تغییر دهند <span dir="ltr">coupling</span> باقی می‌ماند. استقلال نیازمند قرارداد و مالکیت <span dir="ltr">write</span> است.
+مالکیت جدول‌ها را روشن می‌کند، اما کافی نیست. ماژول می‌تواند از طریق <span dir="ltr">SQL</span> خام به جدول همسایه وابسته شود یا قراردادش را به جزئیات داخلی او گره بزند. ارجاع کد، مسیر داده و قرارداد را کنار هم بررسی کن.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+تست‌های معماری فقط وابستگی‌هایی را بررسی می‌کنند که برایشان قاعده تعریف شده است. برای کشف وابستگی معنایی یا خواندن جدول ماژول دیگر با <span dir="ltr">SQL</span> خام، مسیر واقعی داده را هم بررسی کن.
 
-تست معماری همه <span dir="ltr">coupling</span>های معنایی یا وابستگی <span dir="ltr">SQL</span> خام را به‌تنهایی اثبات نمی‌کند.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

@@ -2,7 +2,7 @@
 
 # <span dir="ltr">Phase 6</span> — کارایی، مشاهده‌پذیری و بازیابی
 
-این راهنما نتیجهٔ پیاده‌سازی و آزمایش واقعی همین <span dir="ltr">repository</span> را توضیح می‌دهد. گزارش اندازه‌گیری‌ها و دستورهای بازتولید در [گزارش کارایی](../performance/LOAD-TEST-REPORT.md) و <span dir="ltr">[runbook](../performance/LOAD-TEST-RUNBOOK.md)</span> است. همهٔ <span dir="ltr">workload</span>ها روی <span dir="ltr">stack</span> موقت <span dir="ltr">PostgreSQL</span> و <span dir="ltr">RabbitMQ</span> اجرا شدند؛ این اعداد ظرفیت <span dir="ltr">production</span> نیستند.
+وقتی در گزارش به یک عدد می‌رسی، ابتدا نام سناریو، حجم داده و نقطهٔ پایان اندازه‌گیری را بخوان. نرخ درخواست خواندنی و زمان نهایی صدور بلیت دو نتیجهٔ متفاوت‌اند. آزمایش‌ها روی محیط موقت <span dir="ltr">PostgreSQL</span> و <span dir="ltr">RabbitMQ</span> اجرا شده‌اند. برای تکرار از [گزارش کارایی](../performance/LOAD-TEST-REPORT.md) و [راهنمای اجرای آزمایش](../performance/LOAD-TEST-RUNBOOK.md) استفاده کن؛ [درس‌های دوره](../../LEARNING.fa.md) روش تفسیر و مقایسه را توضیح می‌دهند.
 
 ## مسیرهای کد
 

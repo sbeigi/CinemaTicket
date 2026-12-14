@@ -1,33 +1,35 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S10</span> | <span dir="ltr">Row Lock</span>، ترتیب قفل و <span dir="ltr">Deadlock</span>
+# قفل ردیفی و بن‌بست · <span dir="ltr">S10</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 10 از ۳۲ | هفته 3 — <span dir="ltr">PostgreSQL</span> و <span dir="ltr">Concurrency</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱۰ از ۳۲ · هفتهٔ ۳، پایگاه داده و هم‌زمانی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](LEARN-S09-mvcc-isolation.fa.md) · [جلسه بعد](LEARN-S11-booking-atomicity-expiry.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Row Lock</span>، ترتیب قفل و <span dir="ltr">Deadlock</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S09](LEARN-S09-mvcc-isolation.fa.md)</span>.
+دو درخواست هم‌زمان برای صندلی‌های ۱ و ۲ را تصور کن. اگر اولی صندلی ۱ و دومی صندلی ۲ را گرفته باشند و هر کدام منتظر دیگری بماند، به بن‌بست می‌رسیم. این مثال توضیح می‌دهد چرا ترتیب گرفتن قفل در مسیر رزرو مهم است.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](LEARN-S09-mvcc-isolation.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`var lockedSeats = await db.InventorySeats.FromSqlInterpolated`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`var lockedSeats = await db.InventorySeats.FromSqlInterpolated`</span>
 2. <span dir="ltr">[Reservation.cs](../Booking.Domain/Reservation.cs)</span>
 3. <span dir="ltr">[BookingDbContext.cs](BookingDbContext.cs)</span>
 4. <span dir="ltr">[PHASE-01-BOOKING.fa.md](../../../../docs/education/PHASE-01-BOOKING.fa.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-مسیر <span dir="ltr">`ReserveAsync`</span> شناسه صندلی‌ها را مرتب می‌کند و با <span dir="ltr">`ORDER BY seat_id FOR NO KEY UPDATE`</span> قفل می‌گیرد. <span dir="ltr">NO KEY UPDATE</span> با تغییر غیرکلیدی ردیف سازگار است و نسبت به <span dir="ltr">FOR UPDATE</span> برخی تعارض‌های قفل کمتری دارد. قفل‌ها تا پایان <span dir="ltr">transaction</span> نگه داشته می‌شوند.
+<span dir="ltr">`ReserveAsync`</span> شناسه‌های صندلی را مرتب می‌کند و در <span dir="ltr">PostgreSQL</span> ردیف‌ها را با <span dir="ltr">`FOR NO KEY UPDATE`</span> می‌گیرد. این حالت برای به‌روزرسانی غیرکلیدی مناسب است و با بعضی انواع قفل که <span dir="ltr">`FOR UPDATE`</span> با آن‌ها تعارض دارد سازگار است. قفل‌های گرفته‌شده تا پایان تراکنش باقی می‌مانند.
 
-اگر <span dir="ltr">A</span> صندلی ۱ و سپس ۲ را بگیرد و <span dir="ltr">B</span> برعکس، هر کدام ممکن است منتظر دیگری بماند. ترتیب پایدار روی مسیرهای همسان این چرخه را کاهش می‌دهد. با این حال <span dir="ltr">deadlock</span> در مسیرهای متفاوت، <span dir="ltr">index/FK</span> یا قفل‌های دیگر همچنان ممکن است. <span dir="ltr">`lock`</span> و <span dir="ltr">SemaphoreSlim</span> در <span dir="ltr">C#</span> فقط <span dir="ltr">process</span> محلی را پوشش می‌دهند.
+وقتی مسیرهای همسان از یک ترتیب ثابت پیروی می‌کنند، چرخهٔ سادهٔ انتظار روی دو صندلی شکل نمی‌گیرد. مسیرهای دیگر ممکن است قفل‌های متفاوتی بگیرند و هنوز باید احتمال بن‌بست را در نظر گرفت. قفل درون برنامه، مانند <span dir="ltr">`SemaphoreSlim`</span>، تنها پردازش همان نمونه از برنامه را هماهنگ می‌کند.
 
-در کد، تعداد صندلی‌های قفل‌شده و تعداد ردیف‌های <span dir="ltr">UPDATE</span> کنترل می‌شود؛ فقط قفل کافی نیست.
+گرفتن قفل تازه آغاز بررسی است. تعداد ردیف‌های پیدا‌شده و تعداد ردیف‌های تغییرکرده را در سورس دنبال کن. پایداری رزرو وابسته به این است که نتیجهٔ واقعی عملیات با مجموعهٔ صندلی‌های درخواست‌شده سازگار باشد.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 168–180 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در نسخهٔ پایه است (خط‌های ۱۶۸–۱۸۰). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,17 +51,19 @@ var expiresAt = ToPostgresPrecision(now.Add(options.ReservationDuration));
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-تست درخواست هم‌پوشان دو مجموعه صندلی را اجرا کن. سپس روی <span dir="ltr">DB disposable</span> ترتیب قفل متفاوت را در دو <span dir="ltr">session</span> بازسازی کن و <span dir="ltr">SQLSTATE 40P01</span> را در صورت وقوع ثبت کن. هر دو <span dir="ltr">transaction</span> را خاتمه بده.
+تست رزرو دو مجموعهٔ هم‌پوشان را بخوان و برنده و بازنده را مشخص کن. در دو نشست آزمایشی، مسیر معکوس گرفتن قفل را بازسازی کن و در صورت وقوع بن‌بست، ترتیب انتظار و کد <span dir="ltr">SQLSTATE</span> را ثبت کن.
 
-**معیار مشاهده/پذیرش تمرین:** در <span dir="ltr">contention</span> فقط یک رزرو صندلی مشترک موفق شود؛ در آزمایش <span dir="ltr">deadlock</span>، ترتیب قفل و <span dir="ltr">SQLSTATE</span> را ثبت کن.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+در رقابت روی صندلی مشترک، حداکثر یک رزرو باید موفق شود. اگر آزمایش دوم بن‌بست ساخت، <span dir="ltr">`40P01`</span> را از پیام رد عادی رزرو جدا ثبت کن.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[BookingPostgresConcurrencyTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -69,32 +73,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** آیا <span dir="ltr">ORDER BY</span> همه <span dir="ltr">deadlock</span>ها را حذف می‌کند؟
+ترتیب ثابت صندلی‌ها کدام بن‌بست را کم می‌کند؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-خیر؛ فقط نظم قفل این مسیر را هماهنگ می‌کند؛ سایر مسیرها یا منابع ممکن است چرخه بسازند.
+اگر هر دو مسیر ابتدا شناسهٔ کوچک‌تر را بگیرند، چرخهٔ انتظار ناشی از گرفتن دو صندلی مشترک به ترتیب معکوس شکل نمی‌گیرد. مسیرهای دیگر ممکن است برای ردیف‌ها یا قفل‌های دیگری چرخه بسازند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+رد شدن رزرو در رقابت بر سر یک صندلی می‌تواند پاسخ عادی کسب‌وکار باشد. آن را جدا از بن‌بست و خطای زیرساخت ثبت کن.
 
-<span dir="ltr">Hot-seat conflict</span> یک نتیجه تجاری مورد انتظار است، نه لزوماً خطای زیرساخت.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

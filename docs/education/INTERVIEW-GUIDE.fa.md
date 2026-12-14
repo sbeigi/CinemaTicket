@@ -2,117 +2,117 @@
 
 # بانک پرسش مصاحبهٔ <span dir="ltr">Senior / Tech Lead / Architect</span>
 
-پاسخ‌ها بر اساس پیاده‌سازی فعلی <span dir="ltr">CinemaTicket</span> هستند. هر سؤال به کد اشاره دارد تا پاسخ از توضیح عمومی جدا بماند. جزئیات طولانی هر موضوع در [نقشهٔ مطالعه](STUDY-ROADMAP.fa.md) و راهنماهای فاز ۱ تا ۶ است.
+پیش از نگاه کردن به پاسخ، یک نمونه از کد یا تست انتخاب کن. بعد در دو تا سه دقیقه بگو چه قاعده‌ای باید برقرار بماند، در صورت خطا چه اتفاقی می‌افتد و کدام شاهد از پاسخ تو پشتیبانی می‌کند. سطح مهندس ارشد روی رفتار کد متمرکز است؛ در سطح راهبری فنی و معماری، هزینهٔ تغییر، هماهنگی تیم و شرایط بهره‌برداری را هم در نظر بگیر. برای مرور به [نقشهٔ مطالعه](STUDY-ROADMAP.fa.md) و [درس‌های دوره](../../LEARNING.fa.md) برگرد.
 
 ## <span dir="ltr">Senior Engineer</span>
 
 ### <span dir="ltr">DDD</span> و مرز ماژول
 
-**سؤال: چرا <span dir="ltr">Booking</span> موجودی صندلی خودش را دارد، درحالی‌که <span dir="ltr">Catalog</span> هم <span dir="ltr">Seat</span> دارد؟**
+**چرا کاتالوگ و رزرو هر دو اطلاعاتی دربارهٔ صندلی دارند؟**
 
-**پاسخ:** <span dir="ltr">Catalog</span> مالک چیدمان فیزیکی سالن است؛ <span dir="ltr">Scheduling snapshot</span> صندلی‌های فعال را برای یک <span dir="ltr">screening</span> ثبت می‌کند؛ <span dir="ltr">Booking</span> موجودی رزروپذیر و مالک فعلی هر صندلی را در <span dir="ltr">schema</span> خودش نگه می‌دارد. این داده‌ها معنا و <span dir="ltr">lifecycle</span> متفاوت دارند. ارتباط با شناسه و <span dir="ltr">contract</span> انجام می‌شود، نه <span dir="ltr">FK</span> بین ماژول‌ها. مسیرها: <span dir="ltr">`Catalog.Domain/Auditoriums/Auditorium.cs`</span>، <span dir="ltr">`Scheduling.Infrastructure/SchedulingDbContext.cs`</span> و <span dir="ltr">`Booking.Infrastructure/BookingDbContext.cs`</span>.
+هر کدام پرسش متفاوتی را پاسخ می‌دهند. <span dir="ltr">Catalog</span> چیدمان فیزیکی سالن را توصیف می‌کند. <span dir="ltr">Scheduling</span> چیدمان را هنگام ایجاد سانس ثبت می‌کند تا بعداً با تغییر سالن عوض نشود. <span dir="ltr">Booking</span> وضعیت و مالک فعلی هر صندلی همان سانس را نگه می‌دارد. برای دیدن هر سه نگاه، <span dir="ltr">`Auditorium.cs`</span>، <span dir="ltr">`SchedulingDbContext.cs`</span> و <span dir="ltr">`BookingDbContext.cs`</span> را کنار هم بگذار.
 
-**سؤال: <span dir="ltr">DDD aggregate</span> چه چیزی را تضمین می‌کند و چه چیزی را نه؟**
+**مرز خوشهٔ دامنه برای سازگاری داده چه کمکی می‌کند؟**
 
-**پاسخ:** <span dir="ltr">Aggregate</span> مرز <span dir="ltr">invariant</span>های هم‌زمان داخل مدل دامنه است؛ دیتابیس <span dir="ltr">transaction</span> و <span dir="ltr">concurrency policy</span> باید تغییرات پایدار را نیز درست اعمال کنند. <span dir="ltr">`Auditorium.Revision`</span> <span dir="ltr">stale aggregate write</span> را کشف می‌کند. صندلی‌های <span dir="ltr">Booking</span> در <span dir="ltr">transaction</span> خودش با <span dir="ltr">lock</span>، <span dir="ltr">conditional update</span> و <span dir="ltr">ownership predicate</span> محافظت می‌شوند؛ یک <span dir="ltr">aggregate</span> بزرگ مشترک بین ماژول‌ها وجود ندارد.
+خوشه مشخص می‌کند کدام تغییرها باید از یک نقطه عبور کنند. مثلاً سالن هنگام تغییر چیدمان تکراری نبودن شمارهٔ صندلی را بررسی می‌کند. وقتی دو نویسنده جدا عمل می‌کنند، <span dir="ltr">`Auditorium.Revision`</span> تغییر با نسخهٔ قدیمی را آشکار می‌کند. در <span dir="ltr">Booking</span> نیز قفل ردیف، شرط مالکیت و نتیجهٔ به‌روزرسانی از دادهٔ ذخیره‌شده محافظت می‌کنند.
 
 ### تراکنش و هم‌زمانی <span dir="ltr">PostgreSQL</span>
 
-**سؤال: چرا <span dir="ltr">availability read</span> تضمین رزرو نیست؟**
+**چرا مشاهدهٔ صندلی آزاد برای موفقیت رزرو کافی نیست؟**
 
-**پاسخ:** <span dir="ltr">Read</span> ممکن است قبل از <span dir="ltr">commit</span> درخواست رقیب انجام شود. تصمیم نهایی در <span dir="ltr">`BookingStore`</span> با <span dir="ltr">lock</span>های مرتب، شرط وضعیت/مالک و شمارش ردیف‌های تغییرکرده گرفته می‌شود. <span dir="ltr">Conflict</span> نتیجهٔ مورد انتظار است؛ <span dir="ltr">read</span> قبلی فقط مشاهدهٔ لحظه‌ای بود.
+ممکن است درخواست دیگری بعد از خواندن ما و پیش از نوشتن، صندلی را بگیرد. تصمیم نهایی در <span dir="ltr">`BookingStore`</span> پس از گرفتن قفل و بررسی شرط وضعیت و شمار ردیف‌های تغییرکرده گرفته می‌شود. پاسخ تعارض در چنین رقابتی یکی از نتیجه‌های عادی است.
 
-**سؤال: چرا <span dir="ltr">`clock_timestamp()`</span> در بعضی تصمیم‌ها لازم است؟**
+**چرا گاهی از <span dir="ltr">`clock_timestamp()`</span> برای سنجش مهلت استفاده می‌کنیم؟**
 
-**پاسخ:** <span dir="ltr">`now()`</span> زمان شروع <span dir="ltr">transaction</span> است. اگر تراکنش پس از آن منتظر <span dir="ltr">lock</span> بماند، زمان جاری را نشان نمی‌دهد. برای <span dir="ltr">deadline</span>ای که پس از <span dir="ltr">lock</span> ارزیابی می‌شود، زمان دیواری در نقطهٔ تصمیم مورد نیاز است. کد انقضا را در <span dir="ltr">`BookingStore.cs`</span> دنبال کنید.
+زمان شروع تراکنش با زمان تصمیم یکی نیست. <span dir="ltr">`now()`</span> مقدار اول را نشان می‌دهد. اگر عملیات منتظر قفل مانده باشد، <span dir="ltr">`clock_timestamp()`</span> زمان پس از انتظار را به دست می‌دهد. مسیر انقضا در <span dir="ltr">`BookingStore.cs`</span> نمونهٔ خوبی برای دنبال کردن این اختلاف است.
 
-**سؤال: <span dir="ltr">`SKIP LOCKED`</span> چه تضمینی ندارد؟**
+**<span dir="ltr">`SKIP LOCKED`</span> برای تقسیم کار چه می‌کند؟**
 
-**پاسخ:** برای چند <span dir="ltr">worker</span> اجازه می‌دهد ردیف‌های متفاوت را <span dir="ltr">claim</span> کنند و پشت هم قفل نشوند؛ ترتیب سراسری، <span dir="ltr">fairness</span> و عدم تکرار کل فرایند را تضمین نمی‌کند. <span dir="ltr">Lease</span>، <span dir="ltr">fence</span> و <span dir="ltr">idempotent effect</span> بخش‌های مکمل‌اند. در <span dir="ltr">`PostgresOutbox.cs`</span> <span dir="ltr">claim SQL</span> را ببینید.
+ردیفی را که پردازش‌گر دیگری قفل کرده موقتاً کنار می‌گذارد تا کارهای دیگر پیش بروند. برای واگذاری دوباره پس از انقضا، ثبت نسل مالکیت و جلوگیری از اثر تکراری به سازوکار جداگانه نیاز است. دستور گرفتن کار را در <span dir="ltr">`PostgresOutbox.cs`</span> بخوان.
 
 ### <span dir="ltr">Idempotency</span>، پیام و پرداخت
 
-**سؤال: <span dir="ltr">idempotency key</span> را چطور به‌صورت <span dir="ltr">durable</span> پیاده می‌کنید؟**
+**کلید درخواست تکراری را چگونه پایدار نگه می‌دارید؟**
 
-**پاسخ:** با هویت درخواست، <span dir="ltr">fingerprint</span>، <span dir="ltr">unique constraint</span>، <span dir="ltr">claim</span> و پاسخ موفق ذخیره‌شده در یک <span dir="ltr">transaction</span> با تغییرات کسب‌وکار. <span dir="ltr">Replay</span> پاسخ قبلی را می‌دهد و <span dir="ltr">read state</span> جاری را جای آن نمی‌گذارد. برای <span dir="ltr">claim</span> اولیهٔ هم‌زمان، خود <span dir="ltr">constraint</span> رقابت را <span dir="ltr">serialize</span> می‌کند.
+هویت درخواست و اثرانگشت محتوا به رکورد ثبت‌شدهٔ کلید مربوط‌اند. قید یکتا رقابت ثبت اولین درخواست را کنترل می‌کند و پاسخ اولیه همراه با تغییر رزرو در همان تراکنش ذخیره می‌شود. در تکرار معتبر، همان پاسخ برمی‌گردد. برای وضعیت فعلی، مسیر خواندن رزرو را باید در نظر گرفت.
 
-**سؤال: <span dir="ltr">Outbox</span> دقیقاً چه تضمینی دارد؟**
+**<span dir="ltr">Outbox</span> کدام فاصله میان پایگاه داده و پیام‌رسان را پوشش می‌دهد؟**
 
-**پاسخ:** <span dir="ltr">business write</span> و پیام خروجی با هم <span dir="ltr">commit</span> می‌شوند تا <span dir="ltr">dual-write</span> جاافتاده نماند. <span dir="ltr">Publish</span> بعداً و خارج <span dir="ltr">transaction</span> انجام می‌شود؛ <span dir="ltr">ACK</span> نامعلوم می‌تواند <span dir="ltr">duplicate</span> بسازد. پس نتیجه <span dir="ltr">at-least-once</span> است. <span dir="ltr">Inbox</span> هویت پیام و اثر محلی را اتمیک ثبت می‌کند.
+اثر کسب‌وکار و پیامِ آمادهٔ ارسال در یک تراکنش ثبت می‌شوند، پس پس از راه‌اندازی دوباره می‌توان پیام را پیدا کرد. انتشار بیرون از تراکنش انجام می‌شود. اگر نتیجهٔ ارسال روشن نباشد، انتشار دوباره با همان شناسه ممکن است. <span dir="ltr">Inbox</span> رسید و اثر محلی دریافت را یکجا ثبت می‌کند.
 
-**سؤال: <span dir="ltr">Payment timeout</span> چه معنایی دارد؟**
+**تمام‌شدن زمان انتظار پاسخِ پرداخت چه معنایی دارد؟**
 
-**پاسخ:** ممکن است <span dir="ltr">provider</span> اثر را اعمال کرده باشد و پاسخ گم شده باشد؛ بنابراین نتیجه <span dir="ltr">Unknown</span> است. سیستم با <span dir="ltr">stable operation ID</span> همان عملیات را <span dir="ltr">reconcile</span> می‌کند، نه اینکه <span dir="ltr">charge</span> جدید یا <span dir="ltr">failover</span> کور انجام دهد. در آزمایش <span dir="ltr">`timeout-after-effects`</span> را بررسی کنید.
+یعنی پاسخ به‌موقع نرسیده است. معلوم نیست درگاه مبلغ را قبلاً برداشت کرده یا خیر. به همین دلیل، سامانه همان عملیات ثبت‌شده را با شناسهٔ ثابت پیگیری می‌کند تا درخواست تازه‌ای برای برداشت صادر نشود. حالت <span dir="ltr">`timeout-after-effects`</span> را برای دیدن این سناریو بررسی کن.
 
 ### <span dir="ltr">Saga</span> و <span dir="ltr">Ticketing</span>
 
-**سؤال: چرا <span dir="ltr">refund</span> را <span dir="ltr">compensation</span> می‌گوییم؟**
+**چرا بازپرداخت یک اقدام جبرانی است؟**
 
-**پاسخ:** <span dir="ltr">Payment</span> و <span dir="ltr">Booking</span> قبلاً در <span dir="ltr">transaction</span>های جدا <span dir="ltr">commit</span> شده‌اند؛ <span dir="ltr">refund</span> آن‌ها را <span dir="ltr">rollback</span> نمی‌کند، بلکه یک اقدام <span dir="ltr">business</span> جدید با <span dir="ltr">identity</span> و <span dir="ltr">lifecycle</span> پایدار است. <span dir="ltr">Fulfillment</span> وضعیت <span dir="ltr">process</span> را نگه می‌دارد و <span dir="ltr">Ticketing</span> یا <span dir="ltr">refund</span> را بر اساس وضعیت اجرا می‌کند.
+پرداخت و رزرو پیش‌تر در تراکنش‌های جدا ثبت شده‌اند. بازپرداخت یک عملیات تازه با هویت و نتیجهٔ پایدار است که اثر مالی خرید ناموفق را جبران می‌کند. <span dir="ltr">Fulfillment</span> تصمیم می‌گیرد کدام مسیر لازم است و آن را پیگیری می‌کند.
 
-**سؤال: آیا <span dir="ltr">k6 latency</span> نتیجهٔ <span dir="ltr">Ticketing</span> را شامل می‌شود؟**
+**اسکریپت <span dir="ltr">`payment-ticket.js`</span> تا کدام نقطه زمان می‌گیرد؟**
 
-**پاسخ:** خیر. <span dir="ltr">`payment-ticket.js`</span> تا <span dir="ltr">Captured</span> و <span dir="ltr">Booking Confirmed</span> صبر می‌کند و زمان را همان‌جا ثبت می‌کند. <span dir="ltr">Issuance</span> و تطبیق <span dir="ltr">seat</span>ها پس از <span dir="ltr">workload</span> با <span dir="ltr">query</span> بررسی شده‌اند، بدون اندازه‌گیری زمان <span dir="ltr">Ticketing</span>.
+پس از مشاهدهٔ برداشت وجه و تأیید رزرو اندازه‌گیری را تمام می‌کند. در گزارش، صدور بلیت و تطبیق صندلی‌ها پس از بار با پرس‌وجو بررسی شده‌اند. برای اندازه‌گیری زمان رسیدن به بلیت، باید نقطهٔ پایان دیگری تعریف کنیم.
 
 ## <span dir="ltr">Tech Lead</span>
 
 ### سیاست معماری و تیم
 
-**سؤال: چطور جلوی وابستگی دوری بین ماژول‌ها را می‌گیرید؟**
+**چطور وابستگی دوری بین ماژول‌ها را پیدا می‌کنید؟**
 
-**پاسخ:** <span dir="ltr">Application/Infrastructure</span> مصرف‌کننده به <span dir="ltr">contract</span> عمومی وابسته می‌شود، نه <span dir="ltr">implementation</span> یا <span dir="ltr">schema</span> ماژول دیگر. <span dir="ltr">ArchitectureTests</span> هم <span dir="ltr">csproj graph</span> و هم <span dir="ltr">assembly references</span> را بررسی می‌کنند. این پوشش <span dir="ltr">static</span> است و جای <span dir="ltr">integration test</span> و <span dir="ltr">code review</span> را نمی‌گیرد.
+ابتدا ارجاع‌های پروژه و اسمبلی را در تست معماری بررسی می‌کنیم. ماژول مصرف‌کننده باید به قرارداد عمومی وابسته باشد. سپس در بازبینی مسیر داده و تست یکپارچه دنبال ارتباطی می‌گردیم که قواعد ایستا نمی‌بینند، مانند دسترسی مستقیم به جدول ماژول دیگر.
 
-**سؤال: چه زمانی باید <span dir="ltr">Catalog</span> را بیشتر توسعه داد؟**
+**چه وقت گسترش کاتالوگ را در اولویت قرار می‌دهید؟**
 
-**پاسخ:** فقط وقتی <span dir="ltr">vertical slice</span> موردنیاز واقعا به یک قابلیت حداقلی نیاز داشته باشد. اولویت <span dir="ltr">repository Booking</span>، <span dir="ltr">Payments</span> و <span dir="ltr">consistency</span> است؛ گسترش <span dir="ltr">CRUD</span> کامل <span dir="ltr">Catalog scope</span> را زیاد می‌کند ولی ارزش آموزشی فعلی را کم.
+وقتی یک سناریوی اصلی مثل تعریف سانس یا رزرو به داده یا قاعده‌ای از کاتالوگ نیاز دارد، همان قابلیت حداقلی اولویت پیدا می‌کند. اول اثر آن را بر مسیر کامل کاربر توضیح بده و بعد دامنهٔ لازم برای تغییر را تعیین کن.
 
-**سؤال: چگونه مشخص می‌کنید که <span dir="ltr">performance optimization</span> موجه است؟**
+**چه شواهدی یک پیشنهاد بهینه‌سازی را موجه می‌کند؟**
 
-**پاسخ:** <span dir="ltr">workload</span> قابل تکرار، <span dir="ltr">fixture</span> و <span dir="ltr">resource limit</span> ثابت، <span dir="ltr">metric</span> مربوط به <span dir="ltr">bottleneck</span> و پیش/پس مقایسه لازم است. <span dir="ltr">Replay insert amplifier</span> با شمارش <span dir="ltr">tuple</span> و <span dir="ltr">trigger regression</span> اثبات شد. <span dir="ltr">availability scan</span> روی ۴۰۰ <span dir="ltr">seat</span> در ۰٫۴۷۹<span dir="ltr">ms</span> به تنهایی دلیل <span dir="ltr">index</span> نیست. هزینهٔ <span dir="ltr">backlog query</span> در جدول بزرگ هنوز اندازه‌گیری نشده.
+بار تکرارپذیر، داده و منابع قابل مقایسه و شاخصی لازم است که مستقیماً مسئله را بسنجد. در تکرار رزرو، شمار ردیف‌های درج‌شده و تست تریگر شاهد کاهش نوشتن‌اند. زمان ۰٫۴۷۹ میلی‌ثانیه برای خواندنِ ۴۰۰ صندلی به‌تنهایی دربارهٔ فایدهٔ ایندکس روی بار بزرگ‌تر چیزی تعیین نمی‌کند. هزینهٔ پرس‌وجوی صفِ بزرگ هم به اندازه‌گیری جدا نیاز دارد.
 
 ### بازیابی و عملیات
 
-**سؤال: <span dir="ltr">lease</span> به تنهایی چه مشکلی دارد؟**
+**اجارهٔ کار به تنهایی چه چیزی را حل نمی‌کند؟**
 
-**پاسخ:** <span dir="ltr">worker</span> متوقف‌شده ممکن است پس از <span dir="ltr">expiry</span> دوباره ادامه دهد. <span dir="ltr">Lease takeover</span> تک‌اجرایی را تضمین نمی‌کند. <span dir="ltr">Fence</span> صعودی در <span dir="ltr">predicate write</span> مانع ثبت نتیجه توسط <span dir="ltr">owner</span> قدیمی می‌شود.
+پایان مهلت اجازهٔ واگذاری دوباره می‌دهد. پردازش‌گر قبلی ممکن است هنوز پاسخ تماس خودش را دریافت کند. شرط شمارهٔ نسل در ثبت نهایی باعث می‌شود نتیجهٔ دیرهنگامِ مالک قبلی نتواند نتیجهٔ مالک فعلی را تغییر دهد.
 
-**سؤال: چرا <span dir="ltr">Inbox</span> را بدون مهلت <span dir="ltr">replay</span> حذف نمی‌کنیم؟**
+**حذف رسید قدیمی <span dir="ltr">Inbox</span> چه ریسکی دارد؟**
 
-**پاسخ:** <span dir="ltr">receipt</span> هم <span dir="ltr">duplicate</span> و هم <span dir="ltr">MessageId reuse</span> با <span dir="ltr">fingerprint</span> متفاوت را تشخیص می‌دهد. اگر <span dir="ltr">broker</span> پیام دیرهنگام بفرستد، حذف <span dir="ltr">receipt</span> می‌تواند همان اثر را مجدداً مجاز کند. قرارداد فعلی حداکثر عمر <span dir="ltr">replay</span> ندارد، پس <span dir="ltr">retention</span> نامحدود یک محدودیت رشد شناخته‌شده است.
+اگر همان پیام پس از حذف دوباره برسد، مصرف‌کننده دیگر شاهد پردازش قبلی‌اش را ندارد و ممکن است اثر را تکرار کند. حتی در صورت متفاوت بودن محتوا نیز شاهدی برای تشخیص تعارض از دست می‌رود. در این پروژه حداکثر سن ارسال مجدد تعیین نشده و نگهداری بلندمدت، ریسک رشد جدول را ایجاد می‌کند.
 
-**سؤال: تیم باید با <span dir="ltr">commit acknowledgement</span> نامعلوم چه کند؟**
+**تیم پس از دریافت‌نشدن تأیید ثبت تراکنش چه کار می‌کند؟**
 
-**پاسخ:** <span dir="ltr">commit</span> ممکن است انجام شده باشد. عملیات را با <span dir="ltr">identity</span> اصلی <span dir="ltr">resolve/replay</span> کنید؛ آن را به <span dir="ltr">conflict</span> نگاشت نکنید و <span dir="ltr">write</span> جدید نسازید. این پنجره در این آزمایش با <span dir="ltr">network fault</span> تزریق نشده و باید صادقانه به عنوان پوشش‌نداده ثبت شود.
+همان هویت عملیات را برای یافتن نتیجه یا اجرای مجدد معتبر استفاده می‌کند. ساخت هویت تازه می‌تواند اثر دیگری به وجود آورد. برای ادعای پوشش آزمایشی این وضعیت، باید قطع ارتباط پس از ثبت قطعی و پیش از دریافت تأیید را به‌طور مشخص آزمود؛ این سناریوی شبکه‌ای در گزارش موجود پوشش داده نشده است.
 
 ## <span dir="ltr">Architect</span>
 
 ### مرز توزیع و تضمین
 
-**سؤال: چرا اینجا <span dir="ltr">Microservices</span> یا <span dir="ltr">exactly-once</span> انتخاب نشده؟**
+**چه زمانی استقرار مستقل ماژول را انتخاب می‌کنید؟**
 
-**پاسخ:** هدف آزمایشگاه بررسی مرزها و <span dir="ltr">failure semantics</span> با حداقل هزینهٔ اجراست. <span dir="ltr">Outbox/Inbox</span> و <span dir="ltr">idempotency</span> گارانتی اثر محلی را می‌دهند؛ شبکه <span dir="ltr">exactly-once</span> نمی‌شود. جداکردن <span dir="ltr">deployment</span> وقتی مفید است که استقلال <span dir="ltr">scale</span>، مالکیت تیم یا <span dir="ltr">failure isolation</span> ارزش هزینهٔ <span dir="ltr">consistency</span> و عملیات را داشته باشد.
+وقتی نیاز قابل اندازه‌گیری به مقیاس، استقرار یا جداسازی خرابی مستقل داریم و منفعتش از هزینهٔ تماس شبکه، هماهنگی داده و کار عملیاتی بیشتر است. تا آن زمان، معماری یکپارچهٔ ماژولار اجازه می‌دهد همین مرزها را با هزینهٔ کمتر مطالعه کنیم. ارسال تکراری پیام همچنان در سطح گیرنده مدیریت می‌شود.
 
-**سؤال: کدام داده‌ها <span dir="ltr">FK</span> بین <span dir="ltr">schema</span>ها دارند؟**
+**ارجاع داده میان طرح‌واره‌های مستقل چگونه برقرار می‌شود؟**
 
-**پاسخ:** هیچ‌کدام. شناسه‌های خارجی به شکل شناسهٔ منطقی<span dir="ltr">/contract</span> جابه‌جا می‌شوند. هر <span dir="ltr">schema</span> فقط <span dir="ltr">FK</span>های دادهٔ تحت مالکیت خودش را می‌سازد. این کار <span dir="ltr">coupling</span> و <span dir="ltr">migration coordination</span> بین ماژول‌ها را پایین می‌آورد، ولی <span dir="ltr">referential validation</span> بین ماژول‌ها را به <span dir="ltr">contract/workflow</span> می‌سپارد.
+هر طرح‌واره کلید خارجی داده‌های تحت مالکیت خودش را نگه می‌دارد. برای دادهٔ ماژول دیگر، شناسهٔ منطقی از قرارداد می‌گذرد و اعتبارش در مسیر تعامل بررسی می‌شود. این انتخاب مهاجرت جدول‌ها را کمتر به هم وابسته می‌کند و در مقابل اعتبارسنجی میان ماژول‌ها را به گردش کار می‌سپارد.
 
-**سؤال: یک پیام نسخه‌دار را چطور <span dir="ltr">evolve</span> می‌کنید؟**
+**اگر قرارداد پیام تغییر ناسازگار داشته باشد، گیرنده‌های قدیمی چه می‌شوند؟**
 
-**پاسخ:** <span dir="ltr">contract</span>های <span dir="ltr">immutable</span> و <span dir="ltr">logical event type/version</span> را پایدار نگه می‌داریم. تغییر ناسازگار <span dir="ltr">contract</span> نسخهٔ جدید می‌گیرد و <span dir="ltr">route/consumer</span> آن صریح ثبت می‌شود. <span dir="ltr">Inbox fingerprint</span> قرارداد را هم در هویت پردازش لحاظ می‌کند؛ تغییر ناخواسته در <span dir="ltr">fingerprint</span> می‌تواند <span dir="ltr">replay</span> سازگار قدیمی را <span dir="ltr">conflict</span> کند.
+نوع منطقی و نسخهٔ پیام قدیمی باید همچنان قابل تشخیص باشند. تغییر ناسازگار نسخهٔ جدا و مسیر مصرف مشخص می‌خواهد. همچنین باید بررسی کنیم اثرانگشت قرارداد برای پیام‌های قدیمی همچنان با رسیدهای <span dir="ltr">Inbox</span> سازگار باشد.
 
 ### پایداری، حاکمیت و ریسک
 
-**سؤال: چرا <span dir="ltr">circuit breaker</span> توزیع‌شده نیست؟**
+**چرا مدارشکن به‌صورت محلی نگه داشته شده است؟**
 
-**پاسخ:** <span dir="ltr">breaker</span> شبیه‌ساز <span dir="ltr">state process-local</span> است تا رفتار <span dir="ltr">open/half-open</span> را یاد بگیریم؛ هماهنگی چند <span dir="ltr">host scope</span> پروژه نیست. پرداخت <span dir="ltr">durable operation ID</span>، <span dir="ltr">unique ledger</span> و <span dir="ltr">reconciliation</span> منبع صحت است. در <span dir="ltr">production</span> باید <span dir="ltr">trade-off</span> بین <span dir="ltr">store</span> مرکزی و <span dir="ltr">breaker</span> مستقل و بار <span dir="ltr">provider</span> سنجیده شود.
+هدف آموزشی این است که حالت باز، بسته و نیمه‌باز در خود کد قابل مشاهده باشند. صحت پرداخت به هویت پایدار عملیات، ثبت اثر در شبیه‌ساز و پیگیری نتیجه وابسته است. در محیط چندنمونه‌ای باید فشار مجموع تماس‌ها را بسنجیم و هزینهٔ هماهنگی مرکزی را هم در نظر بگیریم.
 
-**سؤال: چه چیزی برای اعلام <span dir="ltr">Production Ready</span> هنوز کم است؟**
+**پیش از اعلام آمادگی بهره‌برداری چه شواهدی لازم است؟**
 
-**پاسخ:** احراز هویت واقعی، <span dir="ltr">integration</span> واقعی پرداخت، محدودیت <span dir="ltr">replay</span> و سیاست <span dir="ltr">retention</span>، تست <span dir="ltr">commit-ack-loss</span>، <span dir="ltr">backup/restore</span> و عملیات، <span dir="ltr">deployment/high availability</span> و ظرفیت<span dir="ltr">/SLO</span> مبتنی بر بار نماینده. تست سبز یا <span dir="ltr">Hosted CI</span> فقط همان <span dir="ltr">gate</span>های ثبت‌شده را ثابت می‌کند.
+از جمله باید احراز هویت واقعی، ارتباط با درگاه، سیاست بازپخش و نگهداری پیام، آزمون قطع تأیید ثبت تراکنش و امکان پشتیبان‌گیری و بازیابی بررسی شوند. ظرفیت نیز باید با بار و هدف سطح خدمت نماینده سنجیده شود. نتیجهٔ موفق <span dir="ltr">CI</span> شواهد محدود به آزمون‌های تعریف‌شدهٔ همان نسخه است.
 
-**سؤال: چطور این ریسک‌ها را در اولویت قرار می‌دهید؟**
+**ریسک‌ها را چطور اولویت‌بندی می‌کنید؟**
 
-**پاسخ:** <span dir="ltr">Critical</span> و <span dir="ltr">High</span> با <span dir="ltr">evidence</span> و <span dir="ltr">impact</span> تعریف می‌شوند؛ خطر <span dir="ltr">correctness/security</span> پیش از راحتی یا <span dir="ltr">optimization</span> مطرح است. بعد <span dir="ltr">owner</span>، آزمایش تعیین‌کننده، <span dir="ltr">rollback</span> و <span dir="ltr">milestone checkpoint</span> ثبت می‌شود. <span dir="ltr">Inbox retention</span> و <span dir="ltr">commit-ack-loss</span> فعلی صریحاً محدودیت آزمایش‌اند؛ برای بستن‌شان کار خطرناک یا امتیازدهی به درستی انجام نمی‌دهیم.
+نخست اثر بر مشتری، داده و امنیت را بر پایهٔ نمونهٔ قابل توضیح مشخص می‌کنیم. برای هر مورد صاحب، راه سنجش، معیار رفع و مسیر برگشت را می‌نویسیم. موضوع‌هایی مانند رشد <span dir="ltr">Inbox</span> و قطع تأیید تراکنش را تا زمان فراهم شدن شاهد مناسب به‌صراحت باز نگه می‌داریم.
 
 ## پرسش‌های تکمیلی بر اساس کد
 

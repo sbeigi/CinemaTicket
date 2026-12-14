@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S01</span> — <span dir="ltr">Bounded Context</span> و مرز ماژول‌ها](CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md)
-- [<span dir="ltr">S30</span> — <span dir="ltr">Code Review</span>، تست معماری و <span dir="ltr">Quality Gate</span>](../docs/education/LEARN-S30-code-review-quality-gate.fa.md)
+- [<span dir="ltr">S01</span> — زمینهٔ محدود و مرز ماژول‌ها](CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md)
+- [<span dir="ltr">S30</span> — بازبینی تغییر و انتخاب شواهد مناسب](../docs/education/LEARN-S30-code-review-quality-gate.fa.md)
 
 ## راهنمای پوشه‌های زیر
 

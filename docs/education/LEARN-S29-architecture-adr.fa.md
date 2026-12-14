@@ -1,44 +1,48 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S29</span> | <span dir="ltr">System Design</span>، <span dir="ltr">ADR</span> و <span dir="ltr">Trade-off</span>های معماری
+# ثبت تصمیم معماری و مقایسهٔ گزینه‌ها · <span dir="ltr">S29</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 29 از ۳۲ | هفته 8 — <span dir="ltr">System Design</span> و مصاحبه | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۲۹ از ۳۲ · هفتهٔ ۸، طراحی سیستم و مصاحبه · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../LEARNING.fa.md) · [جلسه قبل](../../src/BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S28-fault-isolation.fa.md) · [جلسه بعد](LEARN-S30-code-review-quality-gate.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">System Design</span>، <span dir="ltr">ADR</span> و <span dir="ltr">Trade-off</span>های معماری» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S28](../../src/BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S28-fault-isolation.fa.md)</span>.
+اگر کسی پیشنهاد کند ماژول رزرو را به سرویس مستقل تبدیل کنیم، نام فناوری معیار تصمیم نیست. باید بدانیم کدام مسئله حل می‌شود، چه رفتارهایی باید حفظ شوند و هزینهٔ جابه‌جایی مرز کجاست.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../src/BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S28-fault-isolation.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[ADR-0001-modular-monolith.md](../adr/ADR-0001-modular-monolith.md)</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[ADR-0001-modular-monolith.md](../adr/ADR-0001-modular-monolith.md)</span>
 2. <span dir="ltr">[ADR-0002-domain-identity.md](../adr/ADR-0002-domain-identity.md)</span>
 3. <span dir="ltr">[ADR-0003-result-and-problem-details.md](../adr/ADR-0003-result-and-problem-details.md)</span>
 4. <span dir="ltr">[ADR-0004-application-dispatcher.md](../adr/ADR-0004-application-dispatcher.md)</span>
 5. <span dir="ltr">[ADR-0005-catalog-aggregate-boundaries.md](../adr/ADR-0005-catalog-aggregate-boundaries.md)</span>
 6. <span dir="ltr">[ARCHITECTURE.md](../ARCHITECTURE.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">ADR</span> تصمیم معماری را همراه <span dir="ltr">context</span>، گزینه‌ها و پیامد ثبت می‌کند. در <span dir="ltr">CinemaTicket</span> انتخاب <span dir="ltr">Modular Monolith</span> هزینه <span dir="ltr">deployment</span> را کم کرده ولی نیاز به مرز قرارداد و <span dir="ltr">schema</span> باقی است. <span dir="ltr">CQRS</span> سبک و <span dir="ltr">Result typed</span> هزینه <span dir="ltr">abstraction</span> دارد و در برابر <span dir="ltr">validation</span> و <span dir="ltr">logging</span> مشترک ارزش ایجاد می‌کند. <span dir="ltr">Outbox/Inbox</span> به دلیل شکست مستقل شبکه و دیتابیس انتخاب شده‌اند، نه برای مد روز بودن فناوری.
+سند تصمیم معماری <span dir="ltr">(ADR)</span> مسئله، گزینه‌ها، دلیل انتخاب و پیامدها را ثبت می‌کند. در <span dir="ltr">CinemaTicket</span>، معماری یکپارچهٔ ماژولار تعداد واحدهای استقرار را کم کرده و ماژول‌ها همچنان مالکیت داده و قرارداد مستقل دارند. <span dir="ltr">CQRS</span> سبک برای رفتارهای مشترک هزینه و فایده دارد. <span dir="ltr">Outbox</span> و <span dir="ltr">Inbox</span> پاسخ به یک مسئلهٔ مشخص‌اند، داده و پیام ممکن است مستقل از هم شکست بخورند.
 
-هنگام طراحی از <span dir="ltr">invariant</span> شروع کن: هیچ دو <span dir="ltr">hold</span> فعال روی یک صندلی، هیچ <span dir="ltr">charge</span> تکراری برای یک <span dir="ltr">operation</span>، هیچ <span dir="ltr">ticket</span> اضافه. سپس <span dir="ltr">failure model</span>، <span dir="ltr">consistency boundary</span> و هزینه اجرا را تعیین کن. مقایسه راهکارها باید براساس <span dir="ltr">constraint</span> و <span dir="ltr">evidence</span> باشد، نه نام <span dir="ltr">pattern</span>.
+بحث طراحی را با قواعدی آغاز کن که باید همیشه برقرار بمانند. یک صندلی نباید دو رزرو فعال داشته باشد. یک عملیات پرداخت نباید دوبار اثر بگذارد و مجموعهٔ بلیت باید با رزرو تأییدشده سازگار باشد. بعد برای هر گزینه یک سناریوی خطا بساز و ببین مرز تراکنش، زمان بازیابی و شواهد تست چطور تغییر می‌کنند.
 
-برای تکامل معماری، استخراج یک ماژول به سرویس مستقل نیازمند بررسی قرارداد، <span dir="ltr">latency</span>، مالکیت داده، <span dir="ltr">delivery</span> و <span dir="ltr">migration</span> است؛ وجود <span dir="ltr">Contracts</span> به‌تنهایی تضمین استخراج آسان نیست.
+اگر روزی یک ماژول مستقل شود، داشتن قرارداد عمومی نقطهٔ شروع است. زمان تماس شبکه، مالکیت داده، ترتیب مهاجرت، تحویل پیام و عیب‌یابی بین دو واحد استقرار باید دوباره بررسی شوند.
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-یک <span dir="ltr">ADR</span> یک‌صفحه‌ای برای گزینه <span dir="ltr">Redis cache</span> در <span dir="ltr">availability</span> بنویس: مسئله، شواهد لازم، <span dir="ltr">consistency</span>، <span dir="ltr">invalidation</span>، <span dir="ltr">alternatives</span>، تصمیم فعلی و شرط تغییر تصمیم. بدون <span dir="ltr">evidence</span> به سورس اصلی قابلیت اضافه نکن.
+برای اضافه‌کردن کش <span dir="ltr">Redis</span> به خواندن موجودی، یک <span dir="ltr">ADR</span> یک‌صفحه‌ای بنویس. مسیر فعلی را با گزینهٔ کش‌شده مقایسه کن. بگو دادهٔ کهنه در چه وضعیتی قابل‌تحمل است، چه زمانی کش باید نوسازی شود و کدام اندازه‌گیری تو را به تغییر تصمیم قانع می‌کند.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">ADR</span> حداقل دو گزینه، <span dir="ltr">evidence</span> لازم، <span dir="ltr">trade-off</span> و شرط تغییر تصمیم داشته باشد.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+حداقل دو گزینه با اثرشان بر سازگاری و پیچیدگی مقایسه شوند. تصمیم فعلی و شواهدی که می‌تواند آن را عوض کند، از متن قابل استخراج باشد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[DependencyRulesTests.cs](../../tests/CinemaTicket.ArchitectureTests/DependencyRulesTests.cs)</span>
 - <span dir="ltr">[CompiledDependencyTests.cs](../../tests/CinemaTicket.ArchitectureTests/CompiledDependencyTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -48,32 +52,27 @@ dotnet test tests/CinemaTicket.ArchitectureTests -c Release --filter "FullyQuali
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+## پرسش برای سنجش فهم
 
-## سؤال مصاحبه
-
-**سؤال:** چه زمانی <span dir="ltr">Modular Monolith</span> را به <span dir="ltr">Microservices</span> تبدیل می‌کنی؟
+چه شواهدی می‌تواند جدا کردن یک ماژول به سرویس مستقل را توجیه کند؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-زمانی که نیاز واقعی استقلال <span dir="ltr">scale/deployment/team</span> یا <span dir="ltr">failure isolation</span> با هزینه توزیع‌شدگی توجیه شود؛ نه فقط افزایش تعداد ماژول‌ها.
+نیاز قابل اندازه‌گیری به استقرار، مقیاس یا توافق سطح خدمت مستقل می‌تواند انگیزه باشد. باید آن را با هزینهٔ تماس شبکه، انتقال مالکیت داده و پیچیدگی بازیابی بسنجیم و شرط روشن تغییر تصمیم داشته باشیم.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+بعضی ابزارهای این مخزن برای تمرین و دیدن رفتار سامانه انتخاب شده‌اند. هنگام انتقال الگو به محصولی کوچک، دوباره هزینهٔ نگهداری و ارزشش را بسنج.
 
-هدف آموزشی دلیل وجود برخی <span dir="ltr">abstraction</span>هاست؛ برای محصول کوچک همه آن‌ها لزوماً بهینه نیستند.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

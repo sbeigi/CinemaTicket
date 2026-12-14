@@ -1,34 +1,36 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S20</span> | <span dir="ltr">Outbox Worker</span>، <span dir="ltr">Retry</span> و بازیابی <span dir="ltr">Broker</span>
+# بازیابی انتشار پس از قطعی <span dir="ltr">RabbitMQ</span> · <span dir="ltr">S20</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 20 از ۳۲ | هفته 5 — <span dir="ltr">Reliable Messaging</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۲۰ از ۳۲ · هفتهٔ ۵، پیام‌رسانی قابل بازیابی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../../Modules/Booking/Booking.Infrastructure/LEARN-S19-inbox-duplicates.fa.md) · [جلسه بعد](../../../Modules/Payments/Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Outbox Worker</span>، <span dir="ltr">Retry</span> و بازیابی <span dir="ltr">Broker</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S19](../../../Modules/Booking/Booking.Infrastructure/LEARN-S19-inbox-duplicates.fa.md)</span>.
+اگر <span dir="ltr">RabbitMQ</span> موقتاً از دسترس خارج شود، ثبت رزرو می‌تواند همچنان موفق باشد. پرسش این جلسه این است که پیام از کجا دوباره پیدا می‌شود و چه زمانی تلاش مجدد متوقف خواهد شد.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../../Modules/Booking/Booking.Infrastructure/LEARN-S19-inbox-duplicates.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[OutboxPublisher.cs](OutboxPublisher.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`private async Task ProcessBatchAsync`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[OutboxPublisher.cs](OutboxPublisher.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`private async Task ProcessBatchAsync`</span>
 2. <span dir="ltr">[PostgresOutbox.cs](PostgresOutbox.cs)</span>
 3. <span dir="ltr">[OutboxRetentionWorker.cs](OutboxRetentionWorker.cs)</span>
 4. <span dir="ltr">[MessagingRegistration.cs](../../../Hosts/CinemaTicket.Api/MessagingRegistration.cs)</span>
 5. <span dir="ltr">[PHASE-03-MESSAGING.fa.md](../../../../docs/education/PHASE-03-MESSAGING.fa.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Worker</span> در هر دور <span dir="ltr">scope</span> ایجاد می‌کند و برای <span dir="ltr">schema</span>های ثبت‌شده <span dir="ltr">batch</span> پردازش می‌کند. <span dir="ltr">claim wave</span> فقط به اندازه <span dir="ltr">concurrency</span> انجام می‌شود تا کار بدون انتظار طولانی تحت <span dir="ltr">lease</span> بماند. ارسال بیرون از <span dir="ltr">transaction</span> و با <span dir="ltr">timeout</span> انجام می‌شود. <span dir="ltr">backoff</span> نمایی و <span dir="ltr">jitter</span> از <span dir="ltr">retry</span> هم‌زمان شدید جلوگیری می‌کنند؛ پس از سقف تلاش، پیام <span dir="ltr">failed</span> می‌شود و <span dir="ltr">requeue</span> صریح دارد.
+پردازش‌گر <span dir="ltr">Outbox</span> در هر دور محدودهٔ وابستگی جدا باز می‌کند و از طرح‌واره‌های ثبت‌شده کار می‌گیرد. تعداد کارهای برداشته‌شده با ظرفیت پردازش هماهنگ است تا پیام‌ها بی‌دلیل زیر اجاره منتظر نمانند. تماس شبکه بیرون از تراکنش و با مهلت محدود انجام می‌شود. فاصلهٔ تلاش‌ها افزایش می‌یابد و اندکی پراکندگی زمانی دارد تا همهٔ کارها هم‌زمان دوباره به کارگزار فشار نیاورند.
 
-در <span dir="ltr">outage</span>، <span dir="ltr">business write</span> می‌تواند <span dir="ltr">commit</span> شود و <span dir="ltr">Outbox pending</span> باقی بماند. پس از بازگشت <span dir="ltr">broker</span> یا <span dir="ltr">restart API</span> همان <span dir="ltr">identity</span> منتشر می‌شود. <span dir="ltr">`UpdateOwnedAsync`</span> هنگام تغییر وضعیت، <span dir="ltr">owner/fence</span> و زمان <span dir="ltr">lease</span> را کنترل می‌کند. <span dir="ltr">retention</span> فقط <span dir="ltr">published</span> قدیمی را حذف می‌کند.
+هنگام قطعی، پیام در جدول باقی می‌ماند. وقتی کارگزار برگردد یا <span dir="ltr">API</span> دوباره راه بیفتد، انتشار با همان شناسه ادامه پیدا می‌کند. عملیات ثبت تغییر وضعیت، مالکیت و شمارهٔ نسل را می‌سنجد. پیام پس از رسیدن به سقف تلاش ناموفق علامت می‌خورد و برای ورود دوباره به صف، مسیر صریح دارد.
 
-بین <span dir="ltr">failure</span> قابل <span dir="ltr">retry</span> و قرارداد نامعتبر دائمی تمایز بگذار؛ <span dir="ltr">retry</span> بی‌پایان <span dir="ltr">poison message</span> مفید نیست.
+برای خواندن وضعیت یک پیام ابتدا بپرس آخرین تغییر پایدار چه بوده است. خطای گذرای شبکه ممکن است با تلاش دوباره رفع شود. محتوای ناسازگار با قرارداد برای اصلاح به بررسی دیگری نیاز دارد و صرف تکرار کردن همان پیام کمکی نمی‌کند.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[OutboxPublisher.cs](OutboxPublisher.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 70–81 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[OutboxPublisher.cs](OutboxPublisher.cs)</span> در نسخهٔ پایه است (خط‌های ۷۰–۸۱). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,19 +51,21 @@ private async Task ProcessBatchAsync(PostgresOutbox store, CancellationToken tok
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-طبق <span dir="ltr">runbook</span> روی <span dir="ltr">stack disposable</span>، <span dir="ltr">RabbitMQ</span> را متوقف کن، یک <span dir="ltr">reservation</span> ایجاد کن و <span dir="ltr">MessageId pending</span> را ثبت کن. <span dir="ltr">API</span> را <span dir="ltr">restart</span> و <span dir="ltr">broker</span> را برگردان؛ همان <span dir="ltr">ID</span> باید به <span dir="ltr">published</span> برسد. <span dir="ltr">receipt</span> و اثر <span dir="ltr">business</span> را با <span dir="ltr">SQL read-only</span> بررسی کن.
+طبق راهنمای آزمایش، در محیط جدا <span dir="ltr">RabbitMQ</span> را متوقف کن، یک رزرو ثبت کن و شناسهٔ پیام در انتظار را یادداشت کن. سپس محیط را به وضعیت سالم برگردان و همان شناسه را تا انتشار و ثبت اثر محلی دنبال کن.
 
-**معیار مشاهده/پذیرش تمرین:** پیام ابتدا <span dir="ltr">pending</span> و سپس <span dir="ltr">published</span> شود؛ <span dir="ltr">identity</span> ثابت بماند و اثر مصرف فقط یک بار ثبت شود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+در هر دو سوی قطعی باید همان شناسه را ببینی. تغییر وضعیت انتشار را جدا از تعداد اثرهای ثبت‌شده در مصرف‌کننده گزارش کن.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[OutboxDeliveryRecoveryTests.cs](../../../../tests/CinemaTicket.IntegrationTests/OutboxDeliveryRecoveryTests.cs)</span>
 - <span dir="ltr">[OutboxPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/OutboxPostgresTests.cs)</span>
 - <span dir="ltr">[PublishedOutboxRetentionTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PublishedOutboxRetentionTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -71,32 +75,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** چرا <span dir="ltr">claim</span> همه پیام‌ها در ابتدای <span dir="ltr">batch</span> بزرگ ریسک دارد؟
+چرا گرفتن همهٔ کارهای دسته در ابتدای دور می‌تواند به انتشار دوباره بینجامد؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-کارهای انتهای <span dir="ltr">batch</span> ممکن است قبل از ارسال <span dir="ltr">lease</span> را از دست بدهند؛ <span dir="ltr">claim wave</span> متناسب <span dir="ltr">concurrency</span> این فاصله را محدود می‌کند.
+اگر ظرفیت ارسال از شمار کارهای گرفته‌شده کمتر باشد، بعضی پیام‌ها پیش از رسیدن نوبتشان زمان زیادی در اجاره می‌مانند. وقتی مهلت تمام شود، پردازش‌گر دیگری می‌تواند همان کار را دوباره بردارد.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+خطای خواندن شاخص عقب‌ماندگی از عملیات اصلی جدا شده است. اگر خود پرس‌وجو کند باشد، می‌تواند آغاز یک دور پردازش را عقب بیندازد.
 
-در <span dir="ltr">patch</span> نهایی خطای <span dir="ltr">query backlog guard</span> شده؛ کندی خود <span dir="ltr">query</span> همچنان ممکن است پردازش را به تأخیر اندازد.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

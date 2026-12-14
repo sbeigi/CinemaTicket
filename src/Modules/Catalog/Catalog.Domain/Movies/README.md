@@ -8,6 +8,6 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S02</span> — <span dir="ltr">Aggregate</span> و <span dir="ltr">Invariant</span>های سالن](../Auditoriums/LEARN-S02-aggregates-invariants.fa.md) — <span dir="ltr">[Movie.cs](Movie.cs)</span>
+- [<span dir="ltr">S02</span> — قواعد چیدمان سالن و مرز <span dir="ltr">Aggregate</span>](../Auditoriums/LEARN-S02-aggregates-invariants.fa.md) — <span dir="ltr">[Movie.cs](Movie.cs)</span>
 
 </div>

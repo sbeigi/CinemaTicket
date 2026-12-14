@@ -2,7 +2,7 @@
 
 # <span dir="ltr">Phase 5</span> — <span dir="ltr">Saga</span>، جبران و <span dir="ltr">Ticketing</span>
 
-این راهنما رفتار فعلی <span dir="ltr">Phase 5</span> را بر اساس [مشخصات فاز](../phases/PHASE-05-SAGA-TICKETING.md) و کد <span dir="ltr">repository</span> توضیح می‌دهد. <span dir="ltr">Saga</span> در این پیاده‌سازی یک <span dir="ltr">process manager</span> پایدار در ماژول <span dir="ltr">Fulfillment</span> است؛ تراکنش سراسری میان <span dir="ltr">Booking</span>، <span dir="ltr">Payments</span>، <span dir="ltr">Ticketing</span> و <span dir="ltr">Fulfillment</span> وجود ندارد. هر ماژول واقعیت‌های خودش را در دیتابیس خودش ثبت می‌کند و پیام‌رسانی و <span dir="ltr">retry</span> فاصله‌های بین آن‌ها را پوشش می‌دهد.
+برداشت وجه می‌تواند زمانی قطعی شود که مهلت رزرو گذشته است. در این مرحله دنبال دو مسیر باش. در مسیر اول <span dir="ltr">Booking</span> رزرو را تأیید می‌کند و بلیت صادر می‌شود. در مسیر دوم، رد رزرو به بازپرداخت می‌انجامد. <span dir="ltr">Fulfillment</span> وضعیت فرایند را نگه می‌دارد و کار بعدی را از روی نتیجهٔ پایدار انتخاب می‌کند. هر ماژول در تراکنش خودش می‌نویسد. [مشخصات فاز](../phases/PHASE-05-SAGA-TICKETING.md) و [درس‌های دوره](../../LEARNING.fa.md) جزئیات و تمرین مربوط را دارند.
 
 ## نقشهٔ کد
 

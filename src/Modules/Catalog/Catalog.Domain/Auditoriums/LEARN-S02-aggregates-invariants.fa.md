@@ -1,34 +1,36 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S02</span> | <span dir="ltr">Aggregate</span> و <span dir="ltr">Invariant</span>های سالن
+# قواعد چیدمان سالن و مرز <span dir="ltr">Aggregate</span> · <span dir="ltr">S02</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 02 از ۳۲ | هفته 1 — معماری و <span dir="ltr">DDD</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۲ از ۳۲ · هفتهٔ ۱، معماری و مدل دامنه · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../../LEARNING.fa.md) · [جلسه قبل](../../../../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md) · [جلسه بعد](../../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Aggregate</span> و <span dir="ltr">Invariant</span>های سالن» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S01](../../../../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md)</span>.
+فرض کن مدیر سالن می‌خواهد پس از فعال‌شدن آن، چند صندلی را جابه‌جا کند. آیا تغییر مستقیم فهرست صندلی‌ها کافی است؟ این درس نشان می‌دهد چگونه مدل دامنه همهٔ تغییرات مرتبط را از یک نقطه عبور می‌دهد و از اعتبار چیدمان محافظت می‌کند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../../../../tests/CinemaTicket.ArchitectureTests/LEARN-S01-bounded-context.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[Auditorium.cs](Auditorium.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public AuditoriumOutcome ConfigureLayout`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[Auditorium.cs](Auditorium.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`public AuditoriumOutcome ConfigureLayout`</span>
 2. <span dir="ltr">[Cinema.cs](../Cinemas/Cinema.cs)</span>
 3. <span dir="ltr">[Movie.cs](../Movies/Movie.cs)</span>
 4. <span dir="ltr">[AggregateRoot.cs](../../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/AggregateRoot.cs)</span>
 5. <span dir="ltr">[ADR-0005-catalog-aggregate-boundaries.md](../../../../../docs/adr/ADR-0005-catalog-aggregate-boundaries.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Aggregate</span> مرز <span dir="ltr">consistency</span> است. <span dir="ltr">`Auditorium`</span> مالک مجموعه <span dir="ltr">`Seat`</span> است و تغییر <span dir="ltr">Layout</span> از متد کنترل‌شده انجام می‌شود؛ <span dir="ltr">`Seat`</span> <span dir="ltr">API</span> عمومی تغییر آزاد ندارد. ساخت سالن ابتدا غیرفعال است و تغییر ساختاری سالن فعال پذیرفته نمی‌شود. شماره و موقعیت صندلی و هویت صندلی‌های باقی‌مانده باید در بازآرایی معتبر بمانند.
+خوشهٔ دامنه <span dir="ltr">(Aggregate)</span> مجموعه‌ای از اشیای مرتبط است که قواعد سازگاری‌شان یکجا اعمال می‌شود. ریشهٔ این خوشه <span dir="ltr">`Auditorium`</span> است. کد درخواست‌کننده چیدمان را از طریق <span dir="ltr">`ConfigureLayout`</span> تغییر می‌دهد. این متد باید اعتبار شماره و جایگاه صندلی‌ها را بررسی کند و در بازآرایی، هویت صندلی‌های باقی‌مانده را حفظ کند. سالن ابتدا غیرفعال است و تغییر ساختاری سالن فعال رد می‌شود.
 
-<span dir="ltr">`ConfigureLayout`</span> را از اعتبارسنجی ورودی تا تشخیص تغییر واقعی و افزایش نسخه بخوان. تغییر بدون اثر با تغییر ساختاری یکسان نیست. <span dir="ltr">`Activate`</span> و <span dir="ltr">`Deactivate`</span> قواعد <span dir="ltr">lifecycle</span> را تکمیل می‌کنند. <span dir="ltr">`Cinema`</span> و <span dir="ltr">`Movie`</span> <span dir="ltr">aggregate</span>های جدا هستند؛ قرار دادن همه سالن‌ها زیر یک <span dir="ltr">Aggregate</span> بزرگ تراکنش و <span dir="ltr">contention</span> را بی‌جهت افزایش می‌دهد.
+در کد، اعتبارسنجیِ ورودی را از تشخیص تغییر واقعی چیدمان جدا کن. ارسال دوبارهٔ همان چیدمان نباید <span dir="ltr">`LayoutVersion`</span> را بالا ببرد. سپس <span dir="ltr">`Activate`</span> و <span dir="ltr">`Deactivate`</span> را بخوان تا ببینی تغییر وضعیت چگونه روی عملیات بعدی اثر می‌گذارد. <span dir="ltr">Cinema</span> و <span dir="ltr">Movie</span> قواعد مستقل دارند و بزرگ‌تر کردن این خوشه، دامنهٔ رقابت بر سر داده را بی‌دلیل گسترش می‌دهد.
 
-<span dir="ltr">Domain invariant</span> در حافظه برای رفتار درست لازم است ولی در چند <span dir="ltr">DbContext</span> هم‌زمان کافی نیست؛ قیود و <span dir="ltr">optimistic concurrency</span> در <span dir="ltr">Infrastructure</span> لایه دوم دفاع هستند.
+مدل دامنه می‌تواند وضعیت نامعتبر یک نمونهٔ در حافظه را رد کند. وقتی دو درخواست، سالن را در دو <span dir="ltr">`DbContext`</span> جدا می‌خوانند، امکان تغییر هم‌زمان همچنان وجود دارد. جلسهٔ مربوط به هم‌زمانی خوش‌بینانه نشان می‌دهد نسخهٔ داده و قیود پایگاه داده چگونه این فاصله را پوشش می‌دهند.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[Auditorium.cs](Auditorium.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 74–85 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[Auditorium.cs](Auditorium.cs)</span> در نسخهٔ پایه است (خط‌های ۷۴–۸۵). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,19 +51,21 @@ public AuditoriumOutcome ConfigureLayout(IEnumerable<SeatSpecification> seats, D
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-یک تست در شاخه آموزشی بنویس: تغییر <span dir="ltr">layout</span> سالن فعال باید رد شود و نسخه و صندلی‌ها بدون تغییر بمانند. سپس <span dir="ltr">no-op layout</span> را بررسی کن. پیش از اجرا، <span dir="ltr">outcome</span> مورد انتظار را بنویس.
+برای تغییر ساختاری سالن فعال و ارسال دوبارهٔ چیدمان یکسان، دو سناریوی مستقل بساز. پیش از اجرا، نتیجهٔ متد، نسخهٔ چیدمان و وضعیت صندلی‌ها را بنویس و پس از اجرا آن‌ها را با دادهٔ واقعی مقایسه کن.
 
-**معیار مشاهده/پذیرش تمرین:** در تغییر ردشده وضعیت و نسخه ثابت بمانند؛ <span dir="ltr">no-op</span> نباید <span dir="ltr">LayoutVersion</span> را زیاد کند.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+در عملیات ردشده، وضعیت و صندلی‌ها باید ثابت بمانند. در عملیات بی‌اثر، <span dir="ltr">`LayoutVersion`</span> باید همان مقدار قبلی را داشته باشد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[AggregateTests.cs](../../../../../tests/CinemaTicket.UnitTests/Catalog/AggregateTests.cs)</span>
 - <span dir="ltr">[LayoutRegressionTests.cs](../../../../../tests/CinemaTicket.UnitTests/Catalog/LayoutRegressionTests.cs)</span>
 - <span dir="ltr">[AcceptanceGapTests.cs](../../../../../tests/CinemaTicket.UnitTests/Catalog/AcceptanceGapTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -71,32 +75,27 @@ dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+## پرسش برای سنجش فهم
 
-## سؤال مصاحبه
-
-**سؤال:** چرا <span dir="ltr">Seat</span> خودش <span dir="ltr">AggregateRoot</span> نیست؟
+چرا <span dir="ltr">`Seat`</span> ریشهٔ یک خوشهٔ مستقل نیست؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-قواعد <span dir="ltr">layout</span> روی مجموعه صندلی‌ها اعمال می‌شوند و باید در مرز سالن کنترل شوند؛ دستکاری مستقل صندلی می‌تواند <span dir="ltr">invariant</span> مجموعه را نقض کند.
+اعتبار یک صندلی به کل چیدمان سالن وابسته است. برای نمونه، بررسی تکراری نبودن شماره به صندلی‌های دیگر هم نیاز دارد. <span dir="ltr">`Auditorium`</span> این تغییرهای مرتبط را یکجا کنترل می‌کند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+<span dir="ltr">Catalog</span> عمداً بر چند قاعدهٔ نمایندهٔ دامنه تمرکز دارد. مدیریت همهٔ امکانات سالن یا ساخت یک سامانهٔ کامل مدیریت سینما در محدودهٔ این مدل نیست.
 
-مدل <span dir="ltr">Catalog</span> عمداً <span dir="ltr">CRUD</span> تجاری کامل یا مدیریت همه امکانات سالن را پوشش نمی‌دهد.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

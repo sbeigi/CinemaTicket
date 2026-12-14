@@ -8,7 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S21</span> — <span dir="ltr">Payment Intent</span>، <span dir="ltr">Unknown Outcome</span> و <span dir="ltr">Failover</span>](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md)
-- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
+- [<span dir="ltr">S21</span> — ثبت قصد پرداخت، نتیجهٔ نامعلوم و تغییر درگاه](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md)
+- [<span dir="ltr">S24</span> — صدور بلیت، جبران پرداخت و بازیابی پس از ثبت اثر](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
 
 </div>

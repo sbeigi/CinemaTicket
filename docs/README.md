@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S00</span> — نقشه کلی سیستم و مسیر خرید بلیت](../src/Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md)
-- [<span dir="ltr">S29</span> — <span dir="ltr">System Design</span>، <span dir="ltr">ADR</span> و <span dir="ltr">Trade-off</span>های معماری](education/LEARN-S29-architecture-adr.fa.md)
+- [<span dir="ltr">S00</span> — نقشهٔ معماری و مسیر خرید بلیت](../src/Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md)
+- [<span dir="ltr">S29</span> — ثبت تصمیم معماری و مقایسهٔ گزینه‌ها](education/LEARN-S29-architecture-adr.fa.md)
 
 ## فایل‌های پیشنهادی برای مطالعه
 

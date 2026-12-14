@@ -8,7 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S30</span> — <span dir="ltr">Code Review</span>، تست معماری و <span dir="ltr">Quality Gate</span>](../../docs/education/LEARN-S30-code-review-quality-gate.fa.md)
+- [<span dir="ltr">S30</span> — بازبینی تغییر و انتخاب شواهد مناسب](../../docs/education/LEARN-S30-code-review-quality-gate.fa.md)
 
 ## فایل‌های پیشنهادی برای مطالعه
 

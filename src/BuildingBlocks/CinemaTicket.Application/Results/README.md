@@ -8,6 +8,6 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S06</span> — <span dir="ltr">Pipeline</span>، <span dir="ltr">FluentValidation</span> و <span dir="ltr">Result Pattern</span>](../Cqrs/LEARN-S06-validation-result-pipeline.fa.md) — <span dir="ltr">[Error.cs](Error.cs)</span>, <span dir="ltr">[ResultOfT.cs](ResultOfT.cs)</span>
+- [<span dir="ltr">S06</span> — زنجیرهٔ اعتبارسنجی و نتیجهٔ کاربردی](../Cqrs/LEARN-S06-validation-result-pipeline.fa.md) — <span dir="ltr">[Error.cs](Error.cs)</span>, <span dir="ltr">[ResultOfT.cs](ResultOfT.cs)</span>
 
 </div>

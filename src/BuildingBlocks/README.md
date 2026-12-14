@@ -8,9 +8,9 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S03</span> — <span dir="ltr">Entity</span>، <span dir="ltr">Value Object</span> و <span dir="ltr">Typed ID</span>](CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md)
-- [<span dir="ltr">S05</span> — <span dir="ltr">CQRS</span> و <span dir="ltr">Dispatcher</span>](CinemaTicket.Application/Cqrs/LEARN-S05-cqrs-dispatcher.fa.md)
-- [<span dir="ltr">S17</span> — <span dir="ltr">Transactional Outbox</span> و <span dir="ltr">Dual-write Problem</span>](CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md)
+- [<span dir="ltr">S03</span> — موجودیت، شیء مقداری و شناسهٔ نوع‌دار](CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md)
+- [<span dir="ltr">S05</span> — جداسازی مسیر خواندن و نوشتن با <span dir="ltr">CQRS</span>](CinemaTicket.Application/Cqrs/LEARN-S05-cqrs-dispatcher.fa.md)
+- [<span dir="ltr">S17</span> — ثبت اتمیک تغییر و پیام با <span dir="ltr">Outbox</span>](CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md)
 
 ## راهنمای پوشه‌های زیر
 

@@ -1,34 +1,36 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S12</span> | <span dir="ltr">Optimistic Concurrency</span>، <span dir="ltr">Constraint</span> و <span dir="ltr">Query Shape</span>
+# هم‌زمانی خوش‌بینانه و قیود پایگاه داده · <span dir="ltr">S12</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 12 از ۳۲ | هفته 3 — <span dir="ltr">PostgreSQL</span> و <span dir="ltr">Concurrency</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱۲ از ۳۲ · هفتهٔ ۳، پایگاه داده و هم‌زمانی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../../../LEARNING.fa.md) · [جلسه قبل](../../../../Booking/Booking.Infrastructure/LEARN-S11-booking-atomicity-expiry.fa.md) · [جلسه بعد](../../../../Booking/Booking.Infrastructure/LEARN-S13-idempotency-fingerprint.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">Optimistic Concurrency</span>، <span dir="ltr">Constraint</span> و <span dir="ltr">Query Shape</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S11](../../../../Booking/Booking.Infrastructure/LEARN-S11-booking-atomicity-expiry.fa.md)</span>.
+اگر دو نفر نسخه‌ای یکسان از یک سالن را بخوانند و هر کدام تغییری بدهند، ذخیرهٔ دومی ممکن است تغییر اولی را پاک کند. در این جلسه یاد می‌گیری <span dir="ltr">EF Core</span> چگونه این وضعیت را تشخیص می‌دهد و چرا برای صندلی‌های پررقابت از راه دیگری استفاده شده است.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../../../Booking/Booking.Infrastructure/LEARN-S11-booking-atomicity-expiry.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[AuditoriumConfiguration.cs](AuditoriumConfiguration.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`.IsConcurrencyToken()`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[AuditoriumConfiguration.cs](AuditoriumConfiguration.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`.IsConcurrencyToken()`</span>
 2. <span dir="ltr">[Auditorium.cs](../../../Catalog.Domain/Auditoriums/Auditorium.cs)</span>
 3. <span dir="ltr">[SeatConfiguration.cs](SeatConfiguration.cs)</span>
 4. <span dir="ltr">[BookingDbContext.cs](../../../../Booking/Booking.Infrastructure/BookingDbContext.cs)</span>
 5. <span dir="ltr">[CatalogDbContext.cs](../../CatalogDbContext.cs)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-در <span dir="ltr">Catalog</span>، <span dir="ltr">Revision</span> به عنوان <span dir="ltr">concurrency token</span> در <span dir="ltr">update</span> وارد می‌شود؛ اگر <span dir="ltr">DbContext</span> دیگری همان <span dir="ltr">aggregate</span> را تغییر داده باشد، <span dir="ltr">update</span> با <span dir="ltr">revision</span> قدیمی ردیفی را تغییر نمی‌دهد و <span dir="ltr">EF concurrency exception</span> می‌دهد. <span dir="ltr">LayoutVersion</span> تنها تغییر معنایی چیدمان را نشان می‌دهد و جای <span dir="ltr">Revision</span> نیست.
+در نگاشت سالن، <span dir="ltr">`Revision`</span> نشانهٔ هم‌زمانی است. <span dir="ltr">EF Core</span> نسخه‌ای را که هنگام خواندن دیده در شرط به‌روزرسانی می‌گذارد. اگر نویسندهٔ دیگری نسخه را عوض کرده باشد، به‌روزرسانی دوم ردیفی پیدا نمی‌کند و خطای هم‌زمانی رخ می‌دهد. برای تلاش دوباره، باید سالن را با نسخهٔ جدید بخوانی و اعتبار تغییر را دوباره بسنجی.
 
-در <span dir="ltr">Booking</span>، <span dir="ltr">contention</span> صندلی بالا است و قفل بدبینانه با <span dir="ltr">update</span> شرطی انتخاب شده است. <span dir="ltr">Optimistic retry</span> برای تعارض کم مناسب‌تر است؛ در <span dir="ltr">hot-seat</span> می‌تواند دوباره‌کاری زیادی ایجاد کند. <span dir="ltr">Unique/check/FK</span> محلی حتی اگر <span dir="ltr">writer</span> از <span dir="ltr">EF</span> استفاده نکند، بخشی از <span dir="ltr">invariant</span> را تضمین می‌کنند.
+در <span dir="ltr">Catalog</span> فرض می‌شود تعارض آن‌قدر رایج نیست که از ابتدا همهٔ عملیات را منتظر قفل بگذاریم. <span dir="ltr">Booking</span> برای صندلی پرتقاضا از قفل ردیف و به‌روزرسانی شرطی استفاده می‌کند. در آن شرایط، اجرای دوبارهٔ چندبارهٔ کل مسیر می‌تواند به رقابت هزینهٔ بیشتری اضافه کند.
 
-<span dir="ltr">`AsNoTracking`</span> برای <span dir="ltr">read</span>های بدون تغییر، <span dir="ltr">tracking</span> اضافه را حذف می‌کند؛ به خودی خود <span dir="ltr">lock</span> یا <span dir="ltr">isolation</span> ایجاد نمی‌کند.
+قید یکتا، قید بررسی مقدار و کلید خارجی همچنان مهم‌اند و نویسنده‌ای را هم که <span dir="ltr">EF Core</span> را دور زده محدود می‌کنند. در مقابل، <span dir="ltr">`AsNoTracking`</span> صرفاً هزینهٔ نگهداری تغییراتِ یک خواندن را کم می‌کند. سطح جداسازی و قفل همچنان بر اساس عملیات و تراکنش تعیین می‌شوند.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[AuditoriumConfiguration.cs](AuditoriumConfiguration.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 49–60 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[AuditoriumConfiguration.cs](AuditoriumConfiguration.cs)</span> در نسخهٔ پایه است (خط‌های ۴۹–۶۰). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,19 +51,21 @@ builder.HasOne<Cinema>()
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-دو <span dir="ltr">DbContext</span> مجزا از <span dir="ltr">fixture Catalog</span> باز کن، یک <span dir="ltr">Auditorium</span> را هر دو بخوان و تغییر معتبر متفاوت را <span dir="ltr">commit</span> کن. شکست <span dir="ltr">writer</span> دوم را با تست موجود تطبیق بده؛ سپس توضیح بده <span dir="ltr">retry</span> باید <span dir="ltr">aggregate</span> را دوباره <span dir="ltr">load</span> کند.
+در دو <span dir="ltr">`DbContext`</span> جدا یک سالن را بخوان، دو تغییر معتبر متفاوت بده و ابتدا یکی را ذخیره کن. سپس رفتار ذخیرهٔ دوم را با تست پروژه تطبیق بده و داده را از نو بخوان.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">writer</span> با <span dir="ltr">Revision</span> قدیمی باید <span dir="ltr">conflict concurrency</span> بگیرد؛ تغییر موفق <span dir="ltr">writer</span> اول باقی بماند.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+ذخیره با نسخهٔ قدیمی باید تعارض بگیرد و تغییر اول باقی بماند. توضیح بده برای تلاش دوباره کدام بخش از تصمیم قبلی نیاز به بازبینی دارد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[AuditoriumConcurrencyTests.cs](../../../../../../tests/CinemaTicket.IntegrationTests/AuditoriumConcurrencyTests.cs)</span>
 - <span dir="ltr">[AuditoriumLayoutChangeTrackingTests.cs](../../../../../../tests/CinemaTicket.IntegrationTests/AuditoriumLayoutChangeTrackingTests.cs)</span>
 - <span dir="ltr">[AuditoriumRevisionTests.cs](../../../../../../tests/CinemaTicket.UnitTests/Catalog/AuditoriumRevisionTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -72,32 +76,29 @@ dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** چرا <span dir="ltr">Revision</span> با <span dir="ltr">LayoutVersion</span> فرق دارد؟
+تفاوت <span dir="ltr">`LayoutVersion`</span> و <span dir="ltr">`Revision`</span> در یک تغییر سالن چیست؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-<span dir="ltr">Revision</span> رقابت <span dir="ltr">writer</span>ها را برای <span dir="ltr">aggregate</span> کنترل می‌کند؛ <span dir="ltr">LayoutVersion</span> معنای نسخه چیدمان برای مصرف‌کننده <span dir="ltr">Snapshot</span> را دارد.
+اولی می‌گوید نسخهٔ چیدمان معنایی سالن تغییر کرده است. دومی برای تشخیص نویسنده‌ای است که داده را با نسخه‌ای قدیمی ذخیره می‌کند. تغییر مرتبط با هم‌زمانی لزوماً تغییر چیدمان نیست.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+قیدهای مدل را با مهاجرت و طرح‌وارهٔ واقعی مقایسه کن. نتیجهٔ موفق ساخت به‌تنهایی وضعیت پایگاه داده را نشان نمی‌دهد.
 
-هر قید <span dir="ltr">SQL</span> را با مدل دامنه و <span dir="ltr">migration</span> واقعی تطبیق بده؛ <span dir="ltr">green build</span> به‌تنهایی عدم <span dir="ltr">drift</span> را تضمین نمی‌کند.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

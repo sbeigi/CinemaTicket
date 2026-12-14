@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S00</span> — نقشه کلی سیستم و مسیر خرید بلیت](../../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md) — <span dir="ltr">[TicketIssuer.cs](Ticketing.Application/TicketIssuer.cs)</span>
-- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — <span dir="ltr">[TicketIssuer.cs](Ticketing.Application/TicketIssuer.cs)</span>, <span dir="ltr">[TicketIssuance.cs](Ticketing.Domain/TicketIssuance.cs)</span>, <span dir="ltr">[TicketingStore.cs](Ticketing.Infrastructure/TicketingStore.cs)</span>
+- [<span dir="ltr">S00</span> — نقشهٔ معماری و مسیر خرید بلیت](../../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md) — <span dir="ltr">[TicketIssuer.cs](Ticketing.Application/TicketIssuer.cs)</span>
+- [<span dir="ltr">S24</span> — صدور بلیت، جبران پرداخت و بازیابی پس از ثبت اثر](../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — <span dir="ltr">[TicketIssuer.cs](Ticketing.Application/TicketIssuer.cs)</span>, <span dir="ltr">[TicketIssuance.cs](Ticketing.Domain/TicketIssuance.cs)</span>, <span dir="ltr">[TicketingStore.cs](Ticketing.Infrastructure/TicketingStore.cs)</span>
 
 ## راهنمای پوشه‌های زیر
 

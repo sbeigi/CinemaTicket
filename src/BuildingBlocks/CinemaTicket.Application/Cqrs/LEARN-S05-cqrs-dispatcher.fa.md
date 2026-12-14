@@ -1,34 +1,36 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S05</span> | <span dir="ltr">CQRS</span> و <span dir="ltr">Dispatcher</span>
+# جداسازی مسیر خواندن و نوشتن با <span dir="ltr">CQRS</span> · <span dir="ltr">S05</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 05 از ۳۲ | هفته 2 — <span dir="ltr">Application</span> و <span dir="ltr">Persistence</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۵ از ۳۲ · هفتهٔ ۲، لایهٔ کاربرد و ذخیره‌سازی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md) · [جلسه بعد](LEARN-S06-validation-result-pipeline.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">CQRS</span> و <span dir="ltr">Dispatcher</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S04](../../CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md)</span>.
+یک درخواستِ نمایش اطلاعات سانس چه فرقی با درخواستِ ساخت سانس دارد؟ در این درس، مسیر هر دو را از <span dir="ltr">HTTP</span> تا اجرا دنبال می‌کنی و می‌بینی جداسازی آن‌ها چگونه فهم وظیفهٔ هر بخش را ساده‌تر می‌کند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[Dispatchers.cs](Dispatchers.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`class CommandDispatcher`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[Dispatchers.cs](Dispatchers.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`class CommandDispatcher`</span>
 2. <span dir="ltr">[Contracts.cs](Contracts.cs)</span>
 3. <span dir="ltr">[RequestPipeline.cs](RequestPipeline.cs)</span>
 4. <span dir="ltr">[Screenings.cs](../../../Modules/Scheduling/Scheduling.Application/Screenings.cs)</span>
 5. <span dir="ltr">[CQRS-Dispatcher.md](../../../../docs/CQRS-Dispatcher.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">CQRS</span> در این پروژه جداسازی مسیر <span dir="ltr">command</span> و <span dir="ltr">query</span> است، نه الزام دو دیتابیس یا <span dir="ltr">Event Sourcing</span>. <span dir="ltr">Handler</span> عملیات مشخصی را اجرا می‌کند و <span dir="ltr">Dispatcher resolution</span> را در <span dir="ltr">scope</span> جاری انجام می‌دهد. قراردادهای <span dir="ltr">generic</span> نتیجه <span dir="ltr">typed</span> دارند و فراخوانی <span dir="ltr">handler</span> از <span dir="ltr">pipeline</span> مشترک عبور می‌کند.
+<span dir="ltr">CQRS</span> در <span dir="ltr">CinemaTicket</span> برای خواندن و تغییر دادن وضعیت دو نوع درخواست تعریف می‌کند. <span dir="ltr">Dispatcher</span> بر اساس نوع درخواست، رسیدگی‌کنندهٔ آن را در محدودهٔ جاری پیدا می‌کند. رابط‌های نوع‌دار کمک می‌کنند نوع نتیجه از پیش معلوم باشد. این جداسازی با همان پایگاه داده هم قابل استفاده است.
 
-در <span dir="ltr">`RequestPipeline`</span> ابتدا دقیقاً یک <span dir="ltr">handler resolve</span> می‌شود. صفر یا بیش از یک <span dir="ltr">handler</span> خطای پیکربندی است؛ رفتارها از <span dir="ltr">DI</span> گرفته و از انتها به ابتدا زنجیره می‌شوند. در <span dir="ltr">`CreateScreeningHandler`</span> می‌توان قرارداد <span dir="ltr">Catalog</span>، ساخت <span dir="ltr">Aggregate</span> و فراخوانی <span dir="ltr">Store</span> را از لایه <span dir="ltr">HTTP</span> جدا دید.
+<span dir="ltr">`RequestPipeline`</span> ابتدا بررسی می‌کند که دقیقاً یک رسیدگی‌کننده ثبت شده باشد و سپس رفتارهای مشترک را دور اجرای آن می‌چیند. نبودن یا چندبار ثبت شدن رسیدگی‌کننده، خطای پیکربندی است. در <span dir="ltr">`CreateScreeningHandler`</span> ببین گرفتن چیدمان، ساخت سانس و ذخیرهٔ آن چگونه بدون وابستگی به جزئیات <span dir="ltr">HTTP</span> کنار هم قرار گرفته‌اند.
 
-جایگزین مستقیم <span dir="ltr">endpoint-to-service</span> برای سیستم کوچک ساده‌تر است؛ <span dir="ltr">pipeline</span> وقتی <span dir="ltr">logging</span> و <span dir="ltr">validation</span> تکرارشونده و قرارداد ثابت داریم ارزش دارد.
+فراخوانی مستقیم یک سرویس از مسیر <span dir="ltr">HTTP</span> می‌تواند برای بخش کوچکی با رفتار مشترک کم ساده‌تر باشد. مزیت <span dir="ltr">Dispatcher</span> در این پروژه آن است که اعتبارسنجی، ثبت رویدادهای اجرایی و الگوی فراخوانی در چندین درخواست تکرار نمی‌شوند. هنگام خواندن مسیر، مسئولیت هدایت درخواست را از مسئولیت اجرای عملیات جدا نگه دار.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[Dispatchers.cs](Dispatchers.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 8–19 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[Dispatchers.cs](Dispatchers.cs)</span> در نسخهٔ پایه است (خط‌های ۸–۱۹). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,17 +51,19 @@ internal sealed class QueryDispatcher(RequestPipeline pipeline) : IQueryDispatch
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-یک <span dir="ltr">query</span> کوچک موجود را از <span dir="ltr">endpoint</span> تا <span dir="ltr">handler</span> و <span dir="ltr">store</span> دنبال کن. در تست آزمایشی <span dir="ltr">handler</span> را دوبار ثبت کن و پیش از اجرا نوع خطای مورد انتظار را مشخص کن.
+یک درخواست خواندنی موجود را از مسیر <span dir="ltr">HTTP</span> تا <span dir="ltr">Dispatcher</span>، رسیدگی‌کننده و لایهٔ داده دنبال کن. سپس در یک تست آموزشی همان رسیدگی‌کننده را دوبار ثبت کن و پیش از اجرا بگو خطا در کدام مرحله رخ می‌دهد.
 
-**معیار مشاهده/پذیرش تمرین:** ثبت چند <span dir="ltr">handler</span> منجر به خطای پیکربندی شود و <span dir="ltr">query</span> معتبر <span dir="ltr">Result typed</span> بدهد.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+در حالت معتبر، نوع نتیجه باید با قرارداد درخواست سازگار باشد. در ثبت تکراری، خطای پیکربندی باید پیش از اجرای عملیات رخ دهد.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[CqrsDispatcherTests.cs](../../../../tests/CinemaTicket.UnitTests/Application/CqrsDispatcherTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -69,32 +73,27 @@ dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+## پرسش برای سنجش فهم
 
-## سؤال مصاحبه
-
-**سؤال:** آیا <span dir="ltr">CQRS</span> یعنی <span dir="ltr">query</span> حتماً از دیتابیس جدا می‌خواند؟
+آیا برای پیاده‌سازی <span dir="ltr">CQRS</span> به پایگاه دادهٔ جدا برای خواندن نیاز داریم؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-خیر؛ اینجا جدایی مسئولیت و مدل درخواست است، نه الزام جدایی فیزیکی <span dir="ltr">storage</span>.
+راه خواندن و راه تغییر وضعیت می‌توانند قراردادها و رسیدگی‌کننده‌های جدا داشته باشند و همچنان از یک پایگاه داده استفاده کنند. جداکردن محل ذخیره‌سازی یک تصمیم دیگر است که به نیاز مقیاس و سازگاری وابسته است.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+تراکنش هر عملیات را در لایهٔ ذخیره‌سازی بررسی کن. عبور یک فرمان از <span dir="ltr">Dispatcher</span> به‌خودی‌خود برای آن تراکنش ایجاد نمی‌کند.
 
-<span dir="ltr">Dispatcher</span> جایگزین مدیریت تراکنش در <span dir="ltr">Store</span> نیست و تمام <span dir="ltr">command</span>ها به شکل خودکار <span dir="ltr">transaction</span> ندارند.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

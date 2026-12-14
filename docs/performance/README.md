@@ -8,9 +8,9 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S25</span> — روش‌شناسی <span dir="ltr">k6</span>، <span dir="ltr">Throughput</span> و <span dir="ltr">Latency</span>](../../perf/k6/LEARN-S25-k6-methodology.fa.md)
-- [<span dir="ltr">S26</span> — <span dir="ltr">Benchmark</span>، <span dir="ltr">Query Plan</span> و بهینه‌سازی مبتنی بر شواهد](../../src/Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md)
-- [<span dir="ltr">S31</span> — <span dir="ltr">Capacity Planning</span>، ریسک و تکامل عملیاتی](../education/LEARN-S31-capacity-risk.fa.md)
+- [<span dir="ltr">S25</span> — خواندن درست نتایج آزمایش بار با <span dir="ltr">k6</span>](../../perf/k6/LEARN-S25-k6-methodology.fa.md)
+- [<span dir="ltr">S26</span> — بهینه‌سازی با اندازه‌گیری و خواندن طرح اجرای پرس‌وجو](../../src/Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md)
+- [<span dir="ltr">S31</span> — برنامه‌ریزی ظرفیت و ریسک‌های بهره‌برداری](../education/LEARN-S31-capacity-risk.fa.md)
 
 ## فایل‌های پیشنهادی برای مطالعه
 

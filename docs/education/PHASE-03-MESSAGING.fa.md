@@ -2,7 +2,7 @@
 
 # پیام‌رسانی قابل‌اعتماد در <span dir="ltr">CinemaTicket: Outbox</span>، <span dir="ltr">Inbox</span> و <span dir="ltr">RabbitMQ</span>
 
-این راهنما پیاده‌سازی واقعی <span dir="ltr">Phase 3</span> را توضیح می‌دهد. نمونهٔ اصلی، ثبت <span dir="ltr">Screening</span> در <span dir="ltr">Scheduling</span>، انتشار <span dir="ltr">`ScreeningCreatedV1`</span> و ساخت <span dir="ltr">Inventory</span> در <span dir="ltr">Booking</span> است. سامانه از تحویل <span dir="ltr">exactly-once</span> در شبکه ادعا نمی‌کند؛ هدف، انتشار <span dir="ltr">at-least-once</span> و جلوگیری از تکرار اثر محلی به‌کمک <span dir="ltr">PostgreSQL transaction</span> و <span dir="ltr">Inbox</span> است. تنظیمات و رفتارهایی که صرفاً طراحی آموزشی‌اند با رفتار موجود اشتباه گرفته نشده‌اند.
+با ساخت یک سانس آغاز کن. <span dir="ltr">Scheduling</span> داده و پیام <span dir="ltr">`ScreeningCreatedV1`</span> را ثبت می‌کند. از آنجا، پیام را تا <span dir="ltr">RabbitMQ</span> و ساخت موجودی در <span dir="ltr">Booking</span> دنبال کن. برای هر مرحله بپرس چه چیزی ثبت شده و اگر فرایند در همان لحظه متوقف شود، راه بازیابی چیست. پذیرش دوبارهٔ پیام ممکن است؛ <span dir="ltr">Inbox</span> به مصرف‌کننده اجازه می‌دهد اثر ثبت‌شدهٔ قبلی را تشخیص دهد. برای تمرین این مسیر به [درس‌های دوره](../../LEARNING.fa.md) برگرد.
 
 ## مسیر مطالعه
 

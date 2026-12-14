@@ -1,35 +1,37 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S08</span> | <span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل
+# نگاشت مدل دامنه و تکامل پایگاه داده با <span dir="ltr">EF Core</span> · <span dir="ltr">S08</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 08 از ۳۲ | هفته 2 — <span dir="ltr">Application</span> و <span dir="ltr">Persistence</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۸ از ۳۲ · هفتهٔ ۲، لایهٔ کاربرد و ذخیره‌سازی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../../../LEARNING.fa.md) · [جلسه قبل](../../../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md) · [جلسه بعد](../../../../Booking/Booking.Infrastructure/LEARN-S09-mvcc-isolation.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S07](../../../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md)</span>.
+وقتی یک سالن را ذخیره می‌کنی، بعضی ویژگی‌هایش به ستون تبدیل می‌شوند و بعضی فقط در مدل دامنه معنا دارند. در این درس از روی نگاشت <span dir="ltr">EF Core</span> تشخیص می‌دهی پایگاه داده چه می‌داند و پس از تغییر مدل، چطور جدول‌ها به‌روزرسانی می‌شوند.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../../../../BuildingBlocks/CinemaTicket.Application/LEARN-S07-di-scope-http.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[AuditoriumConfiguration.cs](AuditoriumConfiguration.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`builder.Property(auditorium => auditorium.Revision)`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[AuditoriumConfiguration.cs](AuditoriumConfiguration.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`builder.Property(auditorium => auditorium.Revision)`</span>
 2. <span dir="ltr">[CatalogDbContext.cs](../../CatalogDbContext.cs)</span>
 3. <span dir="ltr">[SeatConfiguration.cs](SeatConfiguration.cs)</span>
 4. <span dir="ltr">[BookingDbContext.cs](../../../../Booking/Booking.Infrastructure/BookingDbContext.cs)</span>
 5. <span dir="ltr">[PaymentsDbContext.cs](../../../../Payments/Payments.Infrastructure/PaymentsDbContext.cs)</span>
 6. <span dir="ltr">[Development-Database.md](../../../../../../docs/Development-Database.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">EF Core</span> مدل دامنه را به <span dir="ltr">schema</span> ترجمه می‌کند. در <span dir="ltr">mapping</span> سالن، <span dir="ltr">typed ID converter</span>، <span dir="ltr">backing field</span> صندلی‌ها، <span dir="ltr">constraint</span> وضعیت، <span dir="ltr">index</span> یکتا و <span dir="ltr">concurrency token</span> صریح‌اند. <span dir="ltr">`LayoutVersion`</span> و <span dir="ltr">`Revision`</span> هر دو ستون‌اند ولی هدف متفاوت دارند. <span dir="ltr">PendingEvents</span> و ظرفیت محاسبه‌شده <span dir="ltr">mapped</span> نیستند.
+در <span dir="ltr">`AuditoriumConfiguration.cs`</span> مبدل شناسهٔ نوع‌دار، فیلد داخلی فهرست صندلی‌ها، قید وضعیت، ایندکس یکتا و نشانهٔ هم‌زمانی را پیدا کن. <span dir="ltr">`LayoutVersion`</span> و <span dir="ltr">`Revision`</span> هر دو ذخیره می‌شوند اما دو پرسش متفاوت را پاسخ می‌دهند، یکی دربارهٔ تغییر چیدمان و دیگری دربارهٔ تغییر داده از زمان خواندن. ظرفیت محاسبه‌شده و رویدادهای در انتظار انتشار، بخشی از نگاشت جدول سالن نیستند.
 
-هر ماژول <span dir="ltr">DbContext</span> و تاریخچه <span dir="ltr">migration</span> جدا دارد. بررسی مدل با <span dir="ltr">snapshot</span> از <span dir="ltr">drift</span> جلوگیری می‌کند؛ <span dir="ltr">`EnsureCreated`</span> جای <span dir="ltr">migration</span> تکاملی نیست. <span dir="ltr">API</span> هنگام <span dir="ltr">startup</span> دیتابیس را نمی‌سازد و <span dir="ltr">migration</span> خودکار انجام نمی‌دهد. قیود دیتابیس مکمل <span dir="ltr">domain</span> هستند، چون چند <span dir="ltr">process</span> می‌توانند هم‌زمان بنویسند.
+هر ماژول <span dir="ltr">`DbContext`</span> و تاریخچهٔ مهاجرت خودش را دارد. مهاجرت، تغییر نسخه‌دار ساختار موجود است. فایل تصویر مدل <span dir="ltr">(Model Snapshot)</span> نسخه‌ای را که آخرین مهاجرت بر اساس آن ساخته شده ثبت می‌کند. مقایسهٔ آن با مدل جاری کمک می‌کند تغییری را پیدا کنی که هنوز مهاجرتی برایش نوشته نشده است.
 
-نگاشت <span dir="ltr">convention-only</span> برای مدل ساده ممکن است کافی باشد؛ <span dir="ltr">mapping</span> صریح اینجا هزینه نگهداری دارد ولی <span dir="ltr">schema</span> و <span dir="ltr">invariant</span>ها را قابل ممیزی می‌کند.
+وقتی بیش از یک فرایند داده می‌نویسد، قیود پایگاه داده بخش مهمی از حفاظت قواعد هستند. نگاشت صریح هزینهٔ نگهداری دارد اما به بازبین نشان می‌دهد کدام قاعده در کد مدل و کدام در ساختار پایگاه داده اعمال می‌شود.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[AuditoriumConfiguration.cs](AuditoriumConfiguration.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 45–56 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[AuditoriumConfiguration.cs](AuditoriumConfiguration.cs)</span> در نسخهٔ پایه است (خط‌های ۴۵–۵۶). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -50,19 +52,21 @@ builder.HasOne<Cinema>()
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-مطابق <span dir="ltr">Development-Database</span> روی دیتابیس <span dir="ltr">disposable migration</span>ها را اعمال کن. <span dir="ltr">history</span> هر <span dir="ltr">context</span> را پیدا کن؛ <span dir="ltr">`dotnet ef migrations has-pending-model-changes`</span> را با <span dir="ltr">project</span> و <span dir="ltr">startup</span> درست (نمونه <span dir="ltr">CI</span>) اجرا کن. قبل از تغییر <span dir="ltr">mapping</span>، <span dir="ltr">SQL migration</span> مورد انتظار را پیش‌بینی کن.
+طبق راهنمای دیتابیس، مهاجرت‌ها را در یک پایگاه دادهٔ آزمایشی جدا اعمال کن. تاریخچهٔ هر ماژول را پیدا کن و با نمونهٔ <span dir="ltr">CI</span>، بررسی تغییر ثبت‌نشدهٔ مدل را اجرا کن. پیش از هر تغییر فرضی در نگاشت، اثر مورد انتظارش بر طرح‌واره را بنویس.
 
-**معیار مشاهده/پذیرش تمرین:** هر <span dir="ltr">context migration history</span> مستقل داشته باشد و <span dir="ltr">pending model changes</span> گزارش نشود.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+تاریخچهٔ ماژول‌ها باید مستقل باشد و روی نسخهٔ هماهنگ، بررسی مدل نباید تغییرِ بدون مهاجرت گزارش کند.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[CatalogMigrationTests.cs](../../../../../../tests/CinemaTicket.IntegrationTests/CatalogMigrationTests.cs)</span>
 - <span dir="ltr">[AuditoriumPersistenceTests.cs](../../../../../../tests/CinemaTicket.IntegrationTests/AuditoriumPersistenceTests.cs)</span>
 - <span dir="ltr">[CinemaMovieMappingTests.cs](../../../../../../tests/CinemaTicket.IntegrationTests/CinemaMovieMappingTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -72,32 +76,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** <span dir="ltr">ValueGeneratedNever</span> چه معنایی دارد؟
+<span dir="ltr">`ValueGeneratedNever`</span> دربارهٔ تولید مقدار چه می‌گوید؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-کلید توسط <span dir="ltr">application</span> تعیین شده و <span dir="ltr">EF</span> نباید آن را به تولید خودکار دیتابیس واگذار کند.
+به <span dir="ltr">EF Core</span> می‌گوید مقدار ویژگی هنگام افزودن رکورد به‌صورت خودکار تولید نمی‌شود. بنابراین کد فراخواننده باید مقدار لازم را پیش از ذخیره در مدل قرار دهد.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+این تمرین را با دادهٔ دورریختنی انجام بده. اعمال مهاجرت در راه‌اندازی عادی <span dir="ltr">API</span> و بازنشانی پایگاه دادهٔ توسعه بخشی از تمرین نیست.
 
-هیچ <span dir="ltr">migration</span> یا <span dir="ltr">reset</span> را روی دیتابیس توسعه یا واقعی برای تمرین اجرا نکن.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

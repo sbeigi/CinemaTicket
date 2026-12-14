@@ -1,18 +1,20 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S07</span> | <span dir="ltr">DI Lifetime</span>، <span dir="ltr">Scope</span> و مرز <span dir="ltr">HTTP</span>
+# محدودهٔ تزریق وابستگی و مرز <span dir="ltr">HTTP</span> · <span dir="ltr">S07</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 07 از ۳۲ | هفته 2 — <span dir="ltr">Application</span> و <span dir="ltr">Persistence</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۷ از ۳۲ · هفتهٔ ۲، لایهٔ کاربرد و ذخیره‌سازی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../LEARNING.fa.md) · [جلسه قبل](Cqrs/LEARN-S06-validation-result-pipeline.fa.md) · [جلسه بعد](../../Modules/Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «<span dir="ltr">DI Lifetime</span>، <span dir="ltr">Scope</span> و مرز <span dir="ltr">HTTP</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S06](Cqrs/LEARN-S06-validation-result-pipeline.fa.md)</span>.
+اگر دو درخواست هم‌زمان به سامانه برسند، آیا باید از یک <span dir="ltr">`DbContext`</span> استفاده کنند؟ پاسخ به طول‌عمر وابستگی‌ها مربوط است. در ادامه، از همین موضوع برای جدا کردن مسئولیت <span dir="ltr">HTTP</span>، لایهٔ کاربرد و پردازش پس‌زمینه استفاده می‌کنیم.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](Cqrs/LEARN-S06-validation-result-pipeline.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[DependencyInjection.cs](DependencyInjection.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`services.AddScoped<RequestPipeline>`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[DependencyInjection.cs](DependencyInjection.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`services.AddScoped<RequestPipeline>`</span>
 2. <span dir="ltr">[Program.cs](../../Hosts/CinemaTicket.Api/Program.cs)</span>
 3. <span dir="ltr">[BookingRegistration.cs](../../Modules/Booking/Booking.Infrastructure/BookingRegistration.cs)</span>
 4. <span dir="ltr">[BookingEndpoints.cs](../../Modules/Booking/Booking.Presentation/BookingEndpoints.cs)</span>
@@ -20,17 +22,17 @@
 6. <span dir="ltr">[AbortedRequestMiddleware.cs](../../Hosts/CinemaTicket.Api/AbortedRequestMiddleware.cs)</span>
 7. <span dir="ltr">[FulfillmentWorker.cs](../../Modules/Fulfillment/Fulfillment.Infrastructure/FulfillmentWorker.cs)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Scoped service</span> در یک <span dir="ltr">scope</span> مشترک است، نه لزوماً یک <span dir="ltr">thread</span>. <span dir="ltr">DbContext thread-safe</span> نیست؛ اجرای <span dir="ltr">Task.WhenAll</span> روی یک <span dir="ltr">context</span> می‌تواند خطای <span dir="ltr">concurrent operation</span> بدهد. در <span dir="ltr">Host</span>، <span dir="ltr">`ValidateScopes`</span> و <span dir="ltr">`ValidateOnBuild`</span> خطاهای <span dir="ltr">lifetime</span> را زودتر آشکار می‌کنند. <span dir="ltr">Worker</span> طولانی‌عمر برای هر واحد کار <span dir="ltr">scope</span> تازه می‌سازد.
+یک سرویس <span dir="ltr">Scoped</span> در یک محدودهٔ مشخص دوباره استفاده می‌شود. آن محدوده ممکن است در طول اجرا روی چند رشته ادامه پیدا کند. <span dir="ltr">`DbContext`</span> برای اجرای هم‌زمان چند عملیات طراحی نشده است و اشتراک همان نمونه میان چند کار موازی می‌تواند خطا بدهد. میزبان با <span dir="ltr">`ValidateScopes`</span> و <span dir="ltr">`ValidateOnBuild`</span> بعضی خطاهای پیکربندی را زود آشکار می‌کند. پردازش‌گر پس‌زمینه هم برای واحد کارش محدودهٔ جدا می‌سازد.
 
-<span dir="ltr">Endpoint</span> رزرو اندازه <span dir="ltr">body</span>، <span dir="ltr">JSON</span> و تعداد <span dir="ltr">header</span>ها را می‌سنجد؛ اعتبارسنجی <span dir="ltr">Application</span> بعداً اجرا می‌شود. <span dir="ltr">`GlobalExceptionHandler`</span> خطای غیرمنتظره را به <span dir="ltr">ProblemDetails</span> عمومی با <span dir="ltr">traceId</span> تبدیل می‌کند؛ جزئیات خطا برای <span dir="ltr">client</span> افشا نمی‌شود. <span dir="ltr">`AbortedRequestMiddleware`</span> و <span dir="ltr">token</span>ها را همراه <span dir="ltr">handler</span> مطالعه کن.
+در ورودی رزرو، خواندن بدنه، بررسی <span dir="ltr">JSON</span> و محدودیت سربرگ‌ها به <span dir="ltr">HTTP</span> تعلق دارد. اعتبارسنجی معنایی درخواست در لایهٔ کاربرد انجام می‌شود. اگر خطای پیش‌بینی‌نشده‌ای رخ دهد، <span dir="ltr">`GlobalExceptionHandler`</span> پاسخ عمومی <span dir="ltr">ProblemDetails</span> را با شناسهٔ ردیابی برمی‌گرداند. این شناسه به پیدا کردن گزارش خطا کمک می‌کند.
 
-جایگزین <span dir="ltr">Service Locator</span> عمومی، تزریق صریح وابستگی است؛ <span dir="ltr">Dispatcher</span> فقط برای <span dir="ltr">resolution handler scoped</span> به <span dir="ltr">provider</span> نیاز دارد.
+محدوده را با مالکیت عملیات پیوند بده. درخواست <span dir="ltr">HTTP</span> محدودهٔ خودش را دارد و یک پردازش‌گر طولانی‌عمر باید محدوده را در نقطهٔ مناسب بسازد و ببندد. در کنار این دو، مسیر <span dir="ltr">CancellationToken</span> را دنبال کن تا ببینی قطع درخواست چگونه به بخش‌هایی که می‌توانند متوقف شوند اطلاع داده می‌شود.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[DependencyInjection.cs](DependencyInjection.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 12–23 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[DependencyInjection.cs](DependencyInjection.cs)</span> در نسخهٔ پایه است (خط‌های ۱۲–۲۳). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -51,19 +53,21 @@
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-با دو <span dir="ltr">scope</span>، دو <span dir="ltr">instance</span> از <span dir="ltr">DbContext</span> را <span dir="ltr">resolve</span> و با <span dir="ltr">ReferenceEquals</span> مقایسه کن. سپس درخواست نامعتبر رزرو را در تست <span dir="ltr">HTTP</span> دنبال کن و محل تبدیل <span dir="ltr">Error</span> به <span dir="ltr">status</span> را بیاب.
+از دو محدودهٔ جدا، نمونه‌های <span dir="ltr">`DbContext`</span> بگیر و با <span dir="ltr">`ReferenceEquals`</span> مقایسه کن. سپس یک درخواست نامعتبر رزرو را در تست <span dir="ltr">HTTP</span> دنبال کن و دو نقطه را علامت بزن، یکی برای تشخیص خطا و دیگری برای تبدیل نتیجه به وضعیت <span dir="ltr">HTTP</span>.
 
-**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">context</span> دو <span dir="ltr">scope</span> متفاوت باشد؛ <span dir="ltr">validation</span> و <span dir="ltr">HTTP mapping</span> را تفکیک کن.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+نمونه‌های متعلق به دو محدوده باید متفاوت باشند. توضیحت باید نشان دهد کدام بررسی در خود <span dir="ltr">HTTP</span> و کدام در لایهٔ کاربرد انجام شده است.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[ApiEndpointTests.cs](../../../tests/CinemaTicket.IntegrationTests/ApiEndpointTests.cs)</span>
 - <span dir="ltr">[CqrsDispatcherTests.cs](../../../tests/CinemaTicket.UnitTests/Application/CqrsDispatcherTests.cs)</span>
 - <span dir="ltr">[BookingHttpValidationTests.cs](../../../tests/CinemaTicket.IntegrationTests/BookingHttpValidationTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -74,32 +78,29 @@ dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** چرا <span dir="ltr">BackgroundService</span> نباید <span dir="ltr">DbContext</span> را در <span dir="ltr">constructor</span> بگیرد؟
+چرا <span dir="ltr">`BackgroundService`</span> نمونهٔ <span dir="ltr">`DbContext`</span> را برای همهٔ عمر خودش نگه نمی‌دارد؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-سرویس <span dir="ltr">hosted</span> طولانی‌عمر است و <span dir="ltr">context scoped</span> نباید <span dir="ltr">captive dependency</span> شود؛ <span dir="ltr">scope</span> تازه برای هر عملیات لازم است.
+پردازش‌گر طولانی‌عمر است و هر واحد کار به محدودهٔ مستقل نیاز دارد. نگه داشتن یک نمونه می‌تواند تغییرات واحدهای کار را در حافظه مخلوط کند یا باعث استفادهٔ هم‌زمان نامعتبر شود.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+هویت درخواست‌کننده در این آزمایشگاه با <span dir="ltr">`X-Actor-Id`</span> شبیه‌سازی می‌شود. طول‌عمر وابستگی‌ها موضوعی جدا از اعتبار هویت کاربر است.
 
-<span dir="ltr">X-Actor-Id</span> صرفاً هویت آزمایشی است و امنیت واقعی ایجاد نمی‌کند.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>

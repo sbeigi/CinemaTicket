@@ -8,8 +8,8 @@
 
 ## درس‌های مرتبط
 
-- [<span dir="ltr">S02</span> — <span dir="ltr">Aggregate</span> و <span dir="ltr">Invariant</span>های سالن](../Catalog.Domain/Auditoriums/LEARN-S02-aggregates-invariants.fa.md)
-- [<span dir="ltr">S05</span> — <span dir="ltr">CQRS</span> و <span dir="ltr">Dispatcher</span>](../../../BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S05-cqrs-dispatcher.fa.md)
-- [<span dir="ltr">S06</span> — <span dir="ltr">Pipeline</span>، <span dir="ltr">FluentValidation</span> و <span dir="ltr">Result Pattern</span>](../../../BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S06-validation-result-pipeline.fa.md)
+- [<span dir="ltr">S02</span> — قواعد چیدمان سالن و مرز <span dir="ltr">Aggregate</span>](../Catalog.Domain/Auditoriums/LEARN-S02-aggregates-invariants.fa.md)
+- [<span dir="ltr">S05</span> — جداسازی مسیر خواندن و نوشتن با <span dir="ltr">CQRS</span>](../../../BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S05-cqrs-dispatcher.fa.md)
+- [<span dir="ltr">S06</span> — زنجیرهٔ اعتبارسنجی و نتیجهٔ کاربردی](../../../BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S06-validation-result-pipeline.fa.md)
 
 </div>

@@ -1,34 +1,36 @@
 <div dir="rtl" lang="fa">
 
-# <span dir="ltr">S16</span> | زمان معتبر، <span dir="ltr">Cleanup</span> و <span dir="ltr">Replay Horizon</span>
+# ساعت پایگاه داده و زمان نگهداری سوابق · <span dir="ltr">S16</span>
 
-> دوره <span dir="ltr">CinemaTicket</span> — جلسه 16 از ۳۲ | هفته 4 — <span dir="ltr">Idempotency</span> و <span dir="ltr">Coordination</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
+> جلسهٔ ۱۶ از ۳۲ · هفتهٔ ۴، تکرار امن عملیات و هماهنگی · ۴۵ تا ۶۰ دقیقه
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S15-lease-fencing.fa.md) · [جلسه بعد](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md)
 
-## هدف و پیش‌نیاز
+## مسئلهٔ این جلسه
 
-پس از این جلسه باید بتوانی «زمان معتبر، <span dir="ltr">Cleanup</span> و <span dir="ltr">Replay Horizon</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S15](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S15-lease-fencing.fa.md)</span>.
+«زمان پایان» در مسیر رزرو، صف کار و نگهداری سوابق سه معنای متفاوت دارد. پیش از حذف هر داده باید روشن کنی که مهلت کدام حق یا تضمین پایان یافته است.
 
-## مسیر مطالعه سورس
+اگر با مطالب جلسهٔ قبل آشنا نیستی، ابتدا [درس پیش‌نیاز](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S15-lease-fencing.fa.md) را مرور کن.
 
-1. **نقطه شروع:** <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public Task<int> DeleteExpiredAsync`</span>
+## کد را از اینجا دنبال کن
+
+1. <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارتِ جست‌وجو <span dir="ltr">`public Task<int> DeleteExpiredAsync`</span>
 2. <span dir="ltr">[BookingExpirationWorker.cs](BookingExpirationWorker.cs)</span>
 3. <span dir="ltr">[OutboxRetentionWorker.cs](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/OutboxRetentionWorker.cs)</span>
 4. <span dir="ltr">[PostgresOutbox.cs](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/PostgresOutbox.cs)</span>
 5. <span dir="ltr">[KNOWN-LIMITATIONS.md](../../../../docs/KNOWN-LIMITATIONS.md)</span>
 
-## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
+## سازوکار و دلیل انتخاب
 
-<span dir="ltr">Expiry</span> رزرو، <span dir="ltr">lease</span> و <span dir="ltr">retention</span> سه مفهوم متفاوت‌اند. <span dir="ltr">Expiry</span> تعیین مهلت <span dir="ltr">Hold</span> است؛ <span dir="ltr">lease</span> مالکیت موقت <span dir="ltr">worker</span> است؛ <span dir="ltr">retention</span> عمر شواهد <span dir="ltr">replay</span> است. استفاده از <span dir="ltr">PostgreSQL clock</span> برای تصمیم‌های مشترک اختلاف ساعت میزبان را کم می‌کند. <span dir="ltr">`now()`</span> در <span dir="ltr">PostgreSQL</span> زمان آغاز تراکنش است، در حالی که <span dir="ltr">`clock_timestamp()`</span> جاری است.
+مهلت رزرو تعیین می‌کند صندلی تا چه زمانی برای مشتری نگه داشته شود. اجارهٔ کار تعیین می‌کند کدام پردازش‌گر تا چه زمانی حق تکمیل یک کار را دارد. بازهٔ نگهداری تعیین می‌کند سیستم تا چه زمانی شواهد یک درخواست یا پیام را برای تشخیص تکرار حفظ کند. ساعت <span dir="ltr">PostgreSQL</span> مبنای مشترک تصمیم است. <span dir="ltr">`now()`</span> زمان شروع تراکنش و <span dir="ltr">`clock_timestamp()`</span> ساعت جاری را نشان می‌دهد.
 
-حذف <span dir="ltr">claim idempotency</span> بعد از <span dir="ltr">horizon</span> به معنی پایان تضمین پاسخ قبلی است. <span dir="ltr">Published Outbox</span> بعد از <span dir="ltr">horizon</span> قابل حذف است؛ <span dir="ltr">pending/processing/failed</span> باید بمانند. <span dir="ltr">Inbox</span> در این پروژه حذف نمی‌شود چون قرارداد <span dir="ltr">maximum redelivery age</span> وجود ندارد و حذف <span dir="ltr">fingerprint</span> می‌تواند <span dir="ltr">conflict detection</span> را از بین ببرد.
+رکورد اولیهٔ درخواست پس از پایان بازهٔ نگهداری ممکن است پاک شود و بازیابی پاسخ قبلی دیگر تضمین‌شده نیست. <span dir="ltr">Outbox</span> فقط پیام‌های منتشرشدهٔ قدیمی را حذف می‌کند. پیام در انتظار، در حال پردازش یا ناموفق هنوز می‌تواند برای رسیدگی لازم باشد. در <span dir="ltr">Inbox</span>، برداشتن سابقه بدون دانستن حداکثر سن تحویل مجدد ممکن است امکان تشخیص پیام تکراری یا ناسازگار را از بین ببرد.
 
-<span dir="ltr">Batch cleanup</span> با <span dir="ltr">SKIP LOCKED</span> مدت تراکنش و رقابت را محدود می‌کند؛ <span dir="ltr">batch size</span> و <span dir="ltr">interval</span> باید با حجم داده سنجیده شوند.
+پاک‌سازی دسته‌ای با کنار گذاشتن ردیف‌های قفل‌شده، مدت رقابت بر سر داده را محدود می‌کند. هنگام تعیین اندازهٔ دسته و فاصلهٔ اجرا، تعداد رکوردهای واجد شرایط و اثر پاک‌سازی بر کار جاری را هم اندازه بگیر.
 
-## قطعه‌ای از سورس
+## گزیده‌ای از کد
 
-گزیده واقعی از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 345–356 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+این گزیده از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در نسخهٔ پایه است (خط‌های ۳۴۵–۳۵۶). برای دیدن شرط‌ها و مسیر کامل اجرا، فایل جاری را باز کن.
 
 <div dir="ltr" align="left">
 
@@ -49,18 +51,20 @@ public Task<int> DeleteExpiredAsync(int batchSize, CancellationToken token)
 
 </div>
 
-## آزمایش و تمرین عملی
+## تمرین و روش سنجش
 
-تست <span dir="ltr">PublishedOutboxRetention</span> را بخوان. جدول حالت‌های <span dir="ltr">pending/processing/failed/published recent/published old</span> را بساز و پیش‌بینی کن کدام حذف می‌شوند. سپس اثر <span dir="ltr">replay</span> بعد از <span dir="ltr">TTL claim</span> را روی <span dir="ltr">fixture</span> بررسی کن.
+تست نگهداری <span dir="ltr">Outbox</span> را بخوان و برای پنج وضعیتِ در انتظار، در حال پردازش، ناموفق، منتشرشدهٔ تازه و منتشرشدهٔ قدیمی، حذف یا نگهداری را پیش‌بینی کن. در دادهٔ آزمایشی، رفتار یک درخواست تکراری را قبل و بعد از پایان بازه هم مقایسه کن.
 
-**معیار مشاهده/پذیرش تمرین:** فقط <span dir="ltr">published</span> قدیمی طبق <span dir="ltr">batch</span> حذف شود؛ <span dir="ltr">pending</span>، <span dir="ltr">processing</span>، <span dir="ltr">failed</span> و <span dir="ltr">Inbox</span> باقی بمانند.
+**نتیجهٔ مورد انتظار**
 
-### تست‌های مرجع
+فقط ردیف‌های منتشرشدهٔ قدیمی باید مطابق محدودیت دسته حذف شوند. ردیف درگیر و سابقهٔ <span dir="ltr">Inbox</span> باید باقی بمانند.
+
+### تست‌های مرتبط
 
 - <span dir="ltr">[PublishedOutboxRetentionTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PublishedOutboxRetentionTests.cs)</span>
 - <span dir="ltr">[BookingIdempotencyPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingIdempotencyPostgresTests.cs)</span>
 
-از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+پس از آماده‌سازی زیرساخت طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>، فرمان‌های زیر را از ریشهٔ مخزن اجرا کن.
 
 <div dir="ltr" align="left">
 
@@ -70,32 +74,29 @@ dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualif
 
 </div>
 
-برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+اگر تست به <span dir="ltr">PostgreSQL</span> یا <span dir="ltr">RabbitMQ</span> نیاز دارد، مقدار <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> یا <span dir="ltr">`Messaging__Uri`</span> را به سرویس آزمایشی مربوط اختصاص بده. اگر زیرساخت در دسترس نبود، نتیجه را «اجرا نشده» ثبت کن.
 
-## سؤال مصاحبه
+## پرسش برای سنجش فهم
 
-**سؤال:** چرا <span dir="ltr">TTL</span> یکسان برای <span dir="ltr">Inbox</span> و <span dir="ltr">Outbox</span> مناسب نیست؟
+چرا بازهٔ نگهداری <span dir="ltr">Inbox</span> و <span dir="ltr">Outbox</span> را جدا تعیین می‌کنیم؟
 
 <details>
-<summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
+<summary>پاسخ پیشنهادی</summary>
 
-<span dir="ltr">Outbox history</span> انتشار است؛ <span dir="ltr">Inbox</span> هویت مصرف را برای جلوگیری از <span dir="ltr">duplicate/conflicting replay</span> حفظ می‌کند و نیازمند قرارداد مستقل است.
+سابقهٔ <span dir="ltr">Outbox</span> منتشرشده برای عملیات انتشار نقش محدودی دارد. <span dir="ltr">Inbox</span> شاهد پردازش قبلی و محتوای پیام است. تا وقتی پیام قدیمی ممکن است دوباره برسد، حذف آن شاهد بر تشخیص تکرار و تعارض اثر دارد.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+## حدود این مثال
 
-## محدودیت و نکته احتیاط
+<span dir="ltr">Inbox</span> در این نسخه سیاست حذف ندارد و حجم آن با گذشت زمان زیاد می‌شود. تعیین سیاست حذف به دانستن مدت ممکن برای ارسال مجدد نیاز دارد.
 
-<span dir="ltr">Inbox</span> فعلاً رشد نامحدود دارد و نباید برای تمرین روی محیط واقعی پاک شود.
+## پیش از رفتن به جلسهٔ بعد
 
-## معیار پایان جلسه
+- [ ] می‌توانم مسئله و قاعدهٔ اصلی درس را با یک مثال توضیح دهم.
+- [ ] محل اجرای قاعده را در کد نشان می‌دهم و می‌گویم در صورت شکست چه رخ می‌دهد.
+- [ ] پیش‌بینی‌ام را با نتیجهٔ تمرین مقایسه کرده‌ام و می‌دانم شاهد من چه محدودیتی دارد.
 
-- [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
-- [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
-- [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
-
-یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+نتیجهٔ تمرین، شواهد و پرسش باقی‌مانده را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
 
 </div>
