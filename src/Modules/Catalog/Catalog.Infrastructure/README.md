@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Catalog.Infrastructure
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Catalog.Infrastructure</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,10 +8,12 @@
 
 ## درس‌های مرتبط
 
-- [S08 — EF Core Mapping و Migration مستقل](Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md) — [CatalogDbContext.cs](CatalogDbContext.cs), [AuditoriumConfiguration.cs](Persistence/Configurations/AuditoriumConfiguration.cs), [SeatConfiguration.cs](Persistence/Configurations/SeatConfiguration.cs)
-- [S12 — Optimistic Concurrency، Constraint و Query Shape](Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md) — [CatalogDbContext.cs](CatalogDbContext.cs), [AuditoriumConfiguration.cs](Persistence/Configurations/AuditoriumConfiguration.cs), [SeatConfiguration.cs](Persistence/Configurations/SeatConfiguration.cs)
-- [S31 — Capacity Planning، ریسک و تکامل عملیاتی](../../../../docs/education/LEARN-S31-capacity-risk.fa.md) — [CatalogDatabaseHealthCheck.cs](CatalogDatabaseHealthCheck.cs)
+- [<span dir="ltr">S08</span> — <span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل](Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md) — <span dir="ltr">[CatalogDbContext.cs](CatalogDbContext.cs)</span>, <span dir="ltr">[AuditoriumConfiguration.cs](Persistence/Configurations/AuditoriumConfiguration.cs)</span>, <span dir="ltr">[SeatConfiguration.cs](Persistence/Configurations/SeatConfiguration.cs)</span>
+- [<span dir="ltr">S12</span> — <span dir="ltr">Optimistic Concurrency</span>، <span dir="ltr">Constraint</span> و <span dir="ltr">Query Shape</span>](Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md) — <span dir="ltr">[CatalogDbContext.cs](CatalogDbContext.cs)</span>, <span dir="ltr">[AuditoriumConfiguration.cs](Persistence/Configurations/AuditoriumConfiguration.cs)</span>, <span dir="ltr">[SeatConfiguration.cs](Persistence/Configurations/SeatConfiguration.cs)</span>
+- [<span dir="ltr">S31</span> — <span dir="ltr">Capacity Planning</span>، ریسک و تکامل عملیاتی](../../../../docs/education/LEARN-S31-capacity-risk.fa.md) — <span dir="ltr">[CatalogDatabaseHealthCheck.cs](CatalogDatabaseHealthCheck.cs)</span>
 
 ## راهنمای پوشه‌های زیر
 
-- [Persistence](Persistence)
+- <span dir="ltr">[Persistence](Persistence)</span>
+
+</div>

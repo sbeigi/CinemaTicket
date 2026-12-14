@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Identifiers
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Identifiers</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,4 +8,6 @@
 
 ## درس‌های مرتبط
 
-- [S03 — Entity، Value Object و Typed ID](../../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md) — [CinemaId.cs](CinemaId.cs), [SeatId.cs](SeatId.cs)
+- [<span dir="ltr">S03</span> — <span dir="ltr">Entity</span>، <span dir="ltr">Value Object</span> و <span dir="ltr">Typed ID</span>](../../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md) — <span dir="ltr">[CinemaId.cs](CinemaId.cs)</span>, <span dir="ltr">[SeatId.cs](SeatId.cs)</span>
+
+</div>

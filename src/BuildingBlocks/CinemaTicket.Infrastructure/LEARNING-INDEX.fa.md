@@ -1,14 +1,18 @@
+<div dir="rtl" lang="fa">
+
 # راهنمای آموزشی این بخش
 
-[فهرست کامل دوره CinemaTicket](../../../LEARNING.fa.md)
+[فهرست کامل دوره <span dir="ltr">CinemaTicket</span>](../../../LEARNING.fa.md)
 
 درس‌های مرتبط با سورس این مسیر. هر درس یک فایل اصلی دارد؛ این فهرست مسیر رسیدن به راهنمای آن را نشان می‌دهد.
 
-- [S15 — Lease، Fencing Token و صف کار PostgreSQL](Messaging/LEARN-S15-lease-fencing.fa.md) — [PostgresOutbox.cs](Messaging/PostgresOutbox.cs)
-- [S16 — زمان معتبر، Cleanup و Replay Horizon](../../Modules/Booking/Booking.Infrastructure/LEARN-S16-cleanup-time-horizon.fa.md) — [OutboxRetentionWorker.cs](Messaging/OutboxRetentionWorker.cs), [PostgresOutbox.cs](Messaging/PostgresOutbox.cs)
-- [S17 — Transactional Outbox و Dual-write Problem](Messaging/LEARN-S17-transactional-outbox.fa.md) — [OutboxMessage.cs](Messaging/OutboxMessage.cs), [PostgresOutbox.cs](Messaging/PostgresOutbox.cs)
-- [S18 — RabbitMQ، MassTransit و Publisher Confirm](Messaging/LEARN-S18-rabbitmq-publisher-confirm.fa.md) — [OutboxPublisher.cs](Messaging/OutboxPublisher.cs), [PostgresOutbox.cs](Messaging/PostgresOutbox.cs), [RabbitMqOutboxTransport.cs](Messaging/RabbitMqOutboxTransport.cs)
-- [S20 — Outbox Worker، Retry و بازیابی Broker](Messaging/LEARN-S20-worker-retry-recovery.fa.md) — [OutboxPublisher.cs](Messaging/OutboxPublisher.cs), [OutboxRetentionWorker.cs](Messaging/OutboxRetentionWorker.cs), [PostgresOutbox.cs](Messaging/PostgresOutbox.cs)
-- [S26 — Benchmark، Query Plan و بهینه‌سازی مبتنی بر شواهد](../../Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md) — [PostgresOutbox.cs](Messaging/PostgresOutbox.cs)
-- [S27 — OpenTelemetry، Correlation و Cardinality](../../Hosts/CinemaTicket.Api/LEARN-S27-opentelemetry-correlation.fa.md) — [OutboxPublisher.cs](Messaging/OutboxPublisher.cs), [TelemetryGuard.cs](Messaging/TelemetryGuard.cs)
-- [S28 — Fault Isolation، Telemetry Guard و تحلیل بازیابی](Messaging/LEARN-S28-fault-isolation.fa.md) — [OutboxPublisher.cs](Messaging/OutboxPublisher.cs), [TelemetryGuard.cs](Messaging/TelemetryGuard.cs)
+- [<span dir="ltr">S15</span> — <span dir="ltr">Lease</span>، <span dir="ltr">Fencing Token</span> و صف کار <span dir="ltr">PostgreSQL</span>](Messaging/LEARN-S15-lease-fencing.fa.md) — <span dir="ltr">[PostgresOutbox.cs](Messaging/PostgresOutbox.cs)</span>
+- [<span dir="ltr">S16</span> — زمان معتبر، <span dir="ltr">Cleanup</span> و <span dir="ltr">Replay Horizon</span>](../../Modules/Booking/Booking.Infrastructure/LEARN-S16-cleanup-time-horizon.fa.md) — <span dir="ltr">[OutboxRetentionWorker.cs](Messaging/OutboxRetentionWorker.cs)</span>, <span dir="ltr">[PostgresOutbox.cs](Messaging/PostgresOutbox.cs)</span>
+- [<span dir="ltr">S17</span> — <span dir="ltr">Transactional Outbox</span> و <span dir="ltr">Dual-write Problem</span>](Messaging/LEARN-S17-transactional-outbox.fa.md) — <span dir="ltr">[OutboxMessage.cs](Messaging/OutboxMessage.cs)</span>, <span dir="ltr">[PostgresOutbox.cs](Messaging/PostgresOutbox.cs)</span>
+- [<span dir="ltr">S18</span> — <span dir="ltr">RabbitMQ</span>، <span dir="ltr">MassTransit</span> و <span dir="ltr">Publisher Confirm</span>](Messaging/LEARN-S18-rabbitmq-publisher-confirm.fa.md) — <span dir="ltr">[OutboxPublisher.cs](Messaging/OutboxPublisher.cs)</span>, <span dir="ltr">[PostgresOutbox.cs](Messaging/PostgresOutbox.cs)</span>, <span dir="ltr">[RabbitMqOutboxTransport.cs](Messaging/RabbitMqOutboxTransport.cs)</span>
+- [<span dir="ltr">S20</span> — <span dir="ltr">Outbox Worker</span>، <span dir="ltr">Retry</span> و بازیابی <span dir="ltr">Broker</span>](Messaging/LEARN-S20-worker-retry-recovery.fa.md) — <span dir="ltr">[OutboxPublisher.cs](Messaging/OutboxPublisher.cs)</span>, <span dir="ltr">[OutboxRetentionWorker.cs](Messaging/OutboxRetentionWorker.cs)</span>, <span dir="ltr">[PostgresOutbox.cs](Messaging/PostgresOutbox.cs)</span>
+- [<span dir="ltr">S26</span> — <span dir="ltr">Benchmark</span>، <span dir="ltr">Query Plan</span> و بهینه‌سازی مبتنی بر شواهد](../../Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md) — <span dir="ltr">[PostgresOutbox.cs](Messaging/PostgresOutbox.cs)</span>
+- [<span dir="ltr">S27</span> — <span dir="ltr">OpenTelemetry</span>، <span dir="ltr">Correlation</span> و <span dir="ltr">Cardinality</span>](../../Hosts/CinemaTicket.Api/LEARN-S27-opentelemetry-correlation.fa.md) — <span dir="ltr">[OutboxPublisher.cs](Messaging/OutboxPublisher.cs)</span>, <span dir="ltr">[TelemetryGuard.cs](Messaging/TelemetryGuard.cs)</span>
+- [<span dir="ltr">S28</span> — <span dir="ltr">Fault Isolation</span>، <span dir="ltr">Telemetry Guard</span> و تحلیل بازیابی](Messaging/LEARN-S28-fault-isolation.fa.md) — <span dir="ltr">[OutboxPublisher.cs](Messaging/OutboxPublisher.cs)</span>, <span dir="ltr">[TelemetryGuard.cs](Messaging/TelemetryGuard.cs)</span>
+
+</div>

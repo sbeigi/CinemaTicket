@@ -2,6 +2,8 @@
 
 These scripts call the current v1 Booking API. See `docs/performance/LOAD-TEST-RUNBOOK.md` for required isolated seed data, limits, and run procedure.
 
+<div dir="rtl" lang="fa">
+
 ## آموزش فارسی
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
@@ -10,5 +12,7 @@ These scripts call the current v1 Booking API. See `docs/performance/LOAD-TEST-R
 
 ### درس‌های مرتبط
 
-- [S25 — روش‌شناسی k6، Throughput و Latency](LEARN-S25-k6-methodology.fa.md) — [availability.js](availability.js), [common.js](common.js), [disjoint-booking.js](disjoint-booking.js), [hot-seat.js](hot-seat.js), [mixed.js](mixed.js)
-- [S26 — Benchmark، Query Plan و بهینه‌سازی مبتنی بر شواهد](../../src/Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md) — [idempotency-replay.js](idempotency-replay.js)
+- [<span dir="ltr">S25</span> — روش‌شناسی <span dir="ltr">k6</span>، <span dir="ltr">Throughput</span> و <span dir="ltr">Latency</span>](LEARN-S25-k6-methodology.fa.md) — <span dir="ltr">[availability.js](availability.js)</span>, <span dir="ltr">[common.js](common.js)</span>, <span dir="ltr">[disjoint-booking.js](disjoint-booking.js)</span>, <span dir="ltr">[hot-seat.js](hot-seat.js)</span>, <span dir="ltr">[mixed.js](mixed.js)</span>
+- [<span dir="ltr">S26</span> — <span dir="ltr">Benchmark</span>، <span dir="ltr">Query Plan</span> و بهینه‌سازی مبتنی بر شواهد](../../src/Modules/Booking/Booking.Infrastructure/LEARN-S26-benchmark-query-plan.fa.md) — <span dir="ltr">[idempotency-replay.js](idempotency-replay.js)</span>
+
+</div>

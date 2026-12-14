@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Scheduling.Contracts
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Scheduling.Contracts</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,5 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [S04 — Domain Event، LayoutVersion و Snapshot](../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md) — [ScreeningCreatedV1.cs](ScreeningCreatedV1.cs)
-- [S18 — RabbitMQ، MassTransit و Publisher Confirm](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S18-rabbitmq-publisher-confirm.fa.md) — [ScreeningCreatedV1.cs](ScreeningCreatedV1.cs)
+- [<span dir="ltr">S04</span> — <span dir="ltr">Domain Event</span>، <span dir="ltr">LayoutVersion</span> و <span dir="ltr">Snapshot</span>](../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md) — <span dir="ltr">[ScreeningCreatedV1.cs](ScreeningCreatedV1.cs)</span>
+- [<span dir="ltr">S18</span> — <span dir="ltr">RabbitMQ</span>، <span dir="ltr">MassTransit</span> و <span dir="ltr">Publisher Confirm</span>](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S18-rabbitmq-publisher-confirm.fa.md) — <span dir="ltr">[ScreeningCreatedV1.cs](ScreeningCreatedV1.cs)</span>
+
+</div>

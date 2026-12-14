@@ -1,8 +1,12 @@
+<div dir="rtl" lang="fa">
+
 # راهنمای آموزشی این بخش
 
-[فهرست کامل دوره CinemaTicket](../../../../LEARNING.fa.md)
+[فهرست کامل دوره <span dir="ltr">CinemaTicket</span>](../../../../LEARNING.fa.md)
 
 درس‌های مرتبط با سورس این مسیر. هر درس یک فایل اصلی دارد؛ این فهرست مسیر رسیدن به راهنمای آن را نشان می‌دهد.
 
-- [S00 — نقشه کلی سیستم و مسیر خرید بلیت](../../../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md) — [FulfillmentCommands.cs](FulfillmentCommands.cs)
-- [S24 — Ticketing، Refund و بازیابی بعد از اثر خارجی](LEARN-S24-ticketing-compensation.fa.md) — [FulfillmentCommands.cs](FulfillmentCommands.cs)
+- [<span dir="ltr">S00</span> — نقشه کلی سیستم و مسیر خرید بلیت](../../../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md) — <span dir="ltr">[FulfillmentCommands.cs](FulfillmentCommands.cs)</span>
+- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](LEARN-S24-ticketing-compensation.fa.md) — <span dir="ltr">[FulfillmentCommands.cs](FulfillmentCommands.cs)</span>
+
+</div>

@@ -1,54 +1,58 @@
-# Idempotency پایدار، مرز تراکنش و بازیابی پس از Crash
+<div dir="rtl" lang="fa">
 
-این سند رفتار پیاده‌سازی Phase 2 در CinemaTicket را توضیح می‌دهد. هدف این تمرین، ادعای «تحویل دقیقاً یک‌بار» نیست؛ هدف این است که یک درخواست موفقِ Booking در برابر retryهای همان درخواست، اثر تجاری تکراری نسازد و پاسخ اولیه را از PostgreSQL بازیابی کند. آزمایش Lease در پایان، یک نمونه‌ی مستقل و صرفاً test-only است و به endpoint رزرو متصل نیست.
+# <span dir="ltr">Idempotency</span> پایدار، مرز تراکنش و بازیابی پس از <span dir="ltr">Crash</span>
+
+این سند رفتار پیاده‌سازی <span dir="ltr">Phase 2</span> در <span dir="ltr">CinemaTicket</span> را توضیح می‌دهد. هدف این تمرین، ادعای «تحویل دقیقاً یک‌بار» نیست؛ هدف این است که یک درخواست موفقِ <span dir="ltr">Booking</span> در برابر <span dir="ltr">retry</span>های همان درخواست، اثر تجاری تکراری نسازد و پاسخ اولیه را از <span dir="ltr">PostgreSQL</span> بازیابی کند. آزمایش <span dir="ltr">Lease</span> در پایان، یک نمونه‌ی مستقل و صرفاً <span dir="ltr">test-only</span> است و به <span dir="ltr">endpoint</span> رزرو متصل نیست.
 
 ## مسئله و واژگان
 
-**Idempotency** ویژگی عملیاتی یک درخواست است: تکرار همان درخواست با همان هویت، پس از موفقیت پایدار، همان نتیجه‌ی موفق را برمی‌گرداند و اثر تجاری تازه‌ای ایجاد نمی‌کند. **Deduplication** تشخیص یا حذف پیام/درخواست تکراری است. Deduplication ممکن است فقط در بازه‌ای محدود، فقط در حافظه، یا فقط برای پیام‌های شناخته‌شده عمل کند؛ به‌تنهایی تضمین نمی‌کند که نتیجه‌ی درخواست قبلی قابل بازیابی باشد.
+**<span dir="ltr">Idempotency</span>** ویژگی عملیاتی یک درخواست است: تکرار همان درخواست با همان هویت، پس از موفقیت پایدار، همان نتیجه‌ی موفق را برمی‌گرداند و اثر تجاری تازه‌ای ایجاد نمی‌کند. **<span dir="ltr">Deduplication</span>** تشخیص یا حذف پیام/درخواست تکراری است. <span dir="ltr">Deduplication</span> ممکن است فقط در بازه‌ای محدود، فقط در حافظه، یا فقط برای پیام‌های شناخته‌شده عمل کند؛ به‌تنهایی تضمین نمی‌کند که نتیجه‌ی درخواست قبلی قابل بازیابی باشد.
 
-**Request identity** در این endpoint از Actor، شناسه‌ی Operation و `Idempotency-Key` ساخته می‌شود. **Business identity** هویت رزرو و صندلی‌های متعلق به آن است. این دو یکی نیستند: یک رزرو ممکن است از چند درخواست یا payment event اثر بپذیرد، اما یک کلید request باید فقط برای همان عملیات، actor و payload معنایی قفل شود.
+**<span dir="ltr">Request identity</span>** در این <span dir="ltr">endpoint</span> از <span dir="ltr">Actor</span>، شناسه‌ی <span dir="ltr">Operation</span> و <span dir="ltr">`Idempotency-Key`</span> ساخته می‌شود. **<span dir="ltr">Business identity</span>** هویت رزرو و صندلی‌های متعلق به آن است. این دو یکی نیستند: یک رزرو ممکن است از چند درخواست یا <span dir="ltr">payment event</span> اثر بپذیرد، اما یک کلید <span dir="ltr">request</span> باید فقط برای همان عملیات، <span dir="ltr">actor</span> و <span dir="ltr">payload</span> معنایی قفل شود.
 
-شناسه‌ی طبیعی (برای مثال «actor + screening + seat set») گاهی می‌تواند درخواست‌های تکراری را ادغام کند، اما معنای کسب‌وکار را بیش از حد به payload گره می‌زند. اینجا کلاینت یک کلید صریح می‌فرستد؛ fingerprint مستقل از کلید، ورودی معنایی را می‌سنجد تا استفاده‌ی دوباره از کلید برای screening یا صندلی‌های دیگر رد شود.
+شناسه‌ی طبیعی (برای مثال «<span dir="ltr">actor + screening + seat set</span>») گاهی می‌تواند درخواست‌های تکراری را ادغام کند، اما معنای کسب‌وکار را بیش از حد به <span dir="ltr">payload</span> گره می‌زند. اینجا کلاینت یک کلید صریح می‌فرستد؛ <span dir="ltr">fingerprint</span> مستقل از کلید، ورودی معنایی را می‌سنجد تا استفاده‌ی دوباره از کلید برای <span dir="ltr">screening</span> یا صندلی‌های دیگر رد شود.
 
-`MemoryCache` در حافظهٔ یک instance است و با restart یا جابه‌جایی درخواست به instance دیگر، منبع نتیجهٔ قبلی از دست می‌رود. Redis می‌تواند دادهٔ مشترک و حتی پایدار نگه دارد. در این طراحی، ثبت در Redis و commit رزرو در PostgreSQL دو رویداد مستقل هستند. اگر یکی موفق شود و دیگری شکست بخورد، cache ممکن است نتیجه‌ای را نشان دهد که رزرو متناظر ندارد، یا نتیجهٔ یک رزرو commit‌شده را نداند. `BookingStore` claim، اثر تجاری و نتیجهٔ replay را با یک commit در PostgreSQL پایدار می‌کند.
+<span dir="ltr">`MemoryCache`</span> در حافظهٔ یک <span dir="ltr">instance</span> است و با <span dir="ltr">restart</span> یا جابه‌جایی درخواست به <span dir="ltr">instance</span> دیگر، منبع نتیجهٔ قبلی از دست می‌رود. <span dir="ltr">Redis</span> می‌تواند دادهٔ مشترک و حتی پایدار نگه دارد. در این طراحی، ثبت در <span dir="ltr">Redis</span> و <span dir="ltr">commit</span> رزرو در <span dir="ltr">PostgreSQL</span> دو رویداد مستقل هستند. اگر یکی موفق شود و دیگری شکست بخورد، <span dir="ltr">cache</span> ممکن است نتیجه‌ای را نشان دهد که رزرو متناظر ندارد، یا نتیجهٔ یک رزرو <span dir="ltr">commit</span>‌شده را نداند. <span dir="ltr">`BookingStore`</span> <span dir="ltr">claim</span>، اثر تجاری و نتیجهٔ <span dir="ltr">replay</span> را با یک <span dir="ltr">commit</span> در <span dir="ltr">PostgreSQL</span> پایدار می‌کند.
 
-## قرارداد endpoint
+## قرارداد <span dir="ltr">endpoint</span>
 
-برای `POST /api/v1/booking/screenings/{screeningId}/reservations` دقیقاً یک `Idempotency-Key` لازم است. مقدار بدون trim بررسی می‌شود و باید با `[A-Za-z0-9._~-]{1,64}` منطبق باشد. مقدار غایب کد `Booking.IdempotencyKey.Required` می‌گیرد؛ مقدار نامعتبر، تکراری، بیش از حد بلند یا دارای نویسه‌ی غیر ASCII کد `Booking.IdempotencyKey.Invalid` می‌گیرد. خطاهای کلید از CQRS validation می‌آیند. سیاست Actor و بدنه‌ی JSON همان Phase 1 باقی مانده‌اند.
+برای <span dir="ltr">`POST /api/v1/booking/screenings/{screeningId}/reservations`</span> دقیقاً یک <span dir="ltr">`Idempotency-Key`</span> لازم است. مقدار بدون <span dir="ltr">trim</span> بررسی می‌شود و باید با <span dir="ltr">`[A-Za-z0-9._~-]{1,64}`</span> منطبق باشد. مقدار غایب کد <span dir="ltr">`Booking.IdempotencyKey.Required`</span> می‌گیرد؛ مقدار نامعتبر، تکراری، بیش از حد بلند یا دارای نویسه‌ی غیر <span dir="ltr">ASCII</span> کد <span dir="ltr">`Booking.IdempotencyKey.Invalid`</span> می‌گیرد. خطاهای کلید از <span dir="ltr">CQRS validation</span> می‌آیند. سیاست <span dir="ltr">Actor</span> و بدنه‌ی <span dir="ltr">JSON</span> همان <span dir="ltr">Phase 1</span> باقی مانده‌اند.
 
-کلید یک شناسه‌ی opaque از سمت client است؛ در response یا `Location` echo نمی‌شود.
+کلید یک شناسه‌ی <span dir="ltr">opaque</span> از سمت <span dir="ltr">client</span> است؛ در <span dir="ltr">response</span> یا <span dir="ltr">`Location`</span> <span dir="ltr">echo</span> نمی‌شود.
 
 | وضعیت | پاسخ |
 |---|---|
-| اولین اجرای موفق | `201 Created`، همان `ReservationDto` و `Location` منبع وضعیت |
-| همان Actor، Operation، Key و fingerprint پس از موفقیت | `201 Created` با همان شناسه، زمان ایجاد، انقضا، صندلی‌ها، status اولیه و `Location` |
-| کلید موفق قبلی، fingerprint متفاوت | `409` با `Booking.Idempotency.FingerprintMismatch` |
-| انتظار claim از حد مجاز عبور کند | `503` با `Booking.Idempotency.Busy` |
-| رد اعتبارسنجی/قانون کسب‌وکار | خطای معمول Booking؛ claim و هر تغییری در همان transaction rollback می‌شوند |
+| اولین اجرای موفق | <span dir="ltr">`201 Created`</span>، همان <span dir="ltr">`ReservationDto`</span> و <span dir="ltr">`Location`</span> منبع وضعیت |
+| همان <span dir="ltr">Actor</span>، <span dir="ltr">Operation</span>، <span dir="ltr">Key</span> و <span dir="ltr">fingerprint</span> پس از موفقیت | <span dir="ltr">`201 Created`</span> با همان شناسه، زمان ایجاد، انقضا، صندلی‌ها، <span dir="ltr">status</span> اولیه و <span dir="ltr">`Location`</span> |
+| کلید موفق قبلی، <span dir="ltr">fingerprint</span> متفاوت | <span dir="ltr">`409`</span> با <span dir="ltr">`Booking.Idempotency.FingerprintMismatch`</span> |
+| انتظار <span dir="ltr">claim</span> از حد مجاز عبور کند | <span dir="ltr">`503`</span> با <span dir="ltr">`Booking.Idempotency.Busy`</span> |
+| رد اعتبارسنجی/قانون کسب‌وکار | خطای معمول <span dir="ltr">Booking</span>؛ <span dir="ltr">claim</span> و هر تغییری در همان <span dir="ltr">transaction rollback</span> می‌شوند |
 
-Replay نمایش تازه‌ای از وضعیت mutable رزرو نیست. پاسخ replay وضعیت ایجادشده‌ی اولیه را برمی‌گرداند؛ برای وضعیت فعلی باید منبع `Location` خوانده شود. Replay زمان انقضا را تمدید نمی‌کند. پس از انقضا نیز پاسخ replay همان نتیجه‌ی ایجاد را بازمی‌گرداند و hold تازه‌ای نمی‌سازد.
+<span dir="ltr">Replay</span> نمایش تازه‌ای از وضعیت <span dir="ltr">mutable</span> رزرو نیست. پاسخ <span dir="ltr">replay</span> وضعیت ایجادشده‌ی اولیه را برمی‌گرداند؛ برای وضعیت فعلی باید منبع <span dir="ltr">`Location`</span> خوانده شود. <span dir="ltr">Replay</span> زمان انقضا را تمدید نمی‌کند. پس از انقضا نیز پاسخ <span dir="ltr">replay</span> همان نتیجه‌ی ایجاد را بازمی‌گرداند و <span dir="ltr">hold</span> تازه‌ای نمی‌سازد.
 
-## Scope و fingerprint
+## <span dir="ltr">Scope</span> و <span dir="ltr">fingerprint</span>
 
-Scope پایگاه داده کلید مرکب `(actor_id, operation, idempotency_key)` است. Operation فعلی `Booking.Reservations.Create` است. Actor از header موجود می‌آید؛ کلید idempotency نه Actor را جایگزین می‌کند و نه مجوزدهی ایجاد می‌کند.
+<span dir="ltr">Scope</span> پایگاه داده کلید مرکب <span dir="ltr">`(actor_id, operation, idempotency_key)`</span> است. <span dir="ltr">Operation</span> فعلی <span dir="ltr">`Booking.Reservations.Create`</span> است. <span dir="ltr">Actor</span> از <span dir="ltr">header</span> موجود می‌آید؛ کلید <span dir="ltr">idempotency</span> نه <span dir="ltr">Actor</span> را جایگزین می‌کند و نه مجوزدهی ایجاد می‌کند.
 
-`ReservationIdempotency.ComputeFingerprint` نسخه‌ی `short` شماره‌ی 1 را تولید می‌کند. ترتیب دقیق بایت‌های ورودی SHA-256 چنین است:
+<span dir="ltr">`ReservationIdempotency.ComputeFingerprint`</span> نسخه‌ی <span dir="ltr">`short`</span> شماره‌ی 1 را تولید می‌کند. ترتیب دقیق بایت‌های ورودی <span dir="ltr">SHA-256</span> چنین است:
 
-1. ASCII رشته‌ی `CinemaTicket.Booking.Reservations.Create` و یک NUL پایانی؛
-2. نسخه به صورت 2-byte signed big-endian؛
-3. `ScreeningId` به صورت 32 کاراکتر ASCII lowercase از Guid قالب `N`؛
-4. تعداد صندلی‌ها به صورت 4-byte big-endian؛
-5. هر Seat Guid در قالب lowercase `N` و 32 بایت ASCII، مرتب‌شده با مقایسه‌ی ordinal.
+1. <span dir="ltr">ASCII</span> رشته‌ی <span dir="ltr">`CinemaTicket.Booking.Reservations.Create`</span> و یک <span dir="ltr">NUL</span> پایانی؛
+2. نسخه به صورت <span dir="ltr">2-byte signed big-endian</span>؛
+3. <span dir="ltr">`ScreeningId`</span> به صورت 32 کاراکتر <span dir="ltr">ASCII lowercase</span> از <span dir="ltr">Guid</span> قالب <span dir="ltr">`N`</span>؛
+4. تعداد صندلی‌ها به صورت <span dir="ltr">4-byte big-endian</span>؛
+5. هر <span dir="ltr">Seat Guid</span> در قالب <span dir="ltr">lowercase</span> <span dir="ltr">`N`</span> و 32 بایت <span dir="ltr">ASCII</span>، مرتب‌شده با مقایسه‌ی <span dir="ltr">ordinal</span>.
 
-Guid به `Guid.ToByteArray()` سپرده نشده تا تفاوت ترتیب بایت بخش‌های Guid بین نمایش‌ها وارد قرارداد پایدار نشود. تعداد صندلی، مرز مجموعه را قطعی می‌کند. Seat order از نظر معنایی بی‌اثر است؛ seatهای تکراری پیش از رسیدن به Store با validation رد می‌شوند. Screening داخل fingerprint است و در نتیجه استفاده از یک scoped key برای screening دیگر mismatch خواهد بود. این قالب بخشی از قرارداد ذخیره‌سازی است: تغییرش باید نسخه‌ی fingerprint را افزایش دهد و برای نسخه‌های قبلی تصمیم سازگاری روشن داشته باشد.
+<span dir="ltr">Guid</span> به <span dir="ltr">`Guid.ToByteArray()`</span> سپرده نشده تا تفاوت ترتیب بایت بخش‌های <span dir="ltr">Guid</span> بین نمایش‌ها وارد قرارداد پایدار نشود. تعداد صندلی، مرز مجموعه را قطعی می‌کند. <span dir="ltr">Seat order</span> از نظر معنایی بی‌اثر است؛ <span dir="ltr">seat</span>های تکراری پیش از رسیدن به <span dir="ltr">Store</span> با <span dir="ltr">validation</span> رد می‌شوند. <span dir="ltr">Screening</span> داخل <span dir="ltr">fingerprint</span> است و در نتیجه استفاده از یک <span dir="ltr">scoped key</span> برای <span dir="ltr">screening</span> دیگر <span dir="ltr">mismatch</span> خواهد بود. این قالب بخشی از قرارداد ذخیره‌سازی است: تغییرش باید نسخه‌ی <span dir="ltr">fingerprint</span> را افزایش دهد و برای نسخه‌های قبلی تصمیم سازگاری روشن داشته باشد.
 
-## تراکنش و PostgreSQL
+## تراکنش و <span dir="ltr">PostgreSQL</span>
 
-`BookingStore` مالک تراکنش است، چون claim، EF `SaveChanges`، SQL خام، تغییر صندلی‌ها و ثبت نتیجه باید در یک مرز اتمیک باشند. CQRS pipeline طبق الگوی موجود logging، زمان‌سنجی، validation و اجرای handler را مدیریت می‌کند. تراکنش این workflow به DbContext و SQL ماژول Booking وابسته است و در محدودهٔ همان ماژول باقی می‌ماند.
+<span dir="ltr">`BookingStore`</span> مالک تراکنش است، چون <span dir="ltr">claim</span>، <span dir="ltr">EF</span> <span dir="ltr">`SaveChanges`</span>، <span dir="ltr">SQL</span> خام، تغییر صندلی‌ها و ثبت نتیجه باید در یک مرز اتمیک باشند. <span dir="ltr">CQRS pipeline</span> طبق الگوی موجود <span dir="ltr">logging</span>، زمان‌سنجی، <span dir="ltr">validation</span> و اجرای <span dir="ltr">handler</span> را مدیریت می‌کند. تراکنش این <span dir="ltr">workflow</span> به <span dir="ltr">DbContext</span> و <span dir="ltr">SQL</span> ماژول <span dir="ltr">Booking</span> وابسته است و در محدودهٔ همان ماژول باقی می‌ماند.
 
-سطح isolation پیش‌فرض PostgreSQL یعنی `Read Committed` کافی است: uniqueness روی scope مرجع نهایی claim است، و `INSERT ... ON CONFLICT` با رقیب روی همان کلید هماهنگ می‌شود. PostgreSQL در این سطح هر statement را با snapshot تازه اجرا می‌کند و `ON CONFLICT` می‌تواند درباره‌ی ردیفی که در snapshot اولیه قابل مشاهده نیست، منتظر نتیجه‌ی transaction دیگر بماند. [مستند PostgreSQL درباره‌ی Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html) و [INSERT / ON CONFLICT](https://www.postgresql.org/docs/current/sql-insert.html) جزئیات را توضیح می‌دهند.
+سطح <span dir="ltr">isolation</span> پیش‌فرض <span dir="ltr">PostgreSQL</span> یعنی <span dir="ltr">`Read Committed`</span> کافی است: <span dir="ltr">uniqueness</span> روی <span dir="ltr">scope</span> مرجع نهایی <span dir="ltr">claim</span> است، و <span dir="ltr">`INSERT ... ON CONFLICT`</span> با رقیب روی همان کلید هماهنگ می‌شود. <span dir="ltr">PostgreSQL</span> در این سطح هر <span dir="ltr">statement</span> را با <span dir="ltr">snapshot</span> تازه اجرا می‌کند و <span dir="ltr">`ON CONFLICT`</span> می‌تواند درباره‌ی ردیفی که در <span dir="ltr">snapshot</span> اولیه قابل مشاهده نیست، منتظر نتیجه‌ی <span dir="ltr">transaction</span> دیگر بماند. [مستند <span dir="ltr">PostgreSQL</span> درباره‌ی <span dir="ltr">Transaction Isolation</span>](https://www.postgresql.org/docs/current/transaction-iso.html) و <span dir="ltr">[INSERT / ON CONFLICT](https://www.postgresql.org/docs/current/sql-insert.html)</span> جزئیات را توضیح می‌دهند.
 
-طرح ساده‌شده‌ی claim در Store:
+طرح ساده‌شده‌ی <span dir="ltr">claim</span> در <span dir="ltr">Store</span>:
+
+<div dir="ltr" align="left">
 
 ```sql
 INSERT INTO booking.reservation_idempotency
@@ -58,9 +62,13 @@ VALUES (@actor, @operation, @key, @version, @fingerprint, clock_timestamp())
 ON CONFLICT (actor_id, operation, idempotency_key) DO NOTHING;
 ```
 
-سپس Store ردیف claim را در همان transaction می‌خواند، fingerprint/version را مقایسه می‌کند و اگر کامل‌شده باشد DTO ذخیره‌شده را replay می‌کند. برای درخواست جدید، صندلی‌ها با ترتیب پایدار قفل می‌شوند، رزرو و linkهای صندلی نوشته می‌شوند، مالکیت inventory به‌صورت conditional update تغییر می‌کند و نتیجه در همان ردیف idempotency ثبت می‌شود. در انتها transaction commit می‌شود. این DMLها parameterized هستند؛ request body خام یا arbitrary HTTP headers ذخیره نمی‌شوند.
+</div>
 
-در `BookingStore.ReserveAsync`، پس از نوشتن صندلی‌ها و اجرای دستور ثبت نتیجه، شرط زیر پیش از commit بررسی می‌شود.
+سپس <span dir="ltr">Store</span> ردیف <span dir="ltr">claim</span> را در همان <span dir="ltr">transaction</span> می‌خواند، <span dir="ltr">fingerprint/version</span> را مقایسه می‌کند و اگر کامل‌شده باشد <span dir="ltr">DTO</span> ذخیره‌شده را <span dir="ltr">replay</span> می‌کند. برای درخواست جدید، صندلی‌ها با ترتیب پایدار قفل می‌شوند، رزرو و <span dir="ltr">link</span>های صندلی نوشته می‌شوند، مالکیت <span dir="ltr">inventory</span> به‌صورت <span dir="ltr">conditional update</span> تغییر می‌کند و نتیجه در همان ردیف <span dir="ltr">idempotency</span> ثبت می‌شود. در انتها <span dir="ltr">transaction commit</span> می‌شود. این <span dir="ltr">DML</span>ها <span dir="ltr">parameterized</span> هستند؛ <span dir="ltr">request body</span> خام یا <span dir="ltr">arbitrary HTTP headers</span> ذخیره نمی‌شوند.
+
+در <span dir="ltr">`BookingStore.ReserveAsync`</span>، پس از نوشتن صندلی‌ها و اجرای دستور ثبت نتیجه، شرط زیر پیش از <span dir="ltr">commit</span> بررسی می‌شود.
+
+<div dir="ltr" align="left">
 
 ```csharp
 if (completed != 1) throw new InvalidOperationException("Idempotency completion lost its transactional claim.");
@@ -69,39 +77,43 @@ await transaction.CommitAsync(token);
 return Result<ReservationDto>.Success(ToDto(hold));
 ```
 
-جدول `booking.reservation_idempotency` کمترین داده‌ی لازم را نگه می‌دارد: scope، نسخه و 32-byte fingerprint، زمان ایجاد/تکمیل، شناسه‌ی رزرو، screening، seat IDs و timestampهای اصلی رزرو. کلید اصلی scope یکتا است؛ check constraintها طول و فرمت کلید، اندازه‌ی fingerprint و کامل یا ناتمام بودن result را محدود می‌کنند. FK به رزرو از result یتیم جلوگیری می‌کند. trigger constraint deferred تضمین می‌کند claim ناتمام تا commit باقی نماند.
+</div>
 
-`INSERT ... ON CONFLICT` جایگزین check-then-insert ساده است. الگوی «اول SELECT، بعد INSERT» بدون uniqueness هم‌زمانی را نمی‌بندد: دو connection می‌توانند هر دو عدم وجود را ببینند. حتی با unique key، در نهایت یکی باید conflict را مدیریت کند؛ atomic upsert این نقطه را شفاف و database-authoritative می‌کند.
+جدول <span dir="ltr">`booking.reservation_idempotency`</span> کمترین داده‌ی لازم را نگه می‌دارد: <span dir="ltr">scope</span>، نسخه و <span dir="ltr">32-byte fingerprint</span>، زمان ایجاد/تکمیل، شناسه‌ی رزرو، <span dir="ltr">screening</span>، <span dir="ltr">seat IDs</span> و <span dir="ltr">timestamp</span>های اصلی رزرو. کلید اصلی <span dir="ltr">scope</span> یکتا است؛ <span dir="ltr">check constraint</span>ها طول و فرمت کلید، اندازه‌ی <span dir="ltr">fingerprint</span> و کامل یا ناتمام بودن <span dir="ltr">result</span> را محدود می‌کنند. <span dir="ltr">FK</span> به رزرو از <span dir="ltr">result</span> یتیم جلوگیری می‌کند. <span dir="ltr">trigger constraint deferred</span> تضمین می‌کند <span dir="ltr">claim</span> ناتمام تا <span dir="ltr">commit</span> باقی نماند.
 
-### EF Core و SQL خام
+<span dir="ltr">`INSERT ... ON CONFLICT`</span> جایگزین <span dir="ltr">check-then-insert</span> ساده است. الگوی «اول <span dir="ltr">SELECT</span>، بعد <span dir="ltr">INSERT</span>» بدون <span dir="ltr">uniqueness</span> هم‌زمانی را نمی‌بندد: دو <span dir="ltr">connection</span> می‌توانند هر دو عدم وجود را ببینند. حتی با <span dir="ltr">unique key</span>، در نهایت یکی باید <span dir="ltr">conflict</span> را مدیریت کند؛ <span dir="ltr">atomic upsert</span> این نقطه را شفاف و <span dir="ltr">database-authoritative</span> می‌کند.
 
-`SaveChanges` وقتی تنها یک فراخوانی باشد، برای نوشته‌های همان فراخوانی transaction می‌سازد. اما این endpoint چند statement EF و SQL خام را در یک workflow دارد، پس transaction صریح لازم است. یک connection/context scoped و transaction واحد اجازه می‌دهد commandهای EF و SQL خام به همان مرز بپیوندند. EF Core وقتی `SaveChanges` داخل transaction موجود اجرا می‌شود معمولاً savepoint می‌سازد و در صورت شکست می‌تواند به آن برگردد؛ rollback به savepoint، کل reservation workflow را commit نمی‌کند. سیاست این workflow برای رد یا شکست پیش از commit، rollback کل transaction است. جزئیات provider را در [راهنمای Transactionهای EF Core](https://learn.microsoft.com/en-us/ef/core/saving/transactions) ببینید.
+### <span dir="ltr">EF Core</span> و <span dir="ltr">SQL</span> خام
 
-در نتیجه، خطا بعد از نوشتن reservation ولی پیش از تکمیل idempotency باید هر دو را rollback کند؛ خطا پس از ثبت result ولی پیش از commit نیز هر دو را rollback می‌کند. Transaction ownership به لایه‌ای داده شده که هر دو شکل write را می‌بیند. هیچ transaction محیطی برای کل برنامه یا transaction توزیع‌شده‌ی بین ماژول‌ها ایجاد نشده است.
+<span dir="ltr">`SaveChanges`</span> وقتی تنها یک فراخوانی باشد، برای نوشته‌های همان فراخوانی <span dir="ltr">transaction</span> می‌سازد. اما این <span dir="ltr">endpoint</span> چند <span dir="ltr">statement EF</span> و <span dir="ltr">SQL</span> خام را در یک <span dir="ltr">workflow</span> دارد، پس <span dir="ltr">transaction</span> صریح لازم است. یک <span dir="ltr">connection/context scoped</span> و <span dir="ltr">transaction</span> واحد اجازه می‌دهد <span dir="ltr">command</span>های <span dir="ltr">EF</span> و <span dir="ltr">SQL</span> خام به همان مرز بپیوندند. <span dir="ltr">EF Core</span> وقتی <span dir="ltr">`SaveChanges`</span> داخل <span dir="ltr">transaction</span> موجود اجرا می‌شود معمولاً <span dir="ltr">savepoint</span> می‌سازد و در صورت شکست می‌تواند به آن برگردد؛ <span dir="ltr">rollback</span> به <span dir="ltr">savepoint</span>، کل <span dir="ltr">reservation workflow</span> را <span dir="ltr">commit</span> نمی‌کند. سیاست این <span dir="ltr">workflow</span> برای رد یا شکست پیش از <span dir="ltr">commit</span>، <span dir="ltr">rollback</span> کل <span dir="ltr">transaction</span> است. جزئیات <span dir="ltr">provider</span> را در [راهنمای <span dir="ltr">Transaction</span>های <span dir="ltr">EF Core</span>](https://learn.microsoft.com/en-us/ef/core/saving/transactions) ببینید.
+
+در نتیجه، خطا بعد از نوشتن <span dir="ltr">reservation</span> ولی پیش از تکمیل <span dir="ltr">idempotency</span> باید هر دو را <span dir="ltr">rollback</span> کند؛ خطا پس از ثبت <span dir="ltr">result</span> ولی پیش از <span dir="ltr">commit</span> نیز هر دو را <span dir="ltr">rollback</span> می‌کند. <span dir="ltr">Transaction ownership</span> به لایه‌ای داده شده که هر دو شکل <span dir="ltr">write</span> را می‌بیند. هیچ <span dir="ltr">transaction</span> محیطی برای کل برنامه یا <span dir="ltr">transaction</span> توزیع‌شده‌ی بین ماژول‌ها ایجاد نشده است.
 
 ### خطای مورد انتظار و خطای زیرساخت
 
-Validation، mismatch و seat unavailable نتیجه‌های مورد انتظار `Result` هستند؛ mapping وضعیت HTTP در Presentation می‌ماند. Timeout رقابت claim به `503 Booking.Idempotency.Busy` نگاشت می‌شود. خطای غیرمنتظره‌ی PostgreSQL نباید به متن خام exception یا داده‌ی حساس درخواست در پاسخ تبدیل شود؛ Host boundary مسئول log یک‌باره با context ساختاریافته است. Cancellation به فراخوانی‌های DB پاس داده می‌شود. در commit مبهم retry خودکار write نمی‌زنیم: client با همان key retry می‌کند و state پایدار تعیین می‌کند commit اتفاق افتاده یا نه.
+<span dir="ltr">Validation</span>، <span dir="ltr">mismatch</span> و <span dir="ltr">seat unavailable</span> نتیجه‌های مورد انتظار <span dir="ltr">`Result`</span> هستند؛ <span dir="ltr">mapping</span> وضعیت <span dir="ltr">HTTP</span> در <span dir="ltr">Presentation</span> می‌ماند. <span dir="ltr">Timeout</span> رقابت <span dir="ltr">claim</span> به <span dir="ltr">`503 Booking.Idempotency.Busy`</span> نگاشت می‌شود. خطای غیرمنتظره‌ی <span dir="ltr">PostgreSQL</span> نباید به متن خام <span dir="ltr">exception</span> یا داده‌ی حساس درخواست در پاسخ تبدیل شود؛ <span dir="ltr">Host boundary</span> مسئول <span dir="ltr">log</span> یک‌باره با <span dir="ltr">context</span> ساختاریافته است. <span dir="ltr">Cancellation</span> به فراخوانی‌های <span dir="ltr">DB</span> پاس داده می‌شود. در <span dir="ltr">commit</span> مبهم <span dir="ltr">retry</span> خودکار <span dir="ltr">write</span> نمی‌زنیم: <span dir="ltr">client</span> با همان <span dir="ltr">key retry</span> می‌کند و <span dir="ltr">state</span> پایدار تعیین می‌کند <span dir="ltr">commit</span> اتفاق افتاده یا نه.
 
-## Replay، commit نامعلوم و تضمین‌ها
+## <span dir="ltr">Replay</span>، <span dir="ltr">commit</span> نامعلوم و تضمین‌ها
 
-اگر PostgreSQL commit کند ولی HTTP response در شبکه گم شود، retry در scope یکسان به ردیف کامل‌شده می‌رسد و نتیجه‌ی همان رزرو را می‌خواند. اگر DB commit نکرده باشد، transaction claim را هم rollback کرده و retry می‌تواند fresh execution انجام دهد. اگر اتصال هنگام commit قطع شود، client یا Host نمی‌تواند تنها از روی exception بداند commit پایدار شده یا نه. قاعده‌ی امن این است که همان کلید و همان semantic request دوباره ارسال شود؛ خود Booking خودکار یک write تازه را retry نمی‌کند.
+اگر <span dir="ltr">PostgreSQL commit</span> کند ولی <span dir="ltr">HTTP response</span> در شبکه گم شود، <span dir="ltr">retry</span> در <span dir="ltr">scope</span> یکسان به ردیف کامل‌شده می‌رسد و نتیجه‌ی همان رزرو را می‌خواند. اگر <span dir="ltr">DB commit</span> نکرده باشد، <span dir="ltr">transaction claim</span> را هم <span dir="ltr">rollback</span> کرده و <span dir="ltr">retry</span> می‌تواند <span dir="ltr">fresh execution</span> انجام دهد. اگر اتصال هنگام <span dir="ltr">commit</span> قطع شود، <span dir="ltr">client</span> یا <span dir="ltr">Host</span> نمی‌تواند تنها از روی <span dir="ltr">exception</span> بداند <span dir="ltr">commit</span> پایدار شده یا نه. قاعده‌ی امن این است که همان کلید و همان <span dir="ltr">semantic request</span> دوباره ارسال شود؛ خود <span dir="ltr">Booking</span> خودکار یک <span dir="ltr">write</span> تازه را <span dir="ltr">retry</span> نمی‌کند.
 
-تا پیش از commit، بقیه‌ی transactionها claim ناتمام را نمی‌بینند. حتی اگر process پس از insert claim از کار بیفتد، connection close باعث rollback می‌شود. check constraint trigger نیز جلوی commit ردیف ناتمام را می‌گیرد. قفل uniqueness باعث می‌شود درخواست هم‌زمان برای همان scope صبر کند و سپس نتیجه‌ی برنده را ببیند، یا پس از lock timeout `Busy` بگیرد. Business rejection موفقیت پایدار ثبت نمی‌کند؛ پس کلید mismatch protection را فقط برای کلیدهای موفق و retained می‌دهد.
+تا پیش از <span dir="ltr">commit</span>، بقیه‌ی <span dir="ltr">transaction</span>ها <span dir="ltr">claim</span> ناتمام را نمی‌بینند. حتی اگر <span dir="ltr">process</span> پس از <span dir="ltr">insert claim</span> از کار بیفتد، <span dir="ltr">connection close</span> باعث <span dir="ltr">rollback</span> می‌شود. <span dir="ltr">check constraint trigger</span> نیز جلوی <span dir="ltr">commit</span> ردیف ناتمام را می‌گیرد. قفل <span dir="ltr">uniqueness</span> باعث می‌شود درخواست هم‌زمان برای همان <span dir="ltr">scope</span> صبر کند و سپس نتیجه‌ی برنده را ببیند، یا پس از <span dir="ltr">lock timeout</span> <span dir="ltr">`Busy`</span> بگیرد. <span dir="ltr">Business rejection</span> موفقیت پایدار ثبت نمی‌کند؛ پس کلید <span dir="ltr">mismatch protection</span> را فقط برای کلیدهای موفق و <span dir="ltr">retained</span> می‌دهد.
 
-## Retention
+## <span dir="ltr">Retention</span>
 
-Cleanup فعلی، claimهای موفق با `completed_at_utc` قدیمی‌تر از 24 ساعت را در batch محدود و با `FOR UPDATE SKIP LOCKED` حذف می‌کند. مقایسه از PostgreSQL `statement_timestamp()` استفاده می‌کند. مدت reservation حداکثر 30 دقیقه است و مقدار پیش‌فرض 5 دقیقه؛ 24 ساعت پنجره‌ی retry موفق را از بیشینه‌ی hold جدا می‌کند. راه‌اندازی Worker اختیاری است؛ اگر فعال شود، cleanup با اندازه‌ی batch محدود اجرا می‌شود.
+<span dir="ltr">Cleanup</span> فعلی، <span dir="ltr">claim</span>های موفق با <span dir="ltr">`completed_at_utc`</span> قدیمی‌تر از 24 ساعت را در <span dir="ltr">batch</span> محدود و با <span dir="ltr">`FOR UPDATE SKIP LOCKED`</span> حذف می‌کند. مقایسه از <span dir="ltr">PostgreSQL</span> <span dir="ltr">`statement_timestamp()`</span> استفاده می‌کند. مدت <span dir="ltr">reservation</span> حداکثر 30 دقیقه است و مقدار پیش‌فرض 5 دقیقه؛ 24 ساعت پنجره‌ی <span dir="ltr">retry</span> موفق را از بیشینه‌ی <span dir="ltr">hold</span> جدا می‌کند. راه‌اندازی <span dir="ltr">Worker</span> اختیاری است؛ اگر فعال شود، <span dir="ltr">cleanup</span> با اندازه‌ی <span dir="ltr">batch</span> محدود اجرا می‌شود.
 
-حذف ردیف پایان ضمانت deduplication برای آن scope/key است. پس از حذف، همان key می‌تواند اجرای جدید بسازد، اگر صندلی‌ها در دسترس باشند. نگهداری نامحدود هم رایگان نیست: ایندکس و جدول رشد می‌کنند و داده‌ی replay برای همیشه زنده می‌ماند. قرارداد client باید بازه‌ی retry را با retention هماهنگ کند؛ این پیاده‌سازی پاسخ را دست‌کم 24 ساعت پس از completion نگه می‌دارد، اما چون cleanup دوره‌ای است ممکن است مدت بیشتری بماند.
+حذف ردیف پایان ضمانت <span dir="ltr">deduplication</span> برای آن <span dir="ltr">scope/key</span> است. پس از حذف، همان <span dir="ltr">key</span> می‌تواند اجرای جدید بسازد، اگر صندلی‌ها در دسترس باشند. نگهداری نامحدود هم رایگان نیست: ایندکس و جدول رشد می‌کنند و داده‌ی <span dir="ltr">replay</span> برای همیشه زنده می‌ماند. قرارداد <span dir="ltr">client</span> باید بازه‌ی <span dir="ltr">retry</span> را با <span dir="ltr">retention</span> هماهنگ کند؛ این پیاده‌سازی پاسخ را دست‌کم 24 ساعت پس از <span dir="ltr">completion</span> نگه می‌دارد، اما چون <span dir="ltr">cleanup</span> دوره‌ای است ممکن است مدت بیشتری بماند.
 
-## Lease و Fencing در آزمایش test-only
+## <span dir="ltr">Lease</span> و <span dir="ltr">Fencing</span> در آزمایش <span dir="ltr">test-only</span>
 
-`BookingLeaseFencingExperiment` یک schema تصادفی در PostgreSQL test database می‌سازد و پس از test آن را حذف می‌کند. جدول آزمایش تنها شامل WorkKey، Owner، `lease_expires_at`، token افزایشی، state و زمان completion است. این جدول و الگوریتم، production code نیستند و با reservation endpoint ارتباط ندارند.
+<span dir="ltr">`BookingLeaseFencingExperiment`</span> یک <span dir="ltr">schema</span> تصادفی در <span dir="ltr">PostgreSQL test database</span> می‌سازد و پس از <span dir="ltr">test</span> آن را حذف می‌کند. جدول آزمایش تنها شامل <span dir="ltr">WorkKey</span>، <span dir="ltr">Owner</span>، <span dir="ltr">`lease_expires_at`</span>، <span dir="ltr">token</span> افزایشی، <span dir="ltr">state</span> و زمان <span dir="ltr">completion</span> است. این جدول و الگوریتم، <span dir="ltr">production code</span> نیستند و با <span dir="ltr">reservation endpoint</span> ارتباط ندارند.
 
-هر دور رقابت یک connection winner را در transaction باز نگه می‌دارد. هشت connection مستقل claim یکسان را اجرا می‌کنند. تست تا زمانی که `pg_stat_activity` و `pg_blocking_pids(pid)` نشان دهند هر هشت contender پشت winner منتظرند، winner را commit نمی‌کند. بنابراین نتیجه به sleep حدسی وابسته نیست. تمام timestampها با `clock_timestamp()` ساخته می‌شوند؛ انقضا هم با update SQL صریح به `clock_timestamp() - interval '1 second'` آماده می‌شود.
+هر دور رقابت یک <span dir="ltr">connection winner</span> را در <span dir="ltr">transaction</span> باز نگه می‌دارد. هشت <span dir="ltr">connection</span> مستقل <span dir="ltr">claim</span> یکسان را اجرا می‌کنند. تست تا زمانی که <span dir="ltr">`pg_stat_activity`</span> و <span dir="ltr">`pg_blocking_pids(pid)`</span> نشان دهند هر هشت <span dir="ltr">contender</span> پشت <span dir="ltr">winner</span> منتظرند، <span dir="ltr">winner</span> را <span dir="ltr">commit</span> نمی‌کند. بنابراین نتیجه به <span dir="ltr">sleep</span> حدسی وابسته نیست. تمام <span dir="ltr">timestamp</span>ها با <span dir="ltr">`clock_timestamp()`</span> ساخته می‌شوند؛ انقضا هم با <span dir="ltr">update SQL</span> صریح به <span dir="ltr">`clock_timestamp() - interval '1 second'`</span> آماده می‌شود.
 
-SQL claim آزمایشی:
+<span dir="ltr">SQL claim</span> آزمایشی:
+
+<div dir="ltr" align="left">
 
 ```sql
 INSERT INTO lab.work_item (work_key, owner_id, lease_expires_at, fencing_token, state)
@@ -115,9 +127,13 @@ WHERE lab.work_item.state = 'processing'
 RETURNING owner_id, fencing_token;
 ```
 
-پس از commit اولیه، همهٔ connectionهای آن مرحله بسته می‌شوند و یک connection تازه ردیف Processing را می‌بیند. این وضعیت، توقف پردازش پیش از تکمیل را شبیه‌سازی می‌کند. پس از آماده کردن زمان انقضا در PostgreSQL، یک transaction برنده و هشت contender دوباره برای takeover وارد رقابت می‌شوند. متدهای Complete و Renew روی WorkKey، Owner، FencingToken و state شرط دارند و مهلت lease را نیز بررسی می‌کنند. پس از takeover، درخواست‌های owner قدیمی صفر ردیف را تغییر می‌دهند.
+</div>
 
-**خروجی اجرای نهایی روی PostgreSQL 18.7**
+پس از <span dir="ltr">commit</span> اولیه، همهٔ <span dir="ltr">connection</span>های آن مرحله بسته می‌شوند و یک <span dir="ltr">connection</span> تازه ردیف <span dir="ltr">Processing</span> را می‌بیند. این وضعیت، توقف پردازش پیش از تکمیل را شبیه‌سازی می‌کند. پس از آماده کردن زمان انقضا در <span dir="ltr">PostgreSQL</span>، یک <span dir="ltr">transaction</span> برنده و هشت <span dir="ltr">contender</span> دوباره برای <span dir="ltr">takeover</span> وارد رقابت می‌شوند. متدهای <span dir="ltr">Complete</span> و <span dir="ltr">Renew</span> روی <span dir="ltr">WorkKey</span>، <span dir="ltr">Owner</span>، <span dir="ltr">FencingToken</span> و <span dir="ltr">state</span> شرط دارند و مهلت <span dir="ltr">lease</span> را نیز بررسی می‌کنند. پس از <span dir="ltr">takeover</span>، درخواست‌های <span dir="ltr">owner</span> قدیمی صفر ردیف را تغییر می‌دهند.
+
+**خروجی اجرای نهایی روی <span dir="ltr">PostgreSQL 18.7</span>**
+
+<div dir="ltr" align="left">
 
 ```text
 ContendersPerRace=8; InitialWinners=1; InitialFence=1;
@@ -127,7 +143,11 @@ StaleRenewalAffectedRows=0; CurrentOwnerRenewAffectedRows=1;
 CurrentOwnerCompleteAffectedRows=1; FinalState=completed.
 ```
 
-**SQL ثبت‌شده از اجرای PostgreSQL**
+</div>
+
+**<span dir="ltr">SQL</span> ثبت‌شده از اجرای <span dir="ltr">PostgreSQL</span>**
+
+<div dir="ltr" align="left">
 
 ```sql
 INSERT INTO booking.reservation_idempotency
@@ -135,6 +155,10 @@ INSERT INTO booking.reservation_idempotency
 VALUES (@p0, @p1, @p2, @p3, @p4, clock_timestamp())
 ON CONFLICT (actor_id, operation, idempotency_key) DO NOTHING
 ```
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```sql
 UPDATE booking.reservation_idempotency
@@ -144,20 +168,24 @@ WHERE actor_id = @p5 AND operation = @p6 AND idempotency_key = @p7
   AND completed_at_utc IS NULL
 ```
 
-لاگ مقادیر actor، کلید، fingerprint و شناسه‌ها را پوشانده است. شمارهٔ هر parameter فقط در محدودهٔ همان statement معنا دارد.
+</div>
 
-Lease فقط اجازه‌ی زمان‌بندی را مدیریت می‌کند؛ خودش جلوگیری از کار تکراری را تضمین نمی‌کند. Worker قدیمی ممکن است بعد از expiry همچنان در حال کار باشد. Fencing token زمانی مفید است که منبع نهایی اثر، token را ذخیره و مقدار قدیمی‌تر را رد کند. این آزمایش فقط PostgreSQL row را محافظت می‌کند؛ اگر worker قبل از تکمیل به provider خارجی درخواست بفرستد، provider باید idempotency key داشته باشد یا اثرش reconcile شود. PostgreSQL برای رفتار lock و concurrency به [Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html) و [Concurrency Control](https://www.postgresql.org/docs/current/mvcc.html) مراجعه می‌کند.
+لاگ مقادیر <span dir="ltr">actor</span>، کلید، <span dir="ltr">fingerprint</span> و شناسه‌ها را پوشانده است. شمارهٔ هر <span dir="ltr">parameter</span> فقط در محدودهٔ همان <span dir="ltr">statement</span> معنا دارد.
 
-## Exactly-once delivery و side effects
+<span dir="ltr">Lease</span> فقط اجازه‌ی زمان‌بندی را مدیریت می‌کند؛ خودش جلوگیری از کار تکراری را تضمین نمی‌کند. <span dir="ltr">Worker</span> قدیمی ممکن است بعد از <span dir="ltr">expiry</span> همچنان در حال کار باشد. <span dir="ltr">Fencing token</span> زمانی مفید است که منبع نهایی اثر، <span dir="ltr">token</span> را ذخیره و مقدار قدیمی‌تر را رد کند. این آزمایش فقط <span dir="ltr">PostgreSQL row</span> را محافظت می‌کند؛ اگر <span dir="ltr">worker</span> قبل از تکمیل به <span dir="ltr">provider</span> خارجی درخواست بفرستد، <span dir="ltr">provider</span> باید <span dir="ltr">idempotency key</span> داشته باشد یا اثرش <span dir="ltr">reconcile</span> شود. <span dir="ltr">PostgreSQL</span> برای رفتار <span dir="ltr">lock</span> و <span dir="ltr">concurrency</span> به <span dir="ltr">[Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html)</span> و <span dir="ltr">[Concurrency Control](https://www.postgresql.org/docs/current/mvcc.html)</span> مراجعه می‌کند.
 
-شبکه و broker معمولاً اجازه نمی‌دهند فرستنده مطمئن شود که acknowledgement گم‌شده به معنی اجرا نشدن است. تحویل ممکن است at-least-once باشد. پایگاه داده‌ی محلی می‌تواند unique scope و transaction را برای یک اثر محلی فراهم کند؛ این یعنی «اثر کسب‌وکار محلی یک‌بار در آن scope»، نه «پیام یک‌بار تحویل شده» و نه «تراکنش جهانی دقیقاً یک‌بار». ایمیل، درگاه پرداخت، فایل، یا سرویس دیگر خارج از transaction PostgreSQL است. برای آن‌ها operation identity سمت provider، Outbox/Inbox، reconciliation یا compensation لازم است. در این Phase درگاه واقعی، Outbox/Inbox و Saga پیاده نشده‌اند.
+## <span dir="ltr">Exactly-once delivery</span> و <span dir="ltr">side effects</span>
 
-قرارداد تأیید فعلی، رزروی را که قبلاً Confirmed شده رد می‌کند. در فاز پرداخت، receipt معتبر باید به یک شناسهٔ پایدار از عملیات پرداخت و رزرو متصل شود. retry همان عملیات معتبر می‌تواند نتیجهٔ ثبت‌شده را برگرداند. پرداخت دیگری برای همان رزرو نیاز به reconciliation دارد. پرداخت ثبت‌شده برای رزرو منقضی نیز به فرایند compensation مانند void یا refund با هویت عملیاتی خودش نیاز دارد.
+شبکه و <span dir="ltr">broker</span> معمولاً اجازه نمی‌دهند فرستنده مطمئن شود که <span dir="ltr">acknowledgement</span> گم‌شده به معنی اجرا نشدن است. تحویل ممکن است <span dir="ltr">at-least-once</span> باشد. پایگاه داده‌ی محلی می‌تواند <span dir="ltr">unique scope</span> و <span dir="ltr">transaction</span> را برای یک اثر محلی فراهم کند؛ این یعنی «اثر کسب‌وکار محلی یک‌بار در آن <span dir="ltr">scope</span>»، نه «پیام یک‌بار تحویل شده» و نه «تراکنش جهانی دقیقاً یک‌بار». ایمیل، درگاه پرداخت، فایل، یا سرویس دیگر خارج از <span dir="ltr">transaction PostgreSQL</span> است. برای آن‌ها <span dir="ltr">operation identity</span> سمت <span dir="ltr">provider</span>، <span dir="ltr">Outbox/Inbox</span>، <span dir="ltr">reconciliation</span> یا <span dir="ltr">compensation</span> لازم است. در این <span dir="ltr">Phase</span> درگاه واقعی، <span dir="ltr">Outbox/Inbox</span> و <span dir="ltr">Saga</span> پیاده نشده‌اند.
 
-## پرسش‌های Senior / Tech Lead / Architect
+قرارداد تأیید فعلی، رزروی را که قبلاً <span dir="ltr">Confirmed</span> شده رد می‌کند. در فاز پرداخت، <span dir="ltr">receipt</span> معتبر باید به یک شناسهٔ پایدار از عملیات پرداخت و رزرو متصل شود. <span dir="ltr">retry</span> همان عملیات معتبر می‌تواند نتیجهٔ ثبت‌شده را برگرداند. پرداخت دیگری برای همان رزرو نیاز به <span dir="ltr">reconciliation</span> دارد. پرداخت ثبت‌شده برای رزرو منقضی نیز به فرایند <span dir="ltr">compensation</span> مانند <span dir="ltr">void</span> یا <span dir="ltr">refund</span> با هویت عملیاتی خودش نیاز دارد.
 
-پرسش‌های مصاحبهٔ این فاز در بانک یکپارچهٔ [Senior / Tech Lead / Architect](INTERVIEW-GUIDE.fa.md) دسته‌بندی شده‌اند؛ این راهنمای فاز روی مسیر پیاده‌سازی و شواهد فنی تمرکز دارد.
+## پرسش‌های <span dir="ltr">Senior / Tech Lead / Architect</span>
+
+پرسش‌های مصاحبهٔ این فاز در بانک یکپارچهٔ <span dir="ltr">[Senior / Tech Lead / Architect](INTERVIEW-GUIDE.fa.md)</span> دسته‌بندی شده‌اند؛ این راهنمای فاز روی مسیر پیاده‌سازی و شواهد فنی تمرکز دارد.
 
 ## نتیجهٔ آزمون و محدودیت
 
-در اجرای نهایی، ۱۹۸ تست شامل ۷۲ تست PostgreSQL با موفقیت گذشتند و هیچ تستی skip نشد. در تست رقابت، ۱۲ درخواست هم‌هویت در نهایت پاسخ یک رزرو را گرفتند. در تست خطای پس از commit، PostgreSQL پاسخ COMMIT را داده بود و یک interceptor آزمایشی خطا ایجاد کرد. درخواست تازه همان شناسه و timestampهای ثبت‌شده را بازیابی کرد. قطع واقعی ارتباط در لحظهٔ acknowledgement و هماهنگی با provider خارجی خارج از شرایط این آزمایش بودند. [گزارش اجرای فاز](../phases/PHASE-02-IDEMPOTENCY.md#verification-report)
+در اجرای نهایی، ۱۹۸ تست شامل ۷۲ تست <span dir="ltr">PostgreSQL</span> با موفقیت گذشتند و هیچ تستی <span dir="ltr">skip</span> نشد. در تست رقابت، ۱۲ درخواست هم‌هویت در نهایت پاسخ یک رزرو را گرفتند. در تست خطای پس از <span dir="ltr">commit</span>، <span dir="ltr">PostgreSQL</span> پاسخ <span dir="ltr">COMMIT</span> را داده بود و یک <span dir="ltr">interceptor</span> آزمایشی خطا ایجاد کرد. درخواست تازه همان شناسه و <span dir="ltr">timestamp</span>های ثبت‌شده را بازیابی کرد. قطع واقعی ارتباط در لحظهٔ <span dir="ltr">acknowledgement</span> و هماهنگی با <span dir="ltr">provider</span> خارجی خارج از شرایط این آزمایش بودند. [گزارش اجرای فاز](../phases/PHASE-02-IDEMPOTENCY.md#verification-report)
+
+</div>

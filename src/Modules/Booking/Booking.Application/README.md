@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Booking.Application
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Booking.Application</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,5 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [S06 — Pipeline، FluentValidation و Result Pattern](../../../BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S06-validation-result-pipeline.fa.md) — [BookingContracts.cs](BookingContracts.cs)
-- [S13 — Idempotency Key، Scope و Fingerprint](../Booking.Infrastructure/LEARN-S13-idempotency-fingerprint.fa.md) — [BookingContracts.cs](BookingContracts.cs)
+- [<span dir="ltr">S06</span> — <span dir="ltr">Pipeline</span>، <span dir="ltr">FluentValidation</span> و <span dir="ltr">Result Pattern</span>](../../../BuildingBlocks/CinemaTicket.Application/Cqrs/LEARN-S06-validation-result-pipeline.fa.md) — <span dir="ltr">[BookingContracts.cs](BookingContracts.cs)</span>
+- [<span dir="ltr">S13</span> — <span dir="ltr">Idempotency Key</span>، <span dir="ltr">Scope</span> و <span dir="ltr">Fingerprint</span>](../Booking.Infrastructure/LEARN-S13-idempotency-fingerprint.fa.md) — <span dir="ltr">[BookingContracts.cs](BookingContracts.cs)</span>
+
+</div>

@@ -1,13 +1,17 @@
-# راهنمای آموزشی · .config
+<div dir="rtl" lang="fa">
 
-نسخهٔ ابزارهای محلی .NET در این پوشه ثبت می‌شود. مسیر مدل EF Core تا migration را در جلسهٔ ۸ دنبال کنید.
+# راهنمای آموزشی · <span dir="ltr">.config</span>
+
+نسخهٔ ابزارهای محلی <span dir="ltr">.NET</span> در این پوشه ثبت می‌شود. مسیر مدل <span dir="ltr">EF Core</span> تا <span dir="ltr">migration</span> را در جلسهٔ ۸ دنبال کنید.
 
 [برنامهٔ کامل دوره](../LEARNING.fa.md)
 
 ## درس‌های مرتبط
 
-- [S08 — EF Core Mapping و Migration مستقل](../src/Modules/Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
+- [<span dir="ltr">S08</span> — <span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل](../src/Modules/Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
 
 ## فایل‌های پیشنهادی برای مطالعه
 
-- [dotnet-tools.json](dotnet-tools.json)
+- <span dir="ltr">[dotnet-tools.json](dotnet-tools.json)</span>
+
+</div>

@@ -1,6 +1,10 @@
-# مدل دامنه Catalog
+<div dir="rtl" lang="fa">
 
-Catalog در Strategic DDD یک Bounded Context برای سینما، سالن، چیدمان فیزیکی و فیلم است. Scheduling زمان نمایش، Booking رزرو و موجودی نمایش، Pricing قیمت، و Payments پرداخت را مالک هستند. Seat فیزیکی وضعیت رزرو ندارد.
+# مدل دامنه <span dir="ltr">Catalog</span>
+
+<span dir="ltr">Catalog</span> در <span dir="ltr">Strategic DDD</span> یک <span dir="ltr">Bounded Context</span> برای سینما، سالن، چیدمان فیزیکی و فیلم است. <span dir="ltr">Scheduling</span> زمان نمایش، <span dir="ltr">Booking</span> رزرو و موجودی نمایش، <span dir="ltr">Pricing</span> قیمت، و <span dir="ltr">Payments</span> پرداخت را مالک هستند. <span dir="ltr">Seat</span> فیزیکی وضعیت رزرو ندارد.
+
+<div dir="ltr" align="left">
 
 ```mermaid
 classDiagram
@@ -10,6 +14,10 @@ classDiagram
   Movie --> MovieId
 ```
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```mermaid
 flowchart LR
   C[Cinema aggregate] -. CinemaId .-> A[Auditorium aggregate]
@@ -17,9 +25,13 @@ flowchart LR
   M[Movie aggregate]
 ```
 
-هر aggregate مرز transaction و consistency مستقل دارد. Cinema مجموعه قابل تغییر سالن‌ها را نگه نمی‌دارد. Seat به علت هویت پایدار برای ارجاع به صندلی فیزیکی entity است. تغییر layout عملیاتی کم‌تکرار است و رقابت بالای رزرو به inventory مستقل هر screening تعلق دارد. مدل غنی رفتار و invariant را داخل aggregate نگه می‌دارد؛ مدل anemic منطق را پراکنده می‌کند.
+</div>
 
-## Lifecycle و invariant
+هر <span dir="ltr">aggregate</span> مرز <span dir="ltr">transaction</span> و <span dir="ltr">consistency</span> مستقل دارد. <span dir="ltr">Cinema</span> مجموعه قابل تغییر سالن‌ها را نگه نمی‌دارد. <span dir="ltr">Seat</span> به علت هویت پایدار برای ارجاع به صندلی فیزیکی <span dir="ltr">entity</span> است. تغییر <span dir="ltr">layout</span> عملیاتی کم‌تکرار است و رقابت بالای رزرو به <span dir="ltr">inventory</span> مستقل هر <span dir="ltr">screening</span> تعلق دارد. مدل غنی رفتار و <span dir="ltr">invariant</span> را داخل <span dir="ltr">aggregate</span> نگه می‌دارد؛ مدل <span dir="ltr">anemic</span> منطق را پراکنده می‌کند.
+
+## <span dir="ltr">Lifecycle</span> و <span dir="ltr">invariant</span>
+
+<div dir="ltr" align="left">
 
 ```mermaid
 stateDiagram-v2
@@ -28,7 +40,11 @@ stateDiagram-v2
   Active --> Inactive: Deactivate
 ```
 
-نمودار بالا برای Cinema و Auditorium است. عملیات تکراری Cinema و Deactivate سالن idempotent است. فعال‌سازی سالن تنها با حداقل یک Seat فعال موفق است. تغییر layout سالن فعال با `ActiveLayoutCannotChange` رد می‌شود.
+</div>
+
+نمودار بالا برای <span dir="ltr">Cinema</span> و <span dir="ltr">Auditorium</span> است. عملیات تکراری <span dir="ltr">Cinema</span> و <span dir="ltr">Deactivate</span> سالن <span dir="ltr">idempotent</span> است. فعال‌سازی سالن تنها با حداقل یک <span dir="ltr">Seat</span> فعال موفق است. تغییر <span dir="ltr">layout</span> سالن فعال با <span dir="ltr">`ActiveLayoutCannotChange`</span> رد می‌شود.
+
+<div dir="ltr" align="left">
 
 ```mermaid
 stateDiagram-v2
@@ -38,57 +54,61 @@ stateDiagram-v2
   Active --> Archived: Archive
 ```
 
-Movie آرشیوشده دوباره فعال نمی‌شود. ورودی نامعتبر با argument exception رد می‌شود. در عملیات layout و lifecycle مقدار outcome تغییر، عدم تغییر و رد را مشخص می‌کند. application handler آینده outcome رد را به Result با خطای متعلق به Catalog تبدیل می‌کند.
+</div>
 
-| Invariant | مالک |
+<span dir="ltr">Movie</span> آرشیوشده دوباره فعال نمی‌شود. ورودی نامعتبر با <span dir="ltr">argument exception</span> رد می‌شود. در عملیات <span dir="ltr">layout</span> و <span dir="ltr">lifecycle</span> مقدار <span dir="ltr">outcome</span> تغییر، عدم تغییر و رد را مشخص می‌کند. <span dir="ltr">application handler</span> آینده <span dir="ltr">outcome</span> رد را به <span dir="ltr">Result</span> با خطای متعلق به <span dir="ltr">Catalog</span> تبدیل می‌کند.
+
+| <span dir="ltr">Invariant</span> | مالک |
 |---|---|
-| شناسه معتبر، شماره، ID و موقعیت یکتای صندلی | Auditorium |
-| مدت فیلم مثبت و classification غیرخالی | Movie |
-| وجود Cinema هنگام ساخت Auditorium | Application و persistence |
-| نام سالن یکتا در Cinema | سیاست Application و constraint دیتابیس |
-| نداشتن screening فعال یا آینده هنگام تغییر layout | هماهنگی آینده Scheduling |
-| نداشتن booking فعال هنگام لغو screening | هماهنگی Scheduling و Booking |
+| شناسه معتبر، شماره، <span dir="ltr">ID</span> و موقعیت یکتای صندلی | <span dir="ltr">Auditorium</span> |
+| مدت فیلم مثبت و <span dir="ltr">classification</span> غیرخالی | <span dir="ltr">Movie</span> |
+| وجود <span dir="ltr">Cinema</span> هنگام ساخت <span dir="ltr">Auditorium</span> | <span dir="ltr">Application</span> و <span dir="ltr">persistence</span> |
+| نام سالن یکتا در <span dir="ltr">Cinema</span> | سیاست <span dir="ltr">Application</span> و <span dir="ltr">constraint</span> دیتابیس |
+| نداشتن <span dir="ltr">screening</span> فعال یا آینده هنگام تغییر <span dir="ltr">layout</span> | هماهنگی آینده <span dir="ltr">Scheduling</span> |
+| نداشتن <span dir="ltr">booking</span> فعال هنگام لغو <span dir="ltr">screening</span> | هماهنگی <span dir="ltr">Scheduling</span> و <span dir="ltr">Booking</span> |
 
-LayoutVersion فقط با تغییر واقعی layout افزایش می‌یابد. ورودی قبل از جایگزینی کامل بررسی و بر اساس row و position مرتب می‌شود. caller باید SeatId موجود را برای صندلی حفظ‌شده ارسال کند. قواعد محلی اثبات نمی‌کنند که screening به layout ارجاع ندارد. Screening آینده باید snapshot غیرقابل تغییر از layout در زمان ایجاد inventory نگه دارد تا تغییر بعدی، بلیت تاریخی را عوض نکند.
+<span dir="ltr">LayoutVersion</span> فقط با تغییر واقعی <span dir="ltr">layout</span> افزایش می‌یابد. ورودی قبل از جایگزینی کامل بررسی و بر اساس <span dir="ltr">row</span> و <span dir="ltr">position</span> مرتب می‌شود. <span dir="ltr">caller</span> باید <span dir="ltr">SeatId</span> موجود را برای صندلی حفظ‌شده ارسال کند. قواعد محلی اثبات نمی‌کنند که <span dir="ltr">screening</span> به <span dir="ltr">layout</span> ارجاع ندارد. <span dir="ltr">Screening</span> آینده باید <span dir="ltr">snapshot</span> غیرقابل تغییر از <span dir="ltr">layout</span> در زمان ایجاد <span dir="ltr">inventory</span> نگه دارد تا تغییر بعدی، بلیت تاریخی را عوض نکند.
 
-## Value Object و Domain Event
+## <span dir="ltr">Value Object</span> و <span dir="ltr">Domain Event</span>
 
-Address کشور، شهر و خیابان trim شده دارد و postal code اختیاری و غیرعددی را می‌پذیرد. CinemaName، AuditoriumName و SeatNumber موجود استفاده می‌شوند. classification رشته‌ای قابل توسعه است و به نظام یک کشور وابسته نیست. Domain eventهای Created، LayoutChanged، Deactivated و Archived با زمان صریح UTC و payload شناسه ساخته می‌شوند. رخدادهای layout و lifecycle ممکن است بعداً به integration event تبدیل شوند؛ dispatch و publication اینجا وجود ندارد.
+<span dir="ltr">Address</span> کشور، شهر و خیابان <span dir="ltr">trim</span> شده دارد و <span dir="ltr">postal code</span> اختیاری و غیرعددی را می‌پذیرد. <span dir="ltr">CinemaName</span>، <span dir="ltr">AuditoriumName</span> و <span dir="ltr">SeatNumber</span> موجود استفاده می‌شوند. <span dir="ltr">classification</span> رشته‌ای قابل توسعه است و به نظام یک کشور وابسته نیست. <span dir="ltr">Domain event</span>های <span dir="ltr">Created</span>، <span dir="ltr">LayoutChanged</span>، <span dir="ltr">Deactivated</span> و <span dir="ltr">Archived</span> با زمان صریح <span dir="ltr">UTC</span> و <span dir="ltr">payload</span> شناسه ساخته می‌شوند. رخدادهای <span dir="ltr">layout</span> و <span dir="ltr">lifecycle</span> ممکن است بعداً به <span dir="ltr">integration event</span> تبدیل شوند؛ <span dir="ltr">dispatch</span> و <span dir="ltr">publication</span> اینجا وجود ندارد.
 
-## Persistence ignorance
+## <span dir="ltr">Persistence ignorance</span>
 
-فایل‌های اصلی در `src/Modules/Catalog/Catalog.Domain/Cinemas/Cinema.cs`، `Auditoriums/Auditorium.cs` و `Movies/Movie.cs` هستند. Domain به EF یا HTTP وابسته نیست. در Task 006 باید mapping شناسه‌های قوی، value objectها و backing field مجموعه Seat و materialization واقعی سازنده‌ها و setterها آزمایش شود.
+فایل‌های اصلی در <span dir="ltr">`src/Modules/Catalog/Catalog.Domain/Cinemas/Cinema.cs`</span>، <span dir="ltr">`Auditoriums/Auditorium.cs`</span> و <span dir="ltr">`Movies/Movie.cs`</span> هستند. <span dir="ltr">Domain</span> به <span dir="ltr">EF</span> یا <span dir="ltr">HTTP</span> وابسته نیست. در <span dir="ltr">Task 006</span> باید <span dir="ltr">mapping</span> شناسه‌های قوی، <span dir="ltr">value object</span>ها و <span dir="ltr">backing field</span> مجموعه <span dir="ltr">Seat</span> و <span dir="ltr">materialization</span> واقعی سازنده‌ها و <span dir="ltr">setter</span>ها آزمایش شود.
 
-| Constraint آینده | محدوده |
+| <span dir="ltr">Constraint</span> آینده | محدوده |
 |---|---|
-| FK سالن به سینما | Catalog |
-| نام سالن یکتا در سینما | Catalog |
-| SeatId و شماره و موقعیت یکتا در سالن | Catalog |
-| شناسه تجاری سینما در صورت تعریف قانون | Catalog |
+| <span dir="ltr">FK</span> سالن به سینما | <span dir="ltr">Catalog</span> |
+| نام سالن یکتا در سینما | <span dir="ltr">Catalog</span> |
+| <span dir="ltr">SeatId</span> و شماره و موقعیت یکتا در سالن | <span dir="ltr">Catalog</span> |
+| شناسه تجاری سینما در صورت تعریف قانون | <span dir="ltr">Catalog</span> |
 
-## پرسش‌های Senior
+## پرسش‌های <span dir="ltr">Senior</span>
 
-**چرا همه سالن‌ها داخل Cinema نیستند؟** حجم layout و نرخ تغییر سالن مستقل است و قفل کردن کل سینما برای ویرایش یک سالن مرز consistency را بزرگ می‌کند.
+**چرا همه سالن‌ها داخل <span dir="ltr">Cinema</span> نیستند؟** حجم <span dir="ltr">layout</span> و نرخ تغییر سالن مستقل است و قفل کردن کل سینما برای ویرایش یک سالن مرز <span dir="ltr">consistency</span> را بزرگ می‌کند.
 
-**آیا غیرفعال بودن سالن برای تغییر layout کافی است؟** برای invariant محلی بله؛ وجود نمایش‌های آینده باید از طریق هماهنگی Scheduling بررسی شود.
+**آیا غیرفعال بودن سالن برای تغییر <span dir="ltr">layout</span> کافی است؟** برای <span dir="ltr">invariant</span> محلی بله؛ وجود نمایش‌های آینده باید از طریق هماهنگی <span dir="ltr">Scheduling</span> بررسی شود.
 
-**چرا SeatId را دوباره تولید نکنیم؟** ارجاع تاریخی به هویت فیزیکی نیاز دارد و caller باید شناسه صندلی حفظ‌شده را ارسال کند.
+**چرا <span dir="ltr">SeatId</span> را دوباره تولید نکنیم؟** ارجاع تاریخی به هویت فیزیکی نیاز دارد و <span dir="ltr">caller</span> باید شناسه صندلی حفظ‌شده را ارسال کند.
 
-**چرا UUIDv7 ترتیب کامل تضمین نمی‌کند؟** همزمانی و ساعت چند instance می‌تواند ترتیب دقیق ایجاد را متفاوت کند.
+**چرا <span dir="ltr">UUIDv7</span> ترتیب کامل تضمین نمی‌کند؟** همزمانی و ساعت چند <span dir="ltr">instance</span> می‌تواند ترتیب دقیق ایجاد را متفاوت کند.
 
-SeatId برای تغییر شماره، موقعیت، نوع و وضعیت فعال حفظ می‌شود. صندلی جدید ID جدید دارد و حذف با حذف از layout انجام می‌شود. تغییر ID صندلی با همان شماره، موقعیت، نوع و وضعیت رد می‌شود. جایگزینی عمدی صندلی فیزیکی با حذف و افزودن قابل بیان است. اگر caller شناسه و یک ویژگی را همزمان تغییر دهد، سیستم آن را حذف و افزودن تلقی می‌کند؛ از برچسب یا موقعیت قابل تغییر نمی‌توان هویت واقعی را با قطعیت استنتاج کرد. این قانون اثبات مالکیت تاریخی یا یکتایی سراسری ID نیست؛ persistence و Scheduling باید آن را بررسی کنند.
+<span dir="ltr">SeatId</span> برای تغییر شماره، موقعیت، نوع و وضعیت فعال حفظ می‌شود. صندلی جدید <span dir="ltr">ID</span> جدید دارد و حذف با حذف از <span dir="ltr">layout</span> انجام می‌شود. تغییر <span dir="ltr">ID</span> صندلی با همان شماره، موقعیت، نوع و وضعیت رد می‌شود. جایگزینی عمدی صندلی فیزیکی با حذف و افزودن قابل بیان است. اگر <span dir="ltr">caller</span> شناسه و یک ویژگی را همزمان تغییر دهد، سیستم آن را حذف و افزودن تلقی می‌کند؛ از برچسب یا موقعیت قابل تغییر نمی‌توان هویت واقعی را با قطعیت استنتاج کرد. این قانون اثبات مالکیت تاریخی یا یکتایی سراسری <span dir="ltr">ID</span> نیست؛ <span dir="ltr">persistence</span> و <span dir="ltr">Scheduling</span> باید آن را بررسی کنند.
 
-برای EF Core، Cinema و Movie سازنده خصوصی با پارامتر دارند و Auditorium علاوه بر ID و نام، view فقط خواندنی مجموعه دارد. Seat سازنده داخلی با specification و propertyهای فقط خواندنی دارد. انتخاب constructor binding، value converter شناسه‌ها و mapping Address و backing field باید در Task 006 با materialization واقعی اثبات شود. PendingEvents باید از persistence حذف شود.
+برای <span dir="ltr">EF Core</span>، <span dir="ltr">Cinema</span> و <span dir="ltr">Movie</span> سازنده خصوصی با پارامتر دارند و <span dir="ltr">Auditorium</span> علاوه بر <span dir="ltr">ID</span> و نام، <span dir="ltr">view</span> فقط خواندنی مجموعه دارد. <span dir="ltr">Seat</span> سازنده داخلی با <span dir="ltr">specification</span> و <span dir="ltr">property</span>های فقط خواندنی دارد. انتخاب <span dir="ltr">constructor binding</span>، <span dir="ltr">value converter</span> شناسه‌ها و <span dir="ltr">mapping Address</span> و <span dir="ltr">backing field</span> باید در <span dir="ltr">Task 006</span> با <span dir="ltr">materialization</span> واقعی اثبات شود. <span dir="ltr">PendingEvents</span> باید از <span dir="ltr">persistence</span> حذف شود.
 
-## Auditorium persistence concurrency
+## <span dir="ltr">Auditorium persistence concurrency</span>
 
-`LayoutVersion` is the business version of the seat arrangement. It changes only when `ConfigureLayout` makes a meaningful layout change. `Revision` is an application-managed aggregate concurrency token. It starts at zero and increases once for each meaningful rename, layout change, activation, or deactivation, including lifecycle changes that do not alter the layout. No-op and rejected operations leave both values unchanged. Both counters use checked arithmetic before domain state is changed.
+<span dir="ltr">`LayoutVersion`</span> <span dir="ltr">is the business version of the seat arrangement</span>. <span dir="ltr">It changes only when</span> <span dir="ltr">`ConfigureLayout`</span> <span dir="ltr">makes a meaningful layout change</span>. <span dir="ltr">`Revision`</span> <span dir="ltr">is an application-managed aggregate concurrency token</span>. <span dir="ltr">It starts at zero and increases once for each meaningful rename, layout change, activation, or deactivation, including lifecycle changes that do not alter the layout</span>. <span dir="ltr">No-op and rejected operations leave both values unchanged</span>. <span dir="ltr">Both counters use checked arithmetic before domain state is changed</span>.
 
-Catalog persistence maps `Revision` to required PostgreSQL `bigint` and marks it as an EF concurrency token. EF includes the previously loaded revision in the root `UPDATE` predicate and writes the new revision. `LayoutVersion` is not a concurrency token. Layout changes always update the aggregate root revision even if only child Seat properties changed. A stale write raises `DbUpdateConcurrencyException`; the persistence layer does not retry automatically.
+<span dir="ltr">Catalog persistence maps</span> <span dir="ltr">`Revision`</span> <span dir="ltr">to required PostgreSQL</span> <span dir="ltr">`bigint`</span> <span dir="ltr">and marks it as an EF concurrency token</span>. <span dir="ltr">EF includes the previously loaded revision in the root</span> <span dir="ltr">`UPDATE`</span> <span dir="ltr">predicate and writes the new revision</span>. <span dir="ltr">`LayoutVersion`</span> <span dir="ltr">is not a concurrency token</span>. <span dir="ltr">Layout changes always update the aggregate root revision even if only child Seat properties changed</span>. <span dir="ltr">A stale write raises</span> <span dir="ltr">`DbUpdateConcurrencyException`</span>; <span dir="ltr">the persistence layer does not retry automatically</span>.
 
-A failed concurrency operation must not be blindly retried using the same mutated aggregate or DbContext. A future application handler must reload current state, re-evaluate business rules, then reject or deliberately retry the command. No-op operations issue no SQL through `SaveChanges`, so they do not check for a concurrent revision change. Direct child mutations, `ExecuteUpdate`, and raw SQL can bypass aggregate revision protection; future workflows must not use them without equivalent safeguards.
+<span dir="ltr">A failed concurrency operation must not be blindly retried using the same mutated aggregate or DbContext</span>. <span dir="ltr">A future application handler must reload current state, re-evaluate business rules, then reject or deliberately retry the command</span>. <span dir="ltr">No-op operations issue no SQL through</span> <span dir="ltr">`SaveChanges`</span>, <span dir="ltr">so they do not check for a concurrent revision change</span>. <span dir="ltr">Direct child mutations</span>, <span dir="ltr">`ExecuteUpdate`</span>, <span dir="ltr">and raw SQL can bypass aggregate revision protection</span>; <span dir="ltr">future workflows must not use them without equivalent safeguards</span>.
 
-Cinema and Movie concurrency policies must be decided before exposing their mutable application endpoints. HTTP conflict mapping, client expected-revision contracts, and application retry orchestration are deferred. Complete Auditorium aggregate loading is also still required before layout mutation workflows.
+<span dir="ltr">Cinema and Movie concurrency policies must be decided before exposing their mutable application endpoints</span>. <span dir="ltr">HTTP conflict mapping, client expected-revision contracts, and application retry orchestration are deferred</span>. <span dir="ltr">Complete Auditorium aggregate loading is also still required before layout mutation workflows</span>.
 
 
-Persisted enum values are explicit and stable: CinemaStatus is Inactive=0, Active=1; AuditoriumStatus is Inactive=0, Active=1; SeatType is Standard=0, VIP=1, Accessible=2; and MovieStatus is Inactive=0, Active=1, Archived=2. PostgreSQL check constraints reject values outside these sets.
+<span dir="ltr">Persisted enum values are explicit and stable: CinemaStatus is Inactive=0, Active=1</span>; <span dir="ltr">AuditoriumStatus is Inactive=0, Active=1</span>; <span dir="ltr">SeatType is Standard=0, VIP=1, Accessible=2</span>; <span dir="ltr">and MovieStatus is Inactive=0, Active=1, Archived=2</span>. <span dir="ltr">PostgreSQL check constraints reject values outside these sets</span>.
+
+</div>

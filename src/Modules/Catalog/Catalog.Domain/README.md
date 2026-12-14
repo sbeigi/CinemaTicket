@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Catalog.Domain
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Catalog.Domain</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,15 +8,17 @@
 
 ## درس‌های مرتبط
 
-- [S02 — Aggregate و Invariantهای سالن](Auditoriums/LEARN-S02-aggregates-invariants.fa.md) — [Auditorium.cs](Auditoriums/Auditorium.cs), [Cinema.cs](Cinemas/Cinema.cs), [Movie.cs](Movies/Movie.cs)
-- [S03 — Entity، Value Object و Typed ID](../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md) — [CinemaId.cs](Identifiers/CinemaId.cs), [SeatId.cs](Identifiers/SeatId.cs), [Address.cs](ValueObjects/Address.cs), [SeatNumber.cs](ValueObjects/SeatNumber.cs)
-- [S04 — Domain Event، LayoutVersion و Snapshot](../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md) — [Auditorium.cs](Auditoriums/Auditorium.cs)
-- [S12 — Optimistic Concurrency، Constraint و Query Shape](../Catalog.Infrastructure/Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md) — [Auditorium.cs](Auditoriums/Auditorium.cs)
+- [<span dir="ltr">S02</span> — <span dir="ltr">Aggregate</span> و <span dir="ltr">Invariant</span>های سالن](Auditoriums/LEARN-S02-aggregates-invariants.fa.md) — <span dir="ltr">[Auditorium.cs](Auditoriums/Auditorium.cs)</span>, <span dir="ltr">[Cinema.cs](Cinemas/Cinema.cs)</span>, <span dir="ltr">[Movie.cs](Movies/Movie.cs)</span>
+- [<span dir="ltr">S03</span> — <span dir="ltr">Entity</span>، <span dir="ltr">Value Object</span> و <span dir="ltr">Typed ID</span>](../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S03-entity-value-object-typed-id.fa.md) — <span dir="ltr">[CinemaId.cs](Identifiers/CinemaId.cs)</span>, <span dir="ltr">[SeatId.cs](Identifiers/SeatId.cs)</span>, <span dir="ltr">[Address.cs](ValueObjects/Address.cs)</span>, <span dir="ltr">[SeatNumber.cs](ValueObjects/SeatNumber.cs)</span>
+- [<span dir="ltr">S04</span> — <span dir="ltr">Domain Event</span>، <span dir="ltr">LayoutVersion</span> و <span dir="ltr">Snapshot</span>](../../../BuildingBlocks/CinemaTicket.SharedKernel/Domain/LEARN-S04-domain-events-snapshots.fa.md) — <span dir="ltr">[Auditorium.cs](Auditoriums/Auditorium.cs)</span>
+- [<span dir="ltr">S12</span> — <span dir="ltr">Optimistic Concurrency</span>، <span dir="ltr">Constraint</span> و <span dir="ltr">Query Shape</span>](../Catalog.Infrastructure/Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md) — <span dir="ltr">[Auditorium.cs](Auditoriums/Auditorium.cs)</span>
 
 ## راهنمای پوشه‌های زیر
 
-- [Auditoriums](Auditoriums)
-- [Cinemas](Cinemas)
-- [Identifiers](Identifiers)
-- [Movies](Movies)
-- [ValueObjects](ValueObjects)
+- <span dir="ltr">[Auditoriums](Auditoriums)</span>
+- <span dir="ltr">[Cinemas](Cinemas)</span>
+- <span dir="ltr">[Identifiers](Identifiers)</span>
+- <span dir="ltr">[Movies](Movies)</span>
+- <span dir="ltr">[ValueObjects](ValueObjects)</span>
+
+</div>

@@ -1,25 +1,29 @@
-# Phase 6 — کارایی، مشاهده‌پذیری و بازیابی
+<div dir="rtl" lang="fa">
 
-این راهنما نتیجهٔ پیاده‌سازی و آزمایش واقعی همین repository را توضیح می‌دهد. گزارش اندازه‌گیری‌ها و دستورهای بازتولید در [گزارش کارایی](../performance/LOAD-TEST-REPORT.md) و [runbook](../performance/LOAD-TEST-RUNBOOK.md) است. همهٔ workloadها روی stack موقت PostgreSQL و RabbitMQ اجرا شدند؛ این اعداد ظرفیت production نیستند.
+# <span dir="ltr">Phase 6</span> — کارایی، مشاهده‌پذیری و بازیابی
+
+این راهنما نتیجهٔ پیاده‌سازی و آزمایش واقعی همین <span dir="ltr">repository</span> را توضیح می‌دهد. گزارش اندازه‌گیری‌ها و دستورهای بازتولید در [گزارش کارایی](../performance/LOAD-TEST-REPORT.md) و <span dir="ltr">[runbook](../performance/LOAD-TEST-RUNBOOK.md)</span> است. همهٔ <span dir="ltr">workload</span>ها روی <span dir="ltr">stack</span> موقت <span dir="ltr">PostgreSQL</span> و <span dir="ltr">RabbitMQ</span> اجرا شدند؛ این اعداد ظرفیت <span dir="ltr">production</span> نیستند.
 
 ## مسیرهای کد
 
 | موضوع | فایل‌ها |
 | --- | --- |
-| ثبت ASP.NET، MassTransit، Npgsql و OTLP | `src/Hosts/CinemaTicket.Api/ObservabilityRegistration.cs`, `Program.cs` |
-| Outbox backlog، age و publication metric | `src/BuildingBlocks/CinemaTicket.Infrastructure/Messaging/OutboxPublisher.cs`, `PostgresOutbox.cs` |
-| cleanup پیام‌های منتشرشده | `src/BuildingBlocks/CinemaTicket.Infrastructure/Messaging/OutboxRetentionWorker.cs`, `MessagingRegistration.cs` |
-| backlog و latency در Payments/Fulfillment | `PaymentReconciliationWorker.cs`, `PaymentStore.cs`, `PaymentCapturedConsumer.cs`, `FulfillmentConsumer.cs` |
-| claim و replay رزرو | `src/Modules/Booking/Booking.Infrastructure/BookingStore.cs`, `tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs` |
-| workloadهای تکرارپذیر | `perf/compose.yaml`, `perf/k6/*.js`, `perf/seed.sql` |
+| ثبت <span dir="ltr">ASP.NET</span>، <span dir="ltr">MassTransit</span>، <span dir="ltr">Npgsql</span> و <span dir="ltr">OTLP</span> | <span dir="ltr">`src/Hosts/CinemaTicket.Api/ObservabilityRegistration.cs`</span>, <span dir="ltr">`Program.cs`</span> |
+| <span dir="ltr">Outbox backlog</span>، <span dir="ltr">age</span> و <span dir="ltr">publication metric</span> | <span dir="ltr">`src/BuildingBlocks/CinemaTicket.Infrastructure/Messaging/OutboxPublisher.cs`</span>, <span dir="ltr">`PostgresOutbox.cs`</span> |
+| <span dir="ltr">cleanup</span> پیام‌های منتشرشده | <span dir="ltr">`src/BuildingBlocks/CinemaTicket.Infrastructure/Messaging/OutboxRetentionWorker.cs`</span>, <span dir="ltr">`MessagingRegistration.cs`</span> |
+| <span dir="ltr">backlog</span> و <span dir="ltr">latency</span> در <span dir="ltr">Payments/Fulfillment</span> | <span dir="ltr">`PaymentReconciliationWorker.cs`</span>, <span dir="ltr">`PaymentStore.cs`</span>, <span dir="ltr">`PaymentCapturedConsumer.cs`</span>, <span dir="ltr">`FulfillmentConsumer.cs`</span> |
+| <span dir="ltr">claim</span> و <span dir="ltr">replay</span> رزرو | <span dir="ltr">`src/Modules/Booking/Booking.Infrastructure/BookingStore.cs`</span>, <span dir="ltr">`tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs`</span> |
+| <span dir="ltr">workload</span>های تکرارپذیر | <span dir="ltr">`perf/compose.yaml`</span>, <span dir="ltr">`perf/k6/*.js`</span>, <span dir="ltr">`perf/seed.sql`</span> |
 
-## چرا خواندن claim قبل از INSERT؟
+## چرا خواندن <span dir="ltr">claim</span> قبل از <span dir="ltr">INSERT</span>؟
 
-قبل از تغییر، درخواست replay همان `INSERT ... ON CONFLICT DO NOTHING` را اجرا می‌کرد و سپس نتیجهٔ اصلی را می‌خواند. آزمایش 75,595 replay فقط 71 claim زنده داشت، اما PostgreSQL تعداد 101,900 tuple insert را ثبت کرد و جدول به حدود 19 MiB رسید. مسیر جدید ابتدا claim موجود را با کلید `(actor_id, operation, idempotency_key)` می‌خواند. اگر وجود نداشت، همان INSERT conflict-safe را اجرا می‌کند؛ unique constraint رقابت دو درخواست اول را سریال می‌کند.
+قبل از تغییر، درخواست <span dir="ltr">replay</span> همان <span dir="ltr">`INSERT ... ON CONFLICT DO NOTHING`</span> را اجرا می‌کرد و سپس نتیجهٔ اصلی را می‌خواند. آزمایش 75,<span dir="ltr">595 replay</span> فقط <span dir="ltr">71 claim</span> زنده داشت، اما <span dir="ltr">PostgreSQL</span> تعداد 101,<span dir="ltr">900 tuple insert</span> را ثبت کرد و جدول به حدود <span dir="ltr">19 MiB</span> رسید. مسیر جدید ابتدا <span dir="ltr">claim</span> موجود را با کلید <span dir="ltr">`(actor_id, operation, idempotency_key)`</span> می‌خواند. اگر وجود نداشت، همان <span dir="ltr">INSERT conflict-safe</span> را اجرا می‌کند؛ <span dir="ltr">unique constraint</span> رقابت دو درخواست اول را سریال می‌کند.
 
-تست PostgreSQL برای claim تکمیل‌شده یک trigger نصب می‌کند که هر INSERT مجدد همان کلید را رد کند. replay همچنان همان reservation را برمی‌گرداند. تست concurrent first claim نیز موفق شد. در اندازه‌گیری پس از تغییر، 74,982 replay انجام شد و `n_tup_ins` روی 101,900، تعداد row زنده روی 71، و اندازهٔ relation روی 19,988,480 bytes ماند. p95 از 9.42 به 9.1 ms تغییر کرد؛ این اختلاف کوچک اثبات بهبود latency نیست. شواهد اصلی، حذف write amplification بدون تغییر نتیجهٔ replay است.
+تست <span dir="ltr">PostgreSQL</span> برای <span dir="ltr">claim</span> تکمیل‌شده یک <span dir="ltr">trigger</span> نصب می‌کند که هر <span dir="ltr">INSERT</span> مجدد همان کلید را رد کند. <span dir="ltr">replay</span> همچنان همان <span dir="ltr">reservation</span> را برمی‌گرداند. تست <span dir="ltr">concurrent first claim</span> نیز موفق شد. در اندازه‌گیری پس از تغییر، 74,<span dir="ltr">982 replay</span> انجام شد و <span dir="ltr">`n_tup_ins`</span> روی 101,900، تعداد <span dir="ltr">row</span> زنده روی 71، و اندازهٔ <span dir="ltr">relation</span> روی 19,988,<span dir="ltr">480 bytes</span> ماند. <span dir="ltr">p95</span> از 9.42 به <span dir="ltr">9.1 ms</span> تغییر کرد؛ این اختلاف کوچک اثبات بهبود <span dir="ltr">latency</span> نیست. شواهد اصلی، حذف <span dir="ltr">write amplification</span> بدون تغییر نتیجهٔ <span dir="ltr">replay</span> است.
 
-شکل SQL مربوط به claim در `BookingStore.AcquireIdempotencyClaimAsync`:
+شکل <span dir="ltr">SQL</span> مربوط به <span dir="ltr">claim</span> در <span dir="ltr">`BookingStore.AcquireIdempotencyClaimAsync`</span>:
+
+<div dir="ltr" align="left">
 
 ```sql
 SELECT ...
@@ -34,28 +38,32 @@ VALUES (...)
 ON CONFLICT (actor_id, operation, idempotency_key) DO NOTHING;
 ```
 
-این تغییر claim، reservation، seat links و نتیجهٔ replay را از تراکنش واحد جدا نمی‌کند. در صورت نامشخص بودن commit، شناسهٔ اصلی درخواست همچنان کلید resolve است.
+</div>
+
+این تغییر <span dir="ltr">claim</span>، <span dir="ltr">reservation</span>، <span dir="ltr">seat links</span> و نتیجهٔ <span dir="ltr">replay</span> را از تراکنش واحد جدا نمی‌کند. در صورت نامشخص بودن <span dir="ltr">commit</span>، شناسهٔ اصلی درخواست همچنان کلید <span dir="ltr">resolve</span> است.
 
 ## آزمایش و مشاهده‌پذیری
 
-Compose محدودیت API و PostgreSQL را هر کدام به 2 CPU و 2 GiB memory محدود کرد. k6 از نام service یعنی `http://api:8080` استفاده می‌کند؛ actor و idempotency key برای workloadهای نوشتنی باید بین runها یکتا باشد. جدول نتایج کامل در گزارش است. چند نتیجهٔ نهایی:
+<span dir="ltr">Compose</span> محدودیت <span dir="ltr">API</span> و <span dir="ltr">PostgreSQL</span> را هر کدام به <span dir="ltr">2 CPU</span> و <span dir="ltr">2 GiB memory</span> محدود کرد. <span dir="ltr">k6</span> از نام <span dir="ltr">service</span> یعنی <span dir="ltr">`http://api:8080`</span> استفاده می‌کند؛ <span dir="ltr">actor</span> و <span dir="ltr">idempotency key</span> برای <span dir="ltr">workload</span>های نوشتنی باید بین <span dir="ltr">run</span>ها یکتا باشد. جدول نتایج کامل در گزارش است. چند نتیجهٔ نهایی:
 
-- Read stress با 20 VU و 60 ثانیه: 88,950 درخواست، حدود 1,482 req/s، P50=10.09 ms، P95=34.73 ms و P99=66.11 ms.
-- Read soak با 2 VU و 5 دقیقه: 293,981 درخواست، حدود 980 req/s، P50=1.84 ms، P95=2.80 ms و P99=3.29 ms.
-- 50 رزرو برای seatهای جداگانه همگی موفق شدند. در hot-seat با 5 VU، یک برنده و 47,169 conflict مورد انتظار داشتیم.
-- پنج workload تا Payment Captured و Booking Confirmed کامل شدند؛ P95 این زمان 1.65 ثانیه بود. بررسی SQL پس از workload پنج issuance و دقیقاً یک ticket برای هر seat رزروشده را جداگانه تأیید کرد؛ latency صدور ticket اندازه‌گیری نشد.
-- هنگام hot-seat با 20 VU، نمونه‌گیری PostgreSQL بین صفر تا 9 lock waiter/ungranted lock را نشان داد؛ پس از اجرا deadlock صفر بود.
+- <span dir="ltr">Read stress</span> با <span dir="ltr">20 VU</span> و 60 ثانیه: 88,950 درخواست، حدود 1,<span dir="ltr">482 req/s</span>، <span dir="ltr">P50=10.09 ms</span>، <span dir="ltr">P95=34.73 ms</span> و <span dir="ltr">P99=66.11 ms</span>.
+- <span dir="ltr">Read soak</span> با <span dir="ltr">2 VU</span> و 5 دقیقه: 293,981 درخواست، حدود <span dir="ltr">980 req/s</span>، <span dir="ltr">P50=1.84 ms</span>، <span dir="ltr">P95=2.80 ms</span> و <span dir="ltr">P99=3.29 ms</span>.
+- 50 رزرو برای <span dir="ltr">seat</span>های جداگانه همگی موفق شدند. در <span dir="ltr">hot-seat</span> با <span dir="ltr">5 VU</span>، یک برنده و 47,<span dir="ltr">169 conflict</span> مورد انتظار داشتیم.
+- پنج <span dir="ltr">workload</span> تا <span dir="ltr">Payment Captured</span> و <span dir="ltr">Booking Confirmed</span> کامل شدند؛ <span dir="ltr">P95</span> این زمان 1.65 ثانیه بود. بررسی <span dir="ltr">SQL</span> پس از <span dir="ltr">workload</span> پنج <span dir="ltr">issuance</span> و دقیقاً یک <span dir="ltr">ticket</span> برای هر <span dir="ltr">seat</span> رزروشده را جداگانه تأیید کرد؛ <span dir="ltr">latency</span> صدور <span dir="ltr">ticket</span> اندازه‌گیری نشد.
+- هنگام <span dir="ltr">hot-seat</span> با <span dir="ltr">20 VU</span>، نمونه‌گیری <span dir="ltr">PostgreSQL</span> بین صفر تا <span dir="ltr">9 lock waiter/ungranted lock</span> را نشان داد؛ پس از اجرا <span dir="ltr">deadlock</span> صفر بود.
 
-`ObservabilityRegistration` فقط اگر `OpenTelemetry:Otlp:Endpoint` یک URI معتبر باشد exporter را فعال می‌کند. Sampling پیش‌فرض trace پنج درصد است. `http.route` الگوی route است تا شناسه‌های path به label تبدیل نشوند. Npgsql meter تعداد connectionهای idle/used و مدت query را ثبت می‌کند. Custom meterها تعداد و قدیمی‌ترین سن Outbox حل‌نشده، کارهای reconciliation، و latency مصرف Payment/Fulfillment را می‌دهند. تست runtime واقعی، trace و structured-log batch را به collector محلی رساند و metric endpoint route template و pool را نشان داد. labelهای metric نباید reservation ID، payment ID یا message ID داشته باشند.
+<span dir="ltr">`ObservabilityRegistration`</span> فقط اگر <span dir="ltr">`OpenTelemetry:Otlp:Endpoint`</span> یک <span dir="ltr">URI</span> معتبر باشد <span dir="ltr">exporter</span> را فعال می‌کند. <span dir="ltr">Sampling</span> پیش‌فرض <span dir="ltr">trace</span> پنج درصد است. <span dir="ltr">`http.route`</span> الگوی <span dir="ltr">route</span> است تا شناسه‌های <span dir="ltr">path</span> به <span dir="ltr">label</span> تبدیل نشوند. <span dir="ltr">Npgsql meter</span> تعداد <span dir="ltr">connection</span>های <span dir="ltr">idle/used</span> و مدت <span dir="ltr">query</span> را ثبت می‌کند. <span dir="ltr">Custom meter</span>ها تعداد و قدیمی‌ترین سن <span dir="ltr">Outbox</span> حل‌نشده، کارهای <span dir="ltr">reconciliation</span>، و <span dir="ltr">latency</span> مصرف <span dir="ltr">Payment/Fulfillment</span> را می‌دهند. تست <span dir="ltr">runtime</span> واقعی، <span dir="ltr">trace</span> و <span dir="ltr">structured-log batch</span> را به <span dir="ltr">collector</span> محلی رساند و <span dir="ltr">metric endpoint route template</span> و <span dir="ltr">pool</span> را نشان داد. <span dir="ltr">label</span>های <span dir="ltr">metric</span> نباید <span dir="ltr">reservation ID</span>، <span dir="ltr">payment ID</span> یا <span dir="ltr">message ID</span> داشته باشند.
 
-## Retention و recovery
+## <span dir="ltr">Retention</span> و <span dir="ltr">recovery</span>
 
-`OutboxRetentionWorker` تنها ردیف‌های `published` قدیمی‌تر از 30 روز را، در batch محدود، پاک می‌کند. PostgreSQL clock مرجع زمان است. claimها با `FOR UPDATE SKIP LOCKED` گرفته می‌شوند تا workerهای هم‌زمان روی یک ردیف کار نکنند. `pending`, `processing`, `failed` و Inboxها حذف نمی‌شوند. پاکسازی به طور پیش‌فرض خاموش است و فقط در Compose آزمایش کارایی فعال شده است. تست واقعی PostgreSQL تعداد batch، اجرای تکراری، و باقی‌ماندن پیام‌های ناتمام و Inbox را بررسی کرد.
+<span dir="ltr">`OutboxRetentionWorker`</span> تنها ردیف‌های <span dir="ltr">`published`</span> قدیمی‌تر از 30 روز را، در <span dir="ltr">batch</span> محدود، پاک می‌کند. <span dir="ltr">PostgreSQL clock</span> مرجع زمان است. <span dir="ltr">claim</span>ها با <span dir="ltr">`FOR UPDATE SKIP LOCKED`</span> گرفته می‌شوند تا <span dir="ltr">worker</span>های هم‌زمان روی یک ردیف کار نکنند. <span dir="ltr">`pending`</span>, <span dir="ltr">`processing`</span>, <span dir="ltr">`failed`</span> و <span dir="ltr">Inbox</span>ها حذف نمی‌شوند. پاکسازی به طور پیش‌فرض خاموش است و فقط در <span dir="ltr">Compose</span> آزمایش کارایی فعال شده است. تست واقعی <span dir="ltr">PostgreSQL</span> تعداد <span dir="ltr">batch</span>، اجرای تکراری، و باقی‌ماندن پیام‌های ناتمام و <span dir="ltr">Inbox</span> را بررسی کرد.
 
-آزمایش outage روی RabbitMQ موقت انجام شد: API هنگام خاموش بودن broker یک رزرو ثبت کرد و پیام `Booking.ReservationCreated` در Outbox `pending` ماند. API در همان وضعیت restart شد. پس از راه‌اندازی RabbitMQ، همان `message_id` منتشر شد و همان شناسه یک بار در Fulfillment Inbox دیده شد؛ رزرو durable نیز یکی بود. این تست recovery پیام را ثابت می‌کند، نه از دست‌رفتن acknowledgement تراکنش PostgreSQL.
+آزمایش <span dir="ltr">outage</span> روی <span dir="ltr">RabbitMQ</span> موقت انجام شد: <span dir="ltr">API</span> هنگام خاموش بودن <span dir="ltr">broker</span> یک رزرو ثبت کرد و پیام <span dir="ltr">`Booking.ReservationCreated`</span> در <span dir="ltr">Outbox</span> <span dir="ltr">`pending`</span> ماند. <span dir="ltr">API</span> در همان وضعیت <span dir="ltr">restart</span> شد. پس از راه‌اندازی <span dir="ltr">RabbitMQ</span>، همان <span dir="ltr">`message_id`</span> منتشر شد و همان شناسه یک بار در <span dir="ltr">Fulfillment Inbox</span> دیده شد؛ رزرو <span dir="ltr">durable</span> نیز یکی بود. این تست <span dir="ltr">recovery</span> پیام را ثابت می‌کند، نه از دست‌رفتن <span dir="ltr">acknowledgement</span> تراکنش <span dir="ltr">PostgreSQL</span>.
 
-Inboxها فعلاً بدون TTL می‌مانند. شناسه و fingerprint آن‌ها از برخورد یک پیام دیررس یا استفادهٔ دوباره از همان ID با محتوای دیگر جلوگیری می‌کند. قرارداد RabbitMQ حداکثر عمر redelivery را تعیین نمی‌کند. حذف پس از 30 روز بدون قرارداد replay می‌تواند conflict detection را از بین ببرد؛ پس محدودیت رشد Inbox ثبت شده و هیچ رکوردی پاک نشده است. تست commit-ack loss در PostgreSQL هم اجرا نشد: کانتینر DB ابزار `tc` و قابلیت `NET_ADMIN` ندارد، بنابراین قطع شبکه نمی‌تواند با اطمینان به فاصلهٔ پس از commit و پیش از acknowledgement محدود شود.
+<span dir="ltr">Inbox</span>ها فعلاً بدون <span dir="ltr">TTL</span> می‌مانند. شناسه و <span dir="ltr">fingerprint</span> آن‌ها از برخورد یک پیام دیررس یا استفادهٔ دوباره از همان <span dir="ltr">ID</span> با محتوای دیگر جلوگیری می‌کند. قرارداد <span dir="ltr">RabbitMQ</span> حداکثر عمر <span dir="ltr">redelivery</span> را تعیین نمی‌کند. حذف پس از 30 روز بدون قرارداد <span dir="ltr">replay</span> می‌تواند <span dir="ltr">conflict detection</span> را از بین ببرد؛ پس محدودیت رشد <span dir="ltr">Inbox</span> ثبت شده و هیچ رکوردی پاک نشده است. تست <span dir="ltr">commit-ack loss</span> در <span dir="ltr">PostgreSQL</span> هم اجرا نشد: کانتینر <span dir="ltr">DB</span> ابزار <span dir="ltr">`tc`</span> و قابلیت <span dir="ltr">`NET_ADMIN`</span> ندارد، بنابراین قطع شبکه نمی‌تواند با اطمینان به فاصلهٔ پس از <span dir="ltr">commit</span> و پیش از <span dir="ltr">acknowledgement</span> محدود شود.
 
-## پرسش‌های تمرینی Senior / Tech Lead
+## پرسش‌های تمرینی <span dir="ltr">Senior / Tech Lead</span>
 
-پرسش‌های مصاحبهٔ این فاز در بانک یکپارچهٔ [Senior / Tech Lead / Architect](INTERVIEW-GUIDE.fa.md) دسته‌بندی شده‌اند؛ این راهنمای فاز روی مسیر پیاده‌سازی و شواهد فنی تمرکز دارد.
+پرسش‌های مصاحبهٔ این فاز در بانک یکپارچهٔ <span dir="ltr">[Senior / Tech Lead / Architect](INTERVIEW-GUIDE.fa.md)</span> دسته‌بندی شده‌اند؛ این راهنمای فاز روی مسیر پیاده‌سازی و شواهد فنی تمرکز دارد.
+
+</div>

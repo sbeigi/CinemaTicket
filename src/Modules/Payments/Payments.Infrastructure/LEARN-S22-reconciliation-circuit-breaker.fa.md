@@ -1,33 +1,37 @@
-# S22 | Reconciliation، Gateway Simulator و Circuit Breaker
+<div dir="rtl" lang="fa">
 
-> دوره CinemaTicket — جلسه 22 از ۳۲ | هفته 6 — Payments و Saga | ۴۵–۶۰ دقیقه | سطح Senior / Tech Lead
+# <span dir="ltr">S22</span> | <span dir="ltr">Reconciliation</span>، <span dir="ltr">Gateway Simulator</span> و <span dir="ltr">Circuit Breaker</span>
+
+> دوره <span dir="ltr">CinemaTicket</span> — جلسه 22 از ۳۲ | هفته 6 — <span dir="ltr">Payments</span> و <span dir="ltr">Saga</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md) · [جلسه بعد](../../Fulfillment/Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md)
 
 ## هدف و پیش‌نیاز
 
-پس از این جلسه باید بتوانی «Reconciliation، Gateway Simulator و Circuit Breaker» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: [S21](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md).
+پس از این جلسه باید بتوانی «<span dir="ltr">Reconciliation</span>، <span dir="ltr">Gateway Simulator</span> و <span dir="ltr">Circuit Breaker</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S21](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md)</span>.
 
 ## مسیر مطالعه سورس
 
-1. **نقطه شروع:** [PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs) — عبارت جست‌وجو: `public bool TryEnter`
-2. [PaymentStore.cs](PaymentStore.cs)
-3. [SimulatedGateways.cs](SimulatedGateways.cs)
-4. [GatewayWebhook.cs](GatewayWebhook.cs)
-5. [PaymentIntent.cs](../Payments.Domain/PaymentIntent.cs)
-6. [PHASE-04-PAYMENTS.fa.md](../../../../docs/education/PHASE-04-PAYMENTS.fa.md)
+1. **نقطه شروع:** <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public bool TryEnter`</span>
+2. <span dir="ltr">[PaymentStore.cs](PaymentStore.cs)</span>
+3. <span dir="ltr">[SimulatedGateways.cs](SimulatedGateways.cs)</span>
+4. <span dir="ltr">[GatewayWebhook.cs](GatewayWebhook.cs)</span>
+5. <span dir="ltr">[PaymentIntent.cs](../Payments.Domain/PaymentIntent.cs)</span>
+6. <span dir="ltr">[PHASE-04-PAYMENTS.fa.md](../../../../docs/education/PHASE-04-PAYMENTS.fa.md)</span>
 
-## تحلیل پیاده‌سازی و Trade-off
+## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
 
-`PaymentStore` کار due را با lease/fence claim و attempt پایدار را پیش از external call ذخیره می‌کند. Reconciliation Worker با timeout محدود همان operation را به شبیه‌ساز می‌فرستد. پاسخ Unknown job را با backoff به آینده منتقل می‌کند؛ Capture با Outbox در commit محلی ثبت می‌شود. Webhook نیز باید identity معتبر و مسیر durable داشته باشد.
+<span dir="ltr">`PaymentStore`</span> کار <span dir="ltr">due</span> را با <span dir="ltr">lease/fence claim</span> و <span dir="ltr">attempt</span> پایدار را پیش از <span dir="ltr">external call</span> ذخیره می‌کند. <span dir="ltr">Reconciliation Worker</span> با <span dir="ltr">timeout</span> محدود همان <span dir="ltr">operation</span> را به شبیه‌ساز می‌فرستد. پاسخ <span dir="ltr">Unknown job</span> را با <span dir="ltr">backoff</span> به آینده منتقل می‌کند؛ <span dir="ltr">Capture</span> با <span dir="ltr">Outbox</span> در <span dir="ltr">commit</span> محلی ثبت می‌شود. <span dir="ltr">Webhook</span> نیز باید <span dir="ltr">identity</span> معتبر و مسیر <span dir="ltr">durable</span> داشته باشد.
 
-Circuit registry در process با lock کوتاه کار می‌کند. Closed عبور می‌دهد، Open تا cooldown مانع تماس می‌شود و Half-open یک probe می‌پذیرد. `AbandonProbe` در shutdown از گیرکردن probe جلوگیری می‌کند. Breaker حفاظت بار است، نه تضمین عدم charge تکراری؛ operation identity و reconciliation مرز safety هستند.
+<span dir="ltr">Circuit registry</span> در <span dir="ltr">process</span> با <span dir="ltr">lock</span> کوتاه کار می‌کند. <span dir="ltr">Closed</span> عبور می‌دهد، <span dir="ltr">Open</span> تا <span dir="ltr">cooldown</span> مانع تماس می‌شود و <span dir="ltr">Half-open</span> یک <span dir="ltr">probe</span> می‌پذیرد. <span dir="ltr">`AbandonProbe`</span> در <span dir="ltr">shutdown</span> از گیرکردن <span dir="ltr">probe</span> جلوگیری می‌کند. <span dir="ltr">Breaker</span> حفاظت بار است، نه تضمین عدم <span dir="ltr">charge</span> تکراری؛ <span dir="ltr">operation identity</span> و <span dir="ltr">reconciliation</span> مرز <span dir="ltr">safety</span> هستند.
 
-جایگزین Polly ممکن است رفتار policy را ساده کند، اما در این آزمایشگاه state صریح برای مطالعه و تست قابل مشاهده است.
+جایگزین <span dir="ltr">Polly</span> ممکن است رفتار <span dir="ltr">policy</span> را ساده کند، اما در این آزمایشگاه <span dir="ltr">state</span> صریح برای مطالعه و تست قابل مشاهده است.
 
 ## قطعه‌ای از سورس
 
-گزیده واقعی از [PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs) در ZIP مبنا؛ شماره خطوط 19–30 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+گزیده واقعی از <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 19–30 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+
+<div dir="ltr" align="left">
 
 ```csharp
 public bool TryEnter(int gatewayIndex, DateTimeOffset now)
@@ -44,48 +48,56 @@ public bool TryEnter(int gatewayIndex, DateTimeOffset now)
     }
 ```
 
+</div>
+
 ## آزمایش و تمرین عملی
 
-تست‌های GatewayCircuitRegistry را اجرا کن و با زمان مصنوعی Closed/Open/Half-open را ترسیم کن. تست webhook مربوط به Unknown را بخوان و بررسی کن retry با همان attempt و operation انجام می‌شود.
+تست‌های <span dir="ltr">GatewayCircuitRegistry</span> را اجرا کن و با زمان مصنوعی <span dir="ltr">Closed/Open/Half-open</span> را ترسیم کن. تست <span dir="ltr">webhook</span> مربوط به <span dir="ltr">Unknown</span> را بخوان و بررسی کن <span dir="ltr">retry</span> با همان <span dir="ltr">attempt</span> و <span dir="ltr">operation</span> انجام می‌شود.
 
-**معیار مشاهده/پذیرش تمرین:** فقط یک half-open probe در registry محلی مجاز باشد و shutdown probe را آزاد کند.
+**معیار مشاهده/پذیرش تمرین:** فقط یک <span dir="ltr">half-open probe</span> در <span dir="ltr">registry</span> محلی مجاز باشد و <span dir="ltr">shutdown probe</span> را آزاد کند.
 
 ### تست‌های مرجع
 
-- [GatewayCircuitRegistryTests.cs](../../../../tests/CinemaTicket.UnitTests/Payments/GatewayCircuitRegistryTests.cs)
-- [PaymentPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentPostgresTests.cs)
+- <span dir="ltr">[GatewayCircuitRegistryTests.cs](../../../../tests/CinemaTicket.UnitTests/Payments/GatewayCircuitRegistryTests.cs)</span>
+- <span dir="ltr">[PaymentPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentPostgresTests.cs)</span>
 
-از ریشه Repository (پس از restore/build و آماده‌سازی زیرساخت لازم طبق [Development-Database.md](../../../../docs/Development-Database.md)):
+از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+
+<div dir="ltr" align="left">
 
 ```bash
 dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName~GatewayCircuitRegistryTests"
 dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualifiedName~PaymentPostgresTests"
 ```
 
-برای تست‌های Database/Messaging ابتدا `CINEMATICKET_TEST_CONNECTION_STRING` و در صورت نیاز `Messaging__Uri` را فقط به سرویس‌های disposable اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+</div>
+
+برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
 
 ## سؤال مصاحبه
 
-**سؤال:** آیا Circuit Breaker باید نتیجه Unknown را به Declined تبدیل کند؟
+**سؤال:** آیا <span dir="ltr">Circuit Breaker</span> باید نتیجه <span dir="ltr">Unknown</span> را به <span dir="ltr">Declined</span> تبدیل کند؟
 
 <details>
 <summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
 
-خیر؛ صرفاً تماس جدید را محدود می‌کند و وضعیت نامعلوم همچنان باید reconcile شود.
+خیر؛ صرفاً تماس جدید را محدود می‌کند و وضعیت نامعلوم همچنان باید <span dir="ltr">reconcile</span> شود.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام invariant یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
 
 ## محدودیت و نکته احتیاط
 
-Breaker process-local است و هماهنگی سراسری چند replica را تضمین نمی‌کند.
+<span dir="ltr">Breaker process-local</span> است و هماهنگی سراسری چند <span dir="ltr">replica</span> را تضمین نمی‌کند.
 
 ## معیار پایان جلسه
 
 - [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
 - [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
 - [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا failure mode را می‌شناسم.
+- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
 
 یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+
+</div>

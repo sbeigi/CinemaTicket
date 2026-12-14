@@ -1,31 +1,35 @@
-# S13 | Idempotency Key، Scope و Fingerprint
+<div dir="rtl" lang="fa">
 
-> دوره CinemaTicket — جلسه 13 از ۳۲ | هفته 4 — Idempotency و Coordination | ۴۵–۶۰ دقیقه | سطح Senior / Tech Lead
+# <span dir="ltr">S13</span> | <span dir="ltr">Idempotency Key</span>، <span dir="ltr">Scope</span> و <span dir="ltr">Fingerprint</span>
+
+> دوره <span dir="ltr">CinemaTicket</span> — جلسه 13 از ۳۲ | هفته 4 — <span dir="ltr">Idempotency</span> و <span dir="ltr">Coordination</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md) · [جلسه بعد](LEARN-S14-durable-claim-replay.fa.md)
 
 ## هدف و پیش‌نیاز
 
-پس از این جلسه باید بتوانی «Idempotency Key، Scope و Fingerprint» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: [S12](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md).
+پس از این جلسه باید بتوانی «<span dir="ltr">Idempotency Key</span>، <span dir="ltr">Scope</span> و <span dir="ltr">Fingerprint</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S12](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S12-optimistic-concurrency.fa.md)</span>.
 
 ## مسیر مطالعه سورس
 
-1. **نقطه شروع:** [BookingStore.cs](BookingStore.cs) — عبارت جست‌وجو: `var fingerprint = BookingIdempotency.ComputeFingerprint`
-2. [BookingContracts.cs](../Booking.Application/BookingContracts.cs)
-3. [BookingDbContext.cs](BookingDbContext.cs)
-4. [PHASE-02-IDEMPOTENCY.fa.md](../../../../docs/education/PHASE-02-IDEMPOTENCY.fa.md)
+1. **نقطه شروع:** <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`var fingerprint = BookingIdempotency.ComputeFingerprint`</span>
+2. <span dir="ltr">[BookingContracts.cs](../Booking.Application/BookingContracts.cs)</span>
+3. <span dir="ltr">[BookingDbContext.cs](BookingDbContext.cs)</span>
+4. <span dir="ltr">[PHASE-02-IDEMPOTENCY.fa.md](../../../../docs/education/PHASE-02-IDEMPOTENCY.fa.md)</span>
 
-## تحلیل پیاده‌سازی و Trade-off
+## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
 
-Idempotency یعنی retry همان عملیات منطقی اثر تازه ایجاد نکند. کلید در این پروژه `(actor_id, operation, idempotency_key)` است؛ actor دیگر می‌تواند همان key را مستقل استفاده کند. Fingerprint نسخه‌دار از screening و مجموعه مرتب‌شده seatها ساخته می‌شود. یک کلید با payload متفاوت در همان scope باید conflict بدهد.
+<span dir="ltr">Idempotency</span> یعنی <span dir="ltr">retry</span> همان عملیات منطقی اثر تازه ایجاد نکند. کلید در این پروژه <span dir="ltr">`(actor_id, operation, idempotency_key)`</span> است؛ <span dir="ltr">actor</span> دیگر می‌تواند همان <span dir="ltr">key</span> را مستقل استفاده کند. <span dir="ltr">Fingerprint</span> نسخه‌دار از <span dir="ltr">screening</span> و مجموعه مرتب‌شده <span dir="ltr">seat</span>ها ساخته می‌شود. یک کلید با <span dir="ltr">payload</span> متفاوت در همان <span dir="ltr">scope</span> باید <span dir="ltr">conflict</span> بدهد.
 
-ذخیره پاسخ اولیه مهم است: replay بعد از تغییر وضعیت رزرو، snapshot موفق اولیه را برمی‌گرداند نه وضعیت جاری. GET رزرو برای وضعیت فعلی است. خواندن claim موجود قبل از INSERT در Phase 6 write amplification replay را کاهش داده، ولی نخستین درخواست هنوز از unique constraint محافظت می‌شود.
+ذخیره پاسخ اولیه مهم است: <span dir="ltr">replay</span> بعد از تغییر وضعیت رزرو، <span dir="ltr">snapshot</span> موفق اولیه را برمی‌گرداند نه وضعیت جاری. <span dir="ltr">GET</span> رزرو برای وضعیت فعلی است. خواندن <span dir="ltr">claim</span> موجود قبل از <span dir="ltr">INSERT</span> در <span dir="ltr">Phase 6 write amplification replay</span> را کاهش داده، ولی نخستین درخواست هنوز از <span dir="ltr">unique constraint</span> محافظت می‌شود.
 
-Idempotency با cache response صرف فرق دارد: cache جدا از business write ممکن است در crash میان commit و cache write خالی بماند.
+<span dir="ltr">Idempotency</span> با <span dir="ltr">cache response</span> صرف فرق دارد: <span dir="ltr">cache</span> جدا از <span dir="ltr">business write</span> ممکن است در <span dir="ltr">crash</span> میان <span dir="ltr">commit</span> و <span dir="ltr">cache write</span> خالی بماند.
 
 ## قطعه‌ای از سورس
 
-گزیده واقعی از [BookingStore.cs](BookingStore.cs) در ZIP مبنا؛ شماره خطوط 146–157 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+گزیده واقعی از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 146–157 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+
+<div dir="ltr" align="left">
 
 ```csharp
 var fingerprint = BookingIdempotency.ComputeFingerprint(screeningId, orderedSeatIds);
@@ -42,48 +46,56 @@ try
 catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
 ```
 
+</div>
+
 ## آزمایش و تمرین عملی
 
-با دو Actor متفاوت همان key را روی صندلی‌های مجزا استفاده کن. سپس با actor اول همان key و seat متفاوت بفرست و conflict را ثبت کن. همان key با ترتیب معکوس همان مجموعه را نیز مقایسه کن.
+با دو <span dir="ltr">Actor</span> متفاوت همان <span dir="ltr">key</span> را روی صندلی‌های مجزا استفاده کن. سپس با <span dir="ltr">actor</span> اول همان <span dir="ltr">key</span> و <span dir="ltr">seat</span> متفاوت بفرست و <span dir="ltr">conflict</span> را ثبت کن. همان <span dir="ltr">key</span> با ترتیب معکوس همان مجموعه را نیز مقایسه کن.
 
-**معیار مشاهده/پذیرش تمرین:** actor متفاوت scope مستقل داشته باشد؛ fingerprint متفاوت در همان scope رد و ترتیب معکوس همان seat set قابل replay باشد.
+**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">actor</span> متفاوت <span dir="ltr">scope</span> مستقل داشته باشد؛ <span dir="ltr">fingerprint</span> متفاوت در همان <span dir="ltr">scope</span> رد و ترتیب معکوس همان <span dir="ltr">seat set</span> قابل <span dir="ltr">replay</span> باشد.
 
 ### تست‌های مرجع
 
-- [ReservationIdempotencyTests.cs](../../../../tests/CinemaTicket.UnitTests/Booking/ReservationIdempotencyTests.cs)
-- [BookingIdempotencyPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingIdempotencyPostgresTests.cs)
+- <span dir="ltr">[ReservationIdempotencyTests.cs](../../../../tests/CinemaTicket.UnitTests/Booking/ReservationIdempotencyTests.cs)</span>
+- <span dir="ltr">[BookingIdempotencyPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingIdempotencyPostgresTests.cs)</span>
 
-از ریشه Repository (پس از restore/build و آماده‌سازی زیرساخت لازم طبق [Development-Database.md](../../../../docs/Development-Database.md)):
+از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+
+<div dir="ltr" align="left">
 
 ```bash
 dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName~ReservationIdempotencyTests"
 dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualifiedName~BookingIdempotencyPostgresTests"
 ```
 
-برای تست‌های Database/Messaging ابتدا `CINEMATICKET_TEST_CONNECTION_STRING` و در صورت نیاز `Messaging__Uri` را فقط به سرویس‌های disposable اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+</div>
+
+برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
 
 ## سؤال مصاحبه
 
-**سؤال:** چرا hash payload به تنهایی کلید عملیات نیست؟
+**سؤال:** چرا <span dir="ltr">hash payload</span> به تنهایی کلید عملیات نیست؟
 
 <details>
 <summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
 
-دو درخواست عمدی با payload برابر می‌توانند عملیات مستقل باشند؛ کلید caller هویت intent را مشخص می‌کند و fingerprint صحت reuse را می‌سنجد.
+دو درخواست عمدی با <span dir="ltr">payload</span> برابر می‌توانند عملیات مستقل باشند؛ کلید <span dir="ltr">caller</span> هویت <span dir="ltr">intent</span> را مشخص می‌کند و <span dir="ltr">fingerprint</span> صحت <span dir="ltr">reuse</span> را می‌سنجد.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام invariant یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
 
 ## محدودیت و نکته احتیاط
 
-TTL فعلی idempotency رزرو محدود است؛ تضمین replay همیشگی نیست.
+<span dir="ltr">TTL</span> فعلی <span dir="ltr">idempotency</span> رزرو محدود است؛ تضمین <span dir="ltr">replay</span> همیشگی نیست.
 
 ## معیار پایان جلسه
 
 - [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
 - [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
 - [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا failure mode را می‌شناسم.
+- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
 
 یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+
+</div>

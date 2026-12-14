@@ -1,14 +1,18 @@
-# راهنمای آموزشی · Persistence
+<div dir="rtl" lang="fa">
 
-در این بخش، ذخیرهٔ بلیت و نتیجهٔ صدور به‌عنوان بخشی از تکمیل خرید را از مدل ذخیره‌سازی تا طرح دیتابیس ماژول Ticketing دنبال کنید.
+# راهنمای آموزشی · <span dir="ltr">Persistence</span>
+
+در این بخش، ذخیرهٔ بلیت و نتیجهٔ صدور به‌عنوان بخشی از تکمیل خرید را از مدل ذخیره‌سازی تا طرح دیتابیس ماژول <span dir="ltr">Ticketing</span> دنبال کنید.
 
 [برنامهٔ کامل دوره](../../../../../LEARNING.fa.md)
 
 ## درس‌های مرتبط
 
-- [S08 — EF Core Mapping و Migration مستقل](../../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
-- [S24 — Ticketing، Refund و بازیابی بعد از اثر خارجی](../../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
+- [<span dir="ltr">S08</span> — <span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل](../../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)
+- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md)
 
 ## راهنمای پوشه‌های زیر
 
-- [Migrations](Migrations)
+- <span dir="ltr">[Migrations](Migrations)</span>
+
+</div>

@@ -1,31 +1,35 @@
-# S09 | MVCC و Isolation Level در PostgreSQL
+<div dir="rtl" lang="fa">
 
-> دوره CinemaTicket — جلسه 09 از ۳۲ | هفته 3 — PostgreSQL و Concurrency | ۴۵–۶۰ دقیقه | سطح Senior / Tech Lead
+# <span dir="ltr">S09</span> | <span dir="ltr">MVCC</span> و <span dir="ltr">Isolation Level</span> در <span dir="ltr">PostgreSQL</span>
+
+> دوره <span dir="ltr">CinemaTicket</span> — جلسه 09 از ۳۲ | هفته 3 — <span dir="ltr">PostgreSQL</span> و <span dir="ltr">Concurrency</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md) · [جلسه بعد](LEARN-S10-row-locks-deadlocks.fa.md)
 
 ## هدف و پیش‌نیاز
 
-پس از این جلسه باید بتوانی «MVCC و Isolation Level در PostgreSQL» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: [S08](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md).
+پس از این جلسه باید بتوانی «<span dir="ltr">MVCC</span> و <span dir="ltr">Isolation Level</span> در <span dir="ltr">PostgreSQL</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S08](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md)</span>.
 
 ## مسیر مطالعه سورس
 
-1. **نقطه شروع:** [BookingStore.cs](BookingStore.cs) — عبارت جست‌وجو: `var orderedSeatIds = seatIds.Order().ToArray();`
-2. [BookingDbContext.cs](BookingDbContext.cs)
-3. [Reservation.cs](../Booking.Domain/Reservation.cs)
-4. [PHASE-01-BOOKING.fa.md](../../../../docs/education/PHASE-01-BOOKING.fa.md)
+1. **نقطه شروع:** <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`var orderedSeatIds = seatIds.Order().ToArray();`</span>
+2. <span dir="ltr">[BookingDbContext.cs](BookingDbContext.cs)</span>
+3. <span dir="ltr">[Reservation.cs](../Booking.Domain/Reservation.cs)</span>
+4. <span dir="ltr">[PHASE-01-BOOKING.fa.md](../../../../docs/education/PHASE-01-BOOKING.fa.md)</span>
 
-## تحلیل پیاده‌سازی و Trade-off
+## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
 
-در PostgreSQL، MVCC امکان خواندن نسخه commit‌شده مناسب snapshot را فراهم می‌کند؛ در Read Committed هر statement snapshot جدید دارد. این سطح به‌تنهایی check-then-act را اتمیک نمی‌کند. مسیر رزرو پس از claim، ردیف‌های مورد نظر را قفل و شرط availability را هنگام update دوباره کنترل می‌کند.
+در <span dir="ltr">PostgreSQL</span>، <span dir="ltr">MVCC</span> امکان خواندن نسخه <span dir="ltr">commit</span>‌شده مناسب <span dir="ltr">snapshot</span> را فراهم می‌کند؛ در <span dir="ltr">Read Committed</span> هر <span dir="ltr">statement snapshot</span> جدید دارد. این سطح به‌تنهایی <span dir="ltr">check-then-act</span> را اتمیک نمی‌کند. مسیر رزرو پس از <span dir="ltr">claim</span>، ردیف‌های مورد نظر را قفل و شرط <span dir="ltr">availability</span> را هنگام <span dir="ltr">update</span> دوباره کنترل می‌کند.
 
-وقتی تراکنش دوم روی قفل منتظر می‌ماند، پس از commit اول در Read Committed نسخه به‌روز ردیف را می‌بیند و Hold نامعتبر را رد می‌کند. زمان انقضا بعد از انتظار قفل از ساعت دیتابیس گرفته می‌شود. Serializable جایگزین ممکن است اما serialization failure نیازمند retry کامل تراکنش است.
+وقتی تراکنش دوم روی قفل منتظر می‌ماند، پس از <span dir="ltr">commit</span> اول در <span dir="ltr">Read Committed</span> نسخه به‌روز ردیف را می‌بیند و <span dir="ltr">Hold</span> نامعتبر را رد می‌کند. زمان انقضا بعد از انتظار قفل از ساعت دیتابیس گرفته می‌شود. <span dir="ltr">Serializable</span> جایگزین ممکن است اما <span dir="ltr">serialization failure</span> نیازمند <span dir="ltr">retry</span> کامل تراکنش است.
 
-تفاوت isolation با atomicity را تفکیک کن: isolation رفتار رقابت است؛ atomicity تضمین همه یا هیچ writeهای همان transaction.
+تفاوت <span dir="ltr">isolation</span> با <span dir="ltr">atomicity</span> را تفکیک کن: <span dir="ltr">isolation</span> رفتار رقابت است؛ <span dir="ltr">atomicity</span> تضمین همه یا هیچ <span dir="ltr">write</span>های همان <span dir="ltr">transaction</span>.
 
 ## قطعه‌ای از سورس
 
-گزیده واقعی از [BookingStore.cs](BookingStore.cs) در ZIP مبنا؛ شماره خطوط 145–160 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+گزیده واقعی از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 145–160 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+
+<div dir="ltr" align="left">
 
 ```csharp
 var orderedSeatIds = seatIds.Order().ToArray();
@@ -46,47 +50,55 @@ catch (PostgresException exception) when (exception.SqlState == PostgresErrorCod
     return Result<ReservationDto>.Failure(new Error("Booking.Idempotency.Busy", "The idempotency request is currently busy. Retry shortly.", ErrorType.Unavailable));
 ```
 
+</div>
+
 ## آزمایش و تمرین عملی
 
-در دو session روی DB disposable، یک صندلی موجود را با SELECT ... FOR NO KEY UPDATE قفل کن؛ session دوم را منتظر بگذار. اول rollback کن و رفتار دوم را مشاهده کن؛ آزمایش را با commit تغییر وضعیت تکرار کن.
+در دو <span dir="ltr">session</span> روی <span dir="ltr">DB disposable</span>، یک صندلی موجود را با <span dir="ltr">SELECT</span> ... <span dir="ltr">FOR NO KEY UPDATE</span> قفل کن؛ <span dir="ltr">session</span> دوم را منتظر بگذار. اول <span dir="ltr">rollback</span> کن و رفتار دوم را مشاهده کن؛ آزمایش را با <span dir="ltr">commit</span> تغییر وضعیت تکرار کن.
 
-**معیار مشاهده/پذیرش تمرین:** session دوم منتظر lock بماند و بعد از پایان تراکنش اول نسخه معتبر جاری را ببیند.
+**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">session</span> دوم منتظر <span dir="ltr">lock</span> بماند و بعد از پایان تراکنش اول نسخه معتبر جاری را ببیند.
 
 ### تست‌های مرجع
 
-- [BookingPostgresConcurrencyTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs)
-- [BookingConcurrencyExperiment.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingConcurrencyExperiment.cs)
+- <span dir="ltr">[BookingPostgresConcurrencyTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs)</span>
+- <span dir="ltr">[BookingConcurrencyExperiment.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingConcurrencyExperiment.cs)</span>
 
-از ریشه Repository (پس از restore/build و آماده‌سازی زیرساخت لازم طبق [Development-Database.md](../../../../docs/Development-Database.md)):
+از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+
+<div dir="ltr" align="left">
 
 ```bash
 dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualifiedName~BookingPostgresConcurrencyTests"
 ```
 
-برای تست‌های Database/Messaging ابتدا `CINEMATICKET_TEST_CONNECTION_STRING` و در صورت نیاز `Messaging__Uri` را فقط به سرویس‌های disposable اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+</div>
+
+برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
 
 ## سؤال مصاحبه
 
-**سؤال:** چرا Read Committed به‌تنهایی از double booking جلوگیری نمی‌کند؟
+**سؤال:** چرا <span dir="ltr">Read Committed</span> به‌تنهایی از <span dir="ltr">double booking</span> جلوگیری نمی‌کند؟
 
 <details>
 <summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
 
-هر دو تراکنش ممکن است پیش از write یک وضعیت available ببینند؛ قفل یا update شرطی و بررسی row count لازم است.
+هر دو تراکنش ممکن است پیش از <span dir="ltr">write</span> یک وضعیت <span dir="ltr">available</span> ببینند؛ قفل یا <span dir="ltr">update</span> شرطی و بررسی <span dir="ltr">row count</span> لازم است.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام invariant یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
 
 ## محدودیت و نکته احتیاط
 
-آزمایش دستی باید در transaction کوتاه و با ROLLBACK/COMMIT صریح پایان یابد.
+آزمایش دستی باید در <span dir="ltr">transaction</span> کوتاه و با <span dir="ltr">ROLLBACK/COMMIT</span> صریح پایان یابد.
 
 ## معیار پایان جلسه
 
 - [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
 - [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
 - [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا failure mode را می‌شناسم.
+- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
 
 یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+
+</div>

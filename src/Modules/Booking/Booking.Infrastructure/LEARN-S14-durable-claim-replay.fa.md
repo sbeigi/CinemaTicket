@@ -1,31 +1,35 @@
-# S14 | Durable Claim، Retry و Commit Uncertainty
+<div dir="rtl" lang="fa">
 
-> دوره CinemaTicket — جلسه 14 از ۳۲ | هفته 4 — Idempotency و Coordination | ۴۵–۶۰ دقیقه | سطح Senior / Tech Lead
+# <span dir="ltr">S14</span> | <span dir="ltr">Durable Claim</span>، <span dir="ltr">Retry</span> و <span dir="ltr">Commit Uncertainty</span>
+
+> دوره <span dir="ltr">CinemaTicket</span> — جلسه 14 از ۳۲ | هفته 4 — <span dir="ltr">Idempotency</span> و <span dir="ltr">Coordination</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](LEARN-S13-idempotency-fingerprint.fa.md) · [جلسه بعد](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S15-lease-fencing.fa.md)
 
 ## هدف و پیش‌نیاز
 
-پس از این جلسه باید بتوانی «Durable Claim، Retry و Commit Uncertainty» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: [S13](LEARN-S13-idempotency-fingerprint.fa.md).
+پس از این جلسه باید بتوانی «<span dir="ltr">Durable Claim</span>، <span dir="ltr">Retry</span> و <span dir="ltr">Commit Uncertainty</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S13](LEARN-S13-idempotency-fingerprint.fa.md)</span>.
 
 ## مسیر مطالعه سورس
 
-1. **نقطه شروع:** [BookingStore.cs](BookingStore.cs) — عبارت جست‌وجو: `private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync`
-2. [BookingDbContext.cs](BookingDbContext.cs)
-3. [BookingExpirationWorker.cs](BookingExpirationWorker.cs)
-4. [PHASE-02-IDEMPOTENCY.fa.md](../../../../docs/education/PHASE-02-IDEMPOTENCY.fa.md)
+1. **نقطه شروع:** <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync`</span>
+2. <span dir="ltr">[BookingDbContext.cs](BookingDbContext.cs)</span>
+3. <span dir="ltr">[BookingExpirationWorker.cs](BookingExpirationWorker.cs)</span>
+4. <span dir="ltr">[PHASE-02-IDEMPOTENCY.fa.md](../../../../docs/education/PHASE-02-IDEMPOTENCY.fa.md)</span>
 
-## تحلیل پیاده‌سازی و Trade-off
+## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
 
-اگر claim موجود نیست، INSERT ... ON CONFLICT DO NOTHING با کلید یکتا رقابت درخواست‌های نخستین را serialize می‌کند. پس از آن claim خوانده و fingerprint مقایسه می‌شود. lock_timeout محدود برای claim باعث Busy قابل retry می‌شود؛ باقیمانده رزرو در همان transaction ادامه دارد. claim نیمه‌تمام و اثر کسب‌وکار نباید مستقل commit شوند.
+اگر <span dir="ltr">claim</span> موجود نیست، <span dir="ltr">INSERT</span> ... <span dir="ltr">ON CONFLICT DO NOTHING</span> با کلید یکتا رقابت درخواست‌های نخستین را <span dir="ltr">serialize</span> می‌کند. پس از آن <span dir="ltr">claim</span> خوانده و <span dir="ltr">fingerprint</span> مقایسه می‌شود. <span dir="ltr">lock_timeout</span> محدود برای <span dir="ltr">claim</span> باعث <span dir="ltr">Busy</span> قابل <span dir="ltr">retry</span> می‌شود؛ باقیمانده رزرو در همان <span dir="ltr">transaction</span> ادامه دارد. <span dir="ltr">claim</span> نیمه‌تمام و اثر کسب‌وکار نباید مستقل <span dir="ltr">commit</span> شوند.
 
-در commit uncertainty ممکن است server commit کرده اما client پاسخ دریافت نکرده باشد. retry با همان key و fingerprint می‌تواند نتیجه durable را بازیابی کند. این تضمین در محدوده نگهداری claim است؛ تغییر key یا retry پس از expiry تضمین مشابه ندارد. Cleanup فقط رکوردهای واجد شرایط را batch حذف می‌کند.
+در <span dir="ltr">commit uncertainty</span> ممکن است <span dir="ltr">server commit</span> کرده اما <span dir="ltr">client</span> پاسخ دریافت نکرده باشد. <span dir="ltr">retry</span> با همان <span dir="ltr">key</span> و <span dir="ltr">fingerprint</span> می‌تواند نتیجه <span dir="ltr">durable</span> را بازیابی کند. این تضمین در محدوده نگهداری <span dir="ltr">claim</span> است؛ تغییر <span dir="ltr">key</span> یا <span dir="ltr">retry</span> پس از <span dir="ltr">expiry</span> تضمین مشابه ندارد. <span dir="ltr">Cleanup</span> فقط رکوردهای واجد شرایط را <span dir="ltr">batch</span> حذف می‌کند.
 
-Read-first optimization هزینه SELECT در cold path دارد؛ مزیت اندازه‌گیری‌شده حذف INSERT تکراری در replay است، نه افزایش قطعی latency.
+<span dir="ltr">Read-first optimization</span> هزینه <span dir="ltr">SELECT</span> در <span dir="ltr">cold path</span> دارد؛ مزیت اندازه‌گیری‌شده حذف <span dir="ltr">INSERT</span> تکراری در <span dir="ltr">replay</span> است، نه افزایش قطعی <span dir="ltr">latency</span>.
 
 ## قطعه‌ای از سورس
 
-گزیده واقعی از [BookingStore.cs](BookingStore.cs) در ZIP مبنا؛ شماره خطوط 380–398 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+گزیده واقعی از <span dir="ltr">[BookingStore.cs](BookingStore.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 380–398 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+
+<div dir="ltr" align="left">
 
 ```csharp
 private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync(string actorId, string key, byte[] fingerprint, CancellationToken token)
@@ -49,48 +53,56 @@ private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync(st
 
 ```
 
+</div>
+
 ## آزمایش و تمرین عملی
 
-تست trigger رد INSERT برای replay را بخوان و اجرا کن. سپس دو درخواست هم‌زمان با همان key ایجاد کن و تعداد reservation/outbox و response identity را بررسی کن. قطع پاسخ client را صرفاً به عنوان شبیه‌سازی timeout گزارش کن، نه fault قطعی commit ACK.
+تست <span dir="ltr">trigger</span> رد <span dir="ltr">INSERT</span> برای <span dir="ltr">replay</span> را بخوان و اجرا کن. سپس دو درخواست هم‌زمان با همان <span dir="ltr">key</span> ایجاد کن و تعداد <span dir="ltr">reservation/outbox</span> و <span dir="ltr">response identity</span> را بررسی کن. قطع پاسخ <span dir="ltr">client</span> را صرفاً به عنوان شبیه‌سازی <span dir="ltr">timeout</span> گزارش کن، نه <span dir="ltr">fault</span> قطعی <span dir="ltr">commit ACK</span>.
 
-**معیار مشاهده/پذیرش تمرین:** برای همان key تنها یک رزرو و یک event ایجاد شود؛ test trigger عدم INSERT مجدد را اثبات کند.
+**معیار مشاهده/پذیرش تمرین:** برای همان <span dir="ltr">key</span> تنها یک رزرو و یک <span dir="ltr">event</span> ایجاد شود؛ <span dir="ltr">test trigger</span> عدم <span dir="ltr">INSERT</span> مجدد را اثبات کند.
 
 ### تست‌های مرجع
 
-- [BookingIdempotencyPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingIdempotencyPostgresTests.cs)
-- [BookingPostgresConcurrencyTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs)
-- [BookingPhase2MigrationTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPhase2MigrationTests.cs)
+- <span dir="ltr">[BookingIdempotencyPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingIdempotencyPostgresTests.cs)</span>
+- <span dir="ltr">[BookingPostgresConcurrencyTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPostgresConcurrencyTests.cs)</span>
+- <span dir="ltr">[BookingPhase2MigrationTests.cs](../../../../tests/CinemaTicket.IntegrationTests/BookingPhase2MigrationTests.cs)</span>
 
-از ریشه Repository (پس از restore/build و آماده‌سازی زیرساخت لازم طبق [Development-Database.md](../../../../docs/Development-Database.md)):
+از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+
+<div dir="ltr" align="left">
 
 ```bash
 dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualifiedName~BookingIdempotencyPostgresTests|FullyQualifiedName~BookingPostgresConcurrencyTests|FullyQualifiedName~BookingPhase2MigrationTests"
 ```
 
-برای تست‌های Database/Messaging ابتدا `CINEMATICKET_TEST_CONNECTION_STRING` و در صورت نیاز `Messaging__Uri` را فقط به سرویس‌های disposable اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+</div>
+
+برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
 
 ## سؤال مصاحبه
 
-**سؤال:** اگر پاسخ Commit گم شود، چرا نباید key جدید بسازیم؟
+**سؤال:** اگر پاسخ <span dir="ltr">Commit</span> گم شود، چرا نباید <span dir="ltr">key</span> جدید بسازیم؟
 
 <details>
 <summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
 
-شاید اثر قبلی ثبت شده باشد؛ key جدید intent تازه است و می‌تواند اثر دوباره ایجاد کند.
+شاید اثر قبلی ثبت شده باشد؛ <span dir="ltr">key</span> جدید <span dir="ltr">intent</span> تازه است و می‌تواند اثر دوباره ایجاد کند.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام invariant یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
 
 ## محدودیت و نکته احتیاط
 
-آزمایش شبکه‌ای دقیق post-commit/pre-ack در پروژه انجام نشده است.
+آزمایش شبکه‌ای دقیق <span dir="ltr">post-commit/pre-ack</span> در پروژه انجام نشده است.
 
 ## معیار پایان جلسه
 
 - [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
 - [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
 - [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا failure mode را می‌شناسم.
+- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
 
 یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+
+</div>

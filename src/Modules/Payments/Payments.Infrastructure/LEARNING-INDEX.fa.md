@@ -1,16 +1,20 @@
+<div dir="rtl" lang="fa">
+
 # راهنمای آموزشی این بخش
 
-[فهرست کامل دوره CinemaTicket](../../../../LEARNING.fa.md)
+[فهرست کامل دوره <span dir="ltr">CinemaTicket</span>](../../../../LEARNING.fa.md)
 
 درس‌های مرتبط با سورس این مسیر. هر درس یک فایل اصلی دارد؛ این فهرست مسیر رسیدن به راهنمای آن را نشان می‌دهد.
 
-- [S08 — EF Core Mapping و Migration مستقل](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md) — [PaymentsDbContext.cs](PaymentsDbContext.cs)
-- [S15 — Lease، Fencing Token و صف کار PostgreSQL](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S15-lease-fencing.fa.md) — [PaymentStore.cs](PaymentStore.cs)
-- [S17 — Transactional Outbox و Dual-write Problem](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md) — [PaymentStore.cs](PaymentStore.cs)
-- [S19 — Inbox، Duplicate و پیام ناسازگار](../../Booking/Booking.Infrastructure/LEARN-S19-inbox-duplicates.fa.md) — [PaymentBookingResolution.cs](PaymentBookingResolution.cs)
-- [S21 — Payment Intent، Unknown Outcome و Failover](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md) — [PaymentStore.cs](PaymentStore.cs), [SimulatedGateways.cs](SimulatedGateways.cs)
-- [S22 — Reconciliation، Gateway Simulator و Circuit Breaker](LEARN-S22-reconciliation-circuit-breaker.fa.md) — [GatewayWebhook.cs](GatewayWebhook.cs), [PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs), [PaymentStore.cs](PaymentStore.cs), [SimulatedGateways.cs](SimulatedGateways.cs)
-- [S23 — Payment Capture، تأیید Booking و Saga State Machine](../../Fulfillment/Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md) — [PaymentBookingResolution.cs](PaymentBookingResolution.cs)
-- [S24 — Ticketing، Refund و بازیابی بعد از اثر خارجی](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — [PaymentRefunds.cs](PaymentRefunds.cs)
-- [S27 — OpenTelemetry، Correlation و Cardinality](../../../Hosts/CinemaTicket.Api/LEARN-S27-opentelemetry-correlation.fa.md) — [PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)
-- [S28 — Fault Isolation، Telemetry Guard و تحلیل بازیابی](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S28-fault-isolation.fa.md) — [PaymentCapturedConsumer.cs](PaymentCapturedConsumer.cs), [PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)
+- [<span dir="ltr">S08</span> — <span dir="ltr">EF Core Mapping</span> و <span dir="ltr">Migration</span> مستقل](../../Catalog/Catalog.Infrastructure/Persistence/Configurations/LEARN-S08-ef-mapping-migrations.fa.md) — <span dir="ltr">[PaymentsDbContext.cs](PaymentsDbContext.cs)</span>
+- [<span dir="ltr">S15</span> — <span dir="ltr">Lease</span>، <span dir="ltr">Fencing Token</span> و صف کار <span dir="ltr">PostgreSQL</span>](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S15-lease-fencing.fa.md) — <span dir="ltr">[PaymentStore.cs](PaymentStore.cs)</span>
+- [<span dir="ltr">S17</span> — <span dir="ltr">Transactional Outbox</span> و <span dir="ltr">Dual-write Problem</span>](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S17-transactional-outbox.fa.md) — <span dir="ltr">[PaymentStore.cs](PaymentStore.cs)</span>
+- [<span dir="ltr">S19</span> — <span dir="ltr">Inbox</span>، <span dir="ltr">Duplicate</span> و پیام ناسازگار](../../Booking/Booking.Infrastructure/LEARN-S19-inbox-duplicates.fa.md) — <span dir="ltr">[PaymentBookingResolution.cs](PaymentBookingResolution.cs)</span>
+- [<span dir="ltr">S21</span> — <span dir="ltr">Payment Intent</span>، <span dir="ltr">Unknown Outcome</span> و <span dir="ltr">Failover</span>](../Payments.Domain/LEARN-S21-payment-unknown-failover.fa.md) — <span dir="ltr">[PaymentStore.cs](PaymentStore.cs)</span>, <span dir="ltr">[SimulatedGateways.cs](SimulatedGateways.cs)</span>
+- [<span dir="ltr">S22</span> — <span dir="ltr">Reconciliation</span>، <span dir="ltr">Gateway Simulator</span> و <span dir="ltr">Circuit Breaker</span>](LEARN-S22-reconciliation-circuit-breaker.fa.md) — <span dir="ltr">[GatewayWebhook.cs](GatewayWebhook.cs)</span>, <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span>, <span dir="ltr">[PaymentStore.cs](PaymentStore.cs)</span>, <span dir="ltr">[SimulatedGateways.cs](SimulatedGateways.cs)</span>
+- [<span dir="ltr">S23</span> — <span dir="ltr">Payment Capture</span>، تأیید <span dir="ltr">Booking</span> و <span dir="ltr">Saga State Machine</span>](../../Fulfillment/Fulfillment.Domain/LEARN-S23-saga-state-machine.fa.md) — <span dir="ltr">[PaymentBookingResolution.cs](PaymentBookingResolution.cs)</span>
+- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — <span dir="ltr">[PaymentRefunds.cs](PaymentRefunds.cs)</span>
+- [<span dir="ltr">S27</span> — <span dir="ltr">OpenTelemetry</span>، <span dir="ltr">Correlation</span> و <span dir="ltr">Cardinality</span>](../../../Hosts/CinemaTicket.Api/LEARN-S27-opentelemetry-correlation.fa.md) — <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span>
+- [<span dir="ltr">S28</span> — <span dir="ltr">Fault Isolation</span>، <span dir="ltr">Telemetry Guard</span> و تحلیل بازیابی](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S28-fault-isolation.fa.md) — <span dir="ltr">[PaymentCapturedConsumer.cs](PaymentCapturedConsumer.cs)</span>, <span dir="ltr">[PaymentReconciliationWorker.cs](PaymentReconciliationWorker.cs)</span>
+
+</div>

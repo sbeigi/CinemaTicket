@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Ticketing.Infrastructure
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Ticketing.Infrastructure</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,8 +8,10 @@
 
 ## درس‌های مرتبط
 
-- [S24 — Ticketing، Refund و بازیابی بعد از اثر خارجی](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — [TicketingStore.cs](TicketingStore.cs)
+- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — <span dir="ltr">[TicketingStore.cs](TicketingStore.cs)</span>
 
 ## راهنمای پوشه‌های زیر
 
-- [Persistence](Persistence)
+- <span dir="ltr">[Persistence](Persistence)</span>
+
+</div>

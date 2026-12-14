@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Ticketing.Application
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Ticketing.Application</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,5 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [S00 — نقشه کلی سیستم و مسیر خرید بلیت](../../../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md) — [TicketIssuer.cs](TicketIssuer.cs)
-- [S24 — Ticketing، Refund و بازیابی بعد از اثر خارجی](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — [TicketIssuer.cs](TicketIssuer.cs)
+- [<span dir="ltr">S00</span> — نقشه کلی سیستم و مسیر خرید بلیت](../../../Hosts/CinemaTicket.Api/LEARN-S00-architecture-overview.fa.md) — <span dir="ltr">[TicketIssuer.cs](TicketIssuer.cs)</span>
+- [<span dir="ltr">S24</span> — <span dir="ltr">Ticketing</span>، <span dir="ltr">Refund</span> و بازیابی بعد از اثر خارجی](../../Fulfillment/Fulfillment.Application/LEARN-S24-ticketing-compensation.fa.md) — <span dir="ltr">[TicketIssuer.cs](TicketIssuer.cs)</span>
+
+</div>

@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Cinemas
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Cinemas</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,4 +8,6 @@
 
 ## درس‌های مرتبط
 
-- [S02 — Aggregate و Invariantهای سالن](../Auditoriums/LEARN-S02-aggregates-invariants.fa.md) — [Cinema.cs](Cinema.cs)
+- [<span dir="ltr">S02</span> — <span dir="ltr">Aggregate</span> و <span dir="ltr">Invariant</span>های سالن](../Auditoriums/LEARN-S02-aggregates-invariants.fa.md) — <span dir="ltr">[Cinema.cs](Cinema.cs)</span>
+
+</div>

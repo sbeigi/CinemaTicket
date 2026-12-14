@@ -1,4 +1,6 @@
-# راهنمای آموزشی · Booking
+<div dir="rtl" lang="fa">
+
+# راهنمای آموزشی · <span dir="ltr">Booking</span>
 
 درس‌های این پوشه، بخش‌های مربوط در سورس و تست را نشان می‌دهند.
 
@@ -6,5 +8,7 @@
 
 ## درس‌های مرتبط
 
-- [S11 — رزرو اتمیک، Confirm و Expiration](../../../src/Modules/Booking/Booking.Infrastructure/LEARN-S11-booking-atomicity-expiry.fa.md) — [ReservationTests.cs](ReservationTests.cs)
-- [S13 — Idempotency Key، Scope و Fingerprint](../../../src/Modules/Booking/Booking.Infrastructure/LEARN-S13-idempotency-fingerprint.fa.md) — [ReservationIdempotencyTests.cs](ReservationIdempotencyTests.cs)
+- [<span dir="ltr">S11</span> — رزرو اتمیک، <span dir="ltr">Confirm</span> و <span dir="ltr">Expiration</span>](../../../src/Modules/Booking/Booking.Infrastructure/LEARN-S11-booking-atomicity-expiry.fa.md) — <span dir="ltr">[ReservationTests.cs](ReservationTests.cs)</span>
+- [<span dir="ltr">S13</span> — <span dir="ltr">Idempotency Key</span>، <span dir="ltr">Scope</span> و <span dir="ltr">Fingerprint</span>](../../../src/Modules/Booking/Booking.Infrastructure/LEARN-S13-idempotency-fingerprint.fa.md) — <span dir="ltr">[ReservationIdempotencyTests.cs](ReservationIdempotencyTests.cs)</span>
+
+</div>

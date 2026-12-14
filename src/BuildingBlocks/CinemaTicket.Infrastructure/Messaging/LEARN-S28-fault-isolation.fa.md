@@ -1,34 +1,38 @@
-# S28 | Fault Isolation، Telemetry Guard و تحلیل بازیابی
+<div dir="rtl" lang="fa">
 
-> دوره CinemaTicket — جلسه 28 از ۳۲ | هفته 7 — Performance و Observability | ۴۵–۶۰ دقیقه | سطح Senior / Tech Lead
+# <span dir="ltr">S28</span> | <span dir="ltr">Fault Isolation</span>، <span dir="ltr">Telemetry Guard</span> و تحلیل بازیابی
+
+> دوره <span dir="ltr">CinemaTicket</span> — جلسه 28 از ۳۲ | هفته 7 — <span dir="ltr">Performance</span> و <span dir="ltr">Observability</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../../Hosts/CinemaTicket.Api/LEARN-S27-opentelemetry-correlation.fa.md) · [جلسه بعد](../../../../docs/education/LEARN-S29-architecture-adr.fa.md)
 
 ## هدف و پیش‌نیاز
 
-پس از این جلسه باید بتوانی «Fault Isolation، Telemetry Guard و تحلیل بازیابی» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: [S27](../../../Hosts/CinemaTicket.Api/LEARN-S27-opentelemetry-correlation.fa.md).
+پس از این جلسه باید بتوانی «<span dir="ltr">Fault Isolation</span>، <span dir="ltr">Telemetry Guard</span> و تحلیل بازیابی» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S27](../../../Hosts/CinemaTicket.Api/LEARN-S27-opentelemetry-correlation.fa.md)</span>.
 
 ## مسیر مطالعه سورس
 
-1. **نقطه شروع:** [TelemetryGuard.cs](TelemetryGuard.cs) — عبارت جست‌وجو: `public static void Record`
-2. [OutboxPublisher.cs](OutboxPublisher.cs)
-3. [PaymentReconciliationWorker.cs](../../../Modules/Payments/Payments.Infrastructure/PaymentReconciliationWorker.cs)
-4. [ScreeningCreatedConsumer.cs](../../../Modules/Booking/Booking.Infrastructure/Messaging/ScreeningCreatedConsumer.cs)
-5. [PaymentCapturedConsumer.cs](../../../Modules/Payments/Payments.Infrastructure/PaymentCapturedConsumer.cs)
-6. [FulfillmentConsumer.cs](../../../Modules/Fulfillment/Fulfillment.Infrastructure/FulfillmentConsumer.cs)
-7. [KNOWN-LIMITATIONS.md](../../../../docs/KNOWN-LIMITATIONS.md)
+1. **نقطه شروع:** <span dir="ltr">[TelemetryGuard.cs](TelemetryGuard.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`public static void Record`</span>
+2. <span dir="ltr">[OutboxPublisher.cs](OutboxPublisher.cs)</span>
+3. <span dir="ltr">[PaymentReconciliationWorker.cs](../../../Modules/Payments/Payments.Infrastructure/PaymentReconciliationWorker.cs)</span>
+4. <span dir="ltr">[ScreeningCreatedConsumer.cs](../../../Modules/Booking/Booking.Infrastructure/Messaging/ScreeningCreatedConsumer.cs)</span>
+5. <span dir="ltr">[PaymentCapturedConsumer.cs](../../../Modules/Payments/Payments.Infrastructure/PaymentCapturedConsumer.cs)</span>
+6. <span dir="ltr">[FulfillmentConsumer.cs](../../../Modules/Fulfillment/Fulfillment.Infrastructure/FulfillmentConsumer.cs)</span>
+7. <span dir="ltr">[KNOWN-LIMITATIONS.md](../../../../docs/KNOWN-LIMITATIONS.md)</span>
 
-## تحلیل پیاده‌سازی و Trade-off
+## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
 
-Telemetry نباید outcome کسب‌وکار را تغییر دهد. `Record` و `Observe` خطاهای callback را ایزوله می‌کنند. در Diff نهایی، `ReadBacklogAsync` هم به guard افزوده شده است: خطای query/publish بلعیده و shutdown cancellation دوباره پرتاب می‌شود. OutboxPublisher و PaymentReconciliationWorker هر دو query backlog را از این مسیر فراخوانی می‌کنند؛ سه Consumer ثبت Histogram را در finally guard می‌کنند.
+<span dir="ltr">Telemetry</span> نباید <span dir="ltr">outcome</span> کسب‌وکار را تغییر دهد. <span dir="ltr">`Record`</span> و <span dir="ltr">`Observe`</span> خطاهای <span dir="ltr">callback</span> را ایزوله می‌کنند. در <span dir="ltr">Diff</span> نهایی، <span dir="ltr">`ReadBacklogAsync`</span> هم به <span dir="ltr">guard</span> افزوده شده است: خطای <span dir="ltr">query/publish</span> بلعیده و <span dir="ltr">shutdown cancellation</span> دوباره پرتاب می‌شود. <span dir="ltr">OutboxPublisher</span> و <span dir="ltr">PaymentReconciliationWorker</span> هر دو <span dir="ltr">query backlog</span> را از این مسیر فراخوانی می‌کنند؛ سه <span dir="ltr">Consumer</span> ثبت <span dir="ltr">Histogram</span> را در <span dir="ltr">finally guard</span> می‌کنند.
 
-فرق exception isolation با latency isolation را درک کن: query کند همچنان می‌تواند شروع durable work را به تأخیر بیندازد. metric stale ممکن است مشکل را پنهان کند. تست helper ثابت می‌کند ادامه فراخواننده ممکن است، اما fault injection واقعی Worker نیست.
+فرق <span dir="ltr">exception isolation</span> با <span dir="ltr">latency isolation</span> را درک کن: <span dir="ltr">query</span> کند همچنان می‌تواند شروع <span dir="ltr">durable work</span> را به تأخیر بیندازد. <span dir="ltr">metric stale</span> ممکن است مشکل را پنهان کند. تست <span dir="ltr">helper</span> ثابت می‌کند ادامه فراخواننده ممکن است، اما <span dir="ltr">fault injection</span> واقعی <span dir="ltr">Worker</span> نیست.
 
-برای بازیابی، evidence اصلی state پایدار، fence، receipt و backlog است؛ log موفقیت به‌تنهایی ضمانت اثر نیست.
+برای بازیابی، <span dir="ltr">evidence</span> اصلی <span dir="ltr">state</span> پایدار، <span dir="ltr">fence</span>، <span dir="ltr">receipt</span> و <span dir="ltr">backlog</span> است؛ <span dir="ltr">log</span> موفقیت به‌تنهایی ضمانت اثر نیست.
 
 ## قطعه‌ای از سورس
 
-گزیده واقعی از [TelemetryGuard.cs](TelemetryGuard.cs) در ZIP مبنا؛ شماره خطوط 7–18 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+گزیده واقعی از <span dir="ltr">[TelemetryGuard.cs](TelemetryGuard.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 7–18 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+
+<div dir="ltr" align="left">
 
 ```csharp
     public static void Record(Action measurement)
@@ -45,7 +49,11 @@ Telemetry نباید outcome کسب‌وکار را تغییر دهد. `Record` 
 }
 ```
 
-### تکمیل نهایی پس از ZIP (بر اساس Diff ارسالی)
+</div>
+
+### تکمیل نهایی پس از <span dir="ltr">ZIP</span> (بر اساس <span dir="ltr">Diff</span> ارسالی)
+
+<div dir="ltr" align="left">
 
 ```csharp
 public static async Task ReadBacklogAsync<T>(Func<CancellationToken, Task<T>> read,
@@ -57,51 +65,59 @@ public static async Task ReadBacklogAsync<T>(Func<CancellationToken, Task<T>> re
 }
 ```
 
-این تغییر در فایل نهایی guard همراه با فراخوانی آن در دو worker و guard شدن histogram هر سه consumer آمده است. این بخش از Diff نهایی است، نه قطعه‌کد استخراج‌شده از ZIP مبنا.
+</div>
+
+این تغییر در فایل نهایی <span dir="ltr">guard</span> همراه با فراخوانی آن در دو <span dir="ltr">worker</span> و <span dir="ltr">guard</span> شدن <span dir="ltr">histogram</span> هر سه <span dir="ltr">consumer</span> آمده است. این بخش از <span dir="ltr">Diff</span> نهایی است، نه قطعه‌کد استخراج‌شده از <span dir="ltr">ZIP</span> مبنا.
 
 ## آزمایش و تمرین عملی
 
-تست TelemetryGuard را اجرا کن؛ یک delegate throwing و یک CancellationToken لغوشده را مقایسه کن. در شاخه آزمایشی، اثر شکست اختیاری metric را در برابر شکست claim واقعی تحلیل کن. اجرای integration اضافه را فقط روی fixture disposable انجام بده.
+تست <span dir="ltr">TelemetryGuard</span> را اجرا کن؛ یک <span dir="ltr">delegate throwing</span> و یک <span dir="ltr">CancellationToken</span> لغوشده را مقایسه کن. در شاخه آزمایشی، اثر شکست اختیاری <span dir="ltr">metric</span> را در برابر شکست <span dir="ltr">claim</span> واقعی تحلیل کن. اجرای <span dir="ltr">integration</span> اضافه را فقط روی <span dir="ltr">fixture disposable</span> انجام بده.
 
-**معیار مشاهده/پذیرش تمرین:** خطای helper قابل ادامه و shutdown cancellation قابل مشاهده باشد؛ تفاوت پوشش unit و worker واقعی ثبت شود.
+**معیار مشاهده/پذیرش تمرین:** خطای <span dir="ltr">helper</span> قابل ادامه و <span dir="ltr">shutdown cancellation</span> قابل مشاهده باشد؛ تفاوت پوشش <span dir="ltr">unit</span> و <span dir="ltr">worker</span> واقعی ثبت شود.
 
 ### تست‌های مرجع
 
-- [TelemetryGuardTests.cs](../../../../tests/CinemaTicket.UnitTests/Payments/TelemetryGuardTests.cs)
-- [OutboxDeliveryRecoveryTests.cs](../../../../tests/CinemaTicket.IntegrationTests/OutboxDeliveryRecoveryTests.cs)
-- [FulfillmentBrokerTests.cs](../../../../tests/CinemaTicket.IntegrationTests/FulfillmentBrokerTests.cs)
+- <span dir="ltr">[TelemetryGuardTests.cs](../../../../tests/CinemaTicket.UnitTests/Payments/TelemetryGuardTests.cs)</span>
+- <span dir="ltr">[OutboxDeliveryRecoveryTests.cs](../../../../tests/CinemaTicket.IntegrationTests/OutboxDeliveryRecoveryTests.cs)</span>
+- <span dir="ltr">[FulfillmentBrokerTests.cs](../../../../tests/CinemaTicket.IntegrationTests/FulfillmentBrokerTests.cs)</span>
 
-از ریشه Repository (پس از restore/build و آماده‌سازی زیرساخت لازم طبق [Development-Database.md](../../../../docs/Development-Database.md)):
+از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+
+<div dir="ltr" align="left">
 
 ```bash
 dotnet test tests/CinemaTicket.UnitTests -c Release --filter "FullyQualifiedName~TelemetryGuardTests"
 dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualifiedName~OutboxDeliveryRecoveryTests|FullyQualifiedName~FulfillmentBrokerTests"
 ```
 
-برای تست‌های Database/Messaging ابتدا `CINEMATICKET_TEST_CONNECTION_STRING` و در صورت نیاز `Messaging__Uri` را فقط به سرویس‌های disposable اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+</div>
+
+برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
 
 ## سؤال مصاحبه
 
-**سؤال:** چرا catch همه Exceptionها در منطق business مناسب نیست اما در telemetry guard توجیه دارد؟
+**سؤال:** چرا <span dir="ltr">catch</span> همه <span dir="ltr">Exception</span>ها در منطق <span dir="ltr">business</span> مناسب نیست اما در <span dir="ltr">telemetry guard</span> توجیه دارد؟
 
 <details>
 <summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
 
-telemetry اختیاری است و نتیجه نباید به آن وابسته باشد؛ خطای business باید ثبت و به retry/rollback مناسب منتهی شود.
+<span dir="ltr">telemetry</span> اختیاری است و نتیجه نباید به آن وابسته باشد؛ خطای <span dir="ltr">business</span> باید ثبت و به <span dir="ltr">retry/rollback</span> مناسب منتهی شود.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام invariant یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
 
 ## محدودیت و نکته احتیاط
 
-نمونه زیر از ZIP پیش از patch است؛ متد ReadBacklogAsync و call siteهای نهایی از Diff ارسالی تأیید شده‌اند. کندی query همچنان یک ریسک است.
+نمونه زیر از <span dir="ltr">ZIP</span> پیش از <span dir="ltr">patch</span> است؛ متد <span dir="ltr">ReadBacklogAsync</span> و <span dir="ltr">call site</span>های نهایی از <span dir="ltr">Diff</span> ارسالی تأیید شده‌اند. کندی <span dir="ltr">query</span> همچنان یک ریسک است.
 
 ## معیار پایان جلسه
 
 - [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
 - [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
 - [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا failure mode را می‌شناسم.
+- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
 
 یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+
+</div>

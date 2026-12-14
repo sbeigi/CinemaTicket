@@ -1,32 +1,36 @@
-# S21 | Payment Intent، Unknown Outcome و Failover
+<div dir="rtl" lang="fa">
 
-> دوره CinemaTicket — جلسه 21 از ۳۲ | هفته 6 — Payments و Saga | ۴۵–۶۰ دقیقه | سطح Senior / Tech Lead
+# <span dir="ltr">S21</span> | <span dir="ltr">Payment Intent</span>، <span dir="ltr">Unknown Outcome</span> و <span dir="ltr">Failover</span>
+
+> دوره <span dir="ltr">CinemaTicket</span> — جلسه 21 از ۳۲ | هفته 6 — <span dir="ltr">Payments</span> و <span dir="ltr">Saga</span> | ۴۵–۶۰ دقیقه | سطح <span dir="ltr">Senior / Tech Lead</span>
 
 [فهرست کامل دوره](../../../../LEARNING.fa.md) · [جلسه قبل](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S20-worker-retry-recovery.fa.md) · [جلسه بعد](../Payments.Infrastructure/LEARN-S22-reconciliation-circuit-breaker.fa.md)
 
 ## هدف و پیش‌نیاز
 
-پس از این جلسه باید بتوانی «Payment Intent، Unknown Outcome و Failover» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: [S20](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S20-worker-retry-recovery.fa.md).
+پس از این جلسه باید بتوانی «<span dir="ltr">Payment Intent</span>، <span dir="ltr">Unknown Outcome</span> و <span dir="ltr">Failover</span>» را در سورس توضیح بدهی، رفتار آن را در یک سناریوی شکست پیش‌بینی کنی و انتخاب طراحی را در برابر جایگزین‌ها توجیه کنی. پیش‌نیاز ترتیبی: <span dir="ltr">[S20](../../../BuildingBlocks/CinemaTicket.Infrastructure/Messaging/LEARN-S20-worker-retry-recovery.fa.md)</span>.
 
 ## مسیر مطالعه سورس
 
-1. **نقطه شروع:** [PaymentIntent.cs](PaymentIntent.cs) — عبارت جست‌وجو: `case GatewayDecision.Unknown:`
-2. [PaymentRequests.cs](../Payments.Application/PaymentRequests.cs)
-3. [PaymentStore.cs](../Payments.Infrastructure/PaymentStore.cs)
-4. [SimulatedGateways.cs](../Payments.Infrastructure/SimulatedGateways.cs)
-5. [ReservationPaymentWindowReader.cs](../../Booking/Booking.Infrastructure/ReservationPaymentWindowReader.cs)
+1. **نقطه شروع:** <span dir="ltr">[PaymentIntent.cs](PaymentIntent.cs)</span> — عبارت جست‌وجو: <span dir="ltr">`case GatewayDecision.Unknown:`</span>
+2. <span dir="ltr">[PaymentRequests.cs](../Payments.Application/PaymentRequests.cs)</span>
+3. <span dir="ltr">[PaymentStore.cs](../Payments.Infrastructure/PaymentStore.cs)</span>
+4. <span dir="ltr">[SimulatedGateways.cs](../Payments.Infrastructure/SimulatedGateways.cs)</span>
+5. <span dir="ltr">[ReservationPaymentWindowReader.cs](../../Booking/Booking.Infrastructure/ReservationPaymentWindowReader.cs)</span>
 
-## تحلیل پیاده‌سازی و Trade-off
+## تحلیل پیاده‌سازی و <span dir="ltr">Trade-off</span>
 
-Payment admission ابتدا پنجره معتبر رزرو را از Booking می‌خواند و با شرط deadline دیتابیس intent را ایجاد می‌کند؛ یک reservation یک intent دارد. Intent با Pending شروع می‌شود و نتیجه gateway را با `Apply` به state تبدیل می‌کند.
+<span dir="ltr">Payment admission</span> ابتدا پنجره معتبر رزرو را از <span dir="ltr">Booking</span> می‌خواند و با شرط <span dir="ltr">deadline</span> دیتابیس <span dir="ltr">intent</span> را ایجاد می‌کند؛ یک <span dir="ltr">reservation</span> یک <span dir="ltr">intent</span> دارد. <span dir="ltr">Intent</span> با <span dir="ltr">Pending</span> شروع می‌شود و نتیجه <span dir="ltr">gateway</span> را با <span dir="ltr">`Apply`</span> به <span dir="ltr">state</span> تبدیل می‌کند.
 
-Unknown یعنی نتیجه قطعی معلوم نیست، نه Declined. اگر gateway charge را انجام داده ولی پاسخ گم شود، failover فوری ممکن است charge دوم بسازد. فقط PermanentlyUnavailable قطعی و زمان معتبر اجازه حرکت به gateway بعدی می‌دهد؛ Declined terminal است. ProviderOperationId برای هر attempt/gateway پیش از تماس durable می‌شود.
+<span dir="ltr">Unknown</span> یعنی نتیجه قطعی معلوم نیست، نه <span dir="ltr">Declined</span>. اگر <span dir="ltr">gateway charge</span> را انجام داده ولی پاسخ گم شود، <span dir="ltr">failover</span> فوری ممکن است <span dir="ltr">charge</span> دوم بسازد. فقط <span dir="ltr">PermanentlyUnavailable</span> قطعی و زمان معتبر اجازه حرکت به <span dir="ltr">gateway</span> بعدی می‌دهد؛ <span dir="ltr">Declined terminal</span> است. <span dir="ltr">ProviderOperationId</span> برای هر <span dir="ltr">attempt/gateway</span> پیش از تماس <span dir="ltr">durable</span> می‌شود.
 
-شبیه‌ساز ledger مستقل دارد تا timeout قبل و بعد effect را بتوان آزمایش کرد. این مدل جای قرارداد واقعی PSP نیست.
+شبیه‌ساز <span dir="ltr">ledger</span> مستقل دارد تا <span dir="ltr">timeout</span> قبل و بعد <span dir="ltr">effect</span> را بتوان آزمایش کرد. این مدل جای قرارداد واقعی <span dir="ltr">PSP</span> نیست.
 
 ## قطعه‌ای از سورس
 
-گزیده واقعی از [PaymentIntent.cs](PaymentIntent.cs) در ZIP مبنا؛ شماره خطوط 44–55 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+گزیده واقعی از <span dir="ltr">[PaymentIntent.cs](PaymentIntent.cs)</span> در <span dir="ltr">ZIP</span> مبنا؛ شماره خطوط 44–55 مربوط به همان نسخه است. این قطعه ناقص و صرفاً برای مطالعه است؛ فایل کامل را باز کن.
+
+<div dir="ltr" align="left">
 
 ```csharp
 case GatewayDecision.Unknown:
@@ -43,47 +47,55 @@ case GatewayDecision.PermanentlyUnavailable when GatewayIndex + 1 < gatewayCount
     Status = PaymentStatus.Pending;
 ```
 
+</div>
+
 ## آزمایش و تمرین عملی
 
-جدول transition برای چهار GatewayDecision و deadline معتبر/منقضی بنویس. تست Unknown را دنبال کن و بررسی کن gateway index ثابت می‌ماند. در آزمایش PermanentlyUnavailable، تغییر index و تعداد operationها را مقایسه کن.
+جدول <span dir="ltr">transition</span> برای چهار <span dir="ltr">GatewayDecision</span> و <span dir="ltr">deadline</span> معتبر/منقضی بنویس. تست <span dir="ltr">Unknown</span> را دنبال کن و بررسی کن <span dir="ltr">gateway index</span> ثابت می‌ماند. در آزمایش <span dir="ltr">PermanentlyUnavailable</span>، تغییر <span dir="ltr">index</span> و تعداد <span dir="ltr">operation</span>ها را مقایسه کن.
 
-**معیار مشاهده/پذیرش تمرین:** Unknown به gateway بعدی نرود؛ failover تنها در نتیجه قطعی مجاز و deadline معتبر رخ دهد.
+**معیار مشاهده/پذیرش تمرین:** <span dir="ltr">Unknown</span> به <span dir="ltr">gateway</span> بعدی نرود؛ <span dir="ltr">failover</span> تنها در نتیجه قطعی مجاز و <span dir="ltr">deadline</span> معتبر رخ دهد.
 
 ### تست‌های مرجع
 
-- [PaymentPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentPostgresTests.cs)
-- [PaymentBrokerTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentBrokerTests.cs)
+- <span dir="ltr">[PaymentPostgresTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentPostgresTests.cs)</span>
+- <span dir="ltr">[PaymentBrokerTests.cs](../../../../tests/CinemaTicket.IntegrationTests/PaymentBrokerTests.cs)</span>
 
-از ریشه Repository (پس از restore/build و آماده‌سازی زیرساخت لازم طبق [Development-Database.md](../../../../docs/Development-Database.md)):
+از ریشه <span dir="ltr">Repository</span> (پس از <span dir="ltr">restore/build</span> و آماده‌سازی زیرساخت لازم طبق <span dir="ltr">[Development-Database.md](../../../../docs/Development-Database.md)</span>):
+
+<div dir="ltr" align="left">
 
 ```bash
 dotnet test tests/CinemaTicket.IntegrationTests -c Release --filter "FullyQualifiedName~PaymentPostgresTests|FullyQualifiedName~PaymentBrokerTests"
 ```
 
-برای تست‌های Database/Messaging ابتدا `CINEMATICKET_TEST_CONNECTION_STRING` و در صورت نیاز `Messaging__Uri` را فقط به سرویس‌های disposable اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
+</div>
+
+برای تست‌های <span dir="ltr">Database/Messaging</span> ابتدا <span dir="ltr">`CINEMATICKET_TEST_CONNECTION_STRING`</span> و در صورت نیاز <span dir="ltr">`Messaging__Uri`</span> را فقط به سرویس‌های <span dir="ltr">disposable</span> اختصاص بده. در صورت نبود زیرساخت، نتیجه را «اجرا نشده» ثبت کن، نه موفق.
 
 ## سؤال مصاحبه
 
-**سؤال:** چرا timeout را Declined فرض نمی‌کنیم؟
+**سؤال:** چرا <span dir="ltr">timeout</span> را <span dir="ltr">Declined</span> فرض نمی‌کنیم؟
 
 <details>
 <summary>پاسخ پیشنهادی — پس از پاسخ مستقل باز کن</summary>
 
-چون احتمال effect موفق خارج از سیستم وجود دارد؛ باید همان identity را reconcile کنیم تا از charge دوم جلوگیری شود.
+چون احتمال <span dir="ltr">effect</span> موفق خارج از سیستم وجود دارد؛ باید همان <span dir="ltr">identity</span> را <span dir="ltr">reconcile</span> کنیم تا از <span dir="ltr">charge</span> دوم جلوگیری شود.
 
 </details>
 
-**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام invariant یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
+**سؤال تکمیلی:** اگر یکی از فرضیات این طراحی تغییر کند، کدام <span dir="ltr">invariant</span> یا تست باید تغییر کند؟ پاسخ را با نام کلاس/متد و یک سناریوی شکست توضیح بده.
 
 ## محدودیت و نکته احتیاط
 
-هیچ PSP واقعی، settlement یا منطق قیمت‌گذاری تجاری در این آزمایشگاه وجود ندارد.
+هیچ <span dir="ltr">PSP</span> واقعی، <span dir="ltr">settlement</span> یا منطق قیمت‌گذاری تجاری در این آزمایشگاه وجود ندارد.
 
 ## معیار پایان جلسه
 
 - [ ] مسیر کد را بدون مراجعه به توضیح دنبال کرده‌ام.
 - [ ] قبل از اجرا نتیجه تمرین را پیش‌بینی و بعد با شواهد مقایسه کرده‌ام.
 - [ ] دلیل انتخاب و یک جایگزین را توضیح داده‌ام.
-- [ ] محدودیت یا failure mode را می‌شناسم.
+- [ ] محدودیت یا <span dir="ltr">failure mode</span> را می‌شناسم.
 
 یادداشت شخصی: نتیجه، خطا، سؤال باز و اقدام بعدی را در [وضعیت یادگیری](../../../../docs/education/LEARNING-STATE.fa.md) ثبت کن.
+
+</div>
