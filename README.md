@@ -2,6 +2,16 @@
 
 CinemaTicket is an advanced .NET engineering laboratory for senior engineers and technical leaders. It demonstrates a Modular Monolith with six bounded modules and focuses on Booking, durable idempotency, Payments, Outbox/Inbox messaging, Saga compensation, Ticketing, concurrency, observability, and failure recovery. It is an educational system, not a commercial cinema platform or production-ready service.
 
+## دورهٔ آموزشی فارسی
+
+[راهنمای ۳۳ جلسهٔ CinemaTicket](LEARNING.fa.md) نقطهٔ شروع دوره است. راهنمای هر بخش در صفحهٔ همان پوشه، درس‌های مرتبط، سورس و تست‌های آن بخش را نشان می‌دهد.
+
+- [سورس پروژه](src/)
+- [تست‌ها](tests/)
+- [آزمایش‌های کارایی](perf/)
+- [مستندات پروژه](docs/)
+- [ثبت پیشرفت دوره](docs/education/LEARNING-STATE.fa.md)
+
 ## Architecture
 
 The ASP.NET Core API is the composition root. Each module owns its domain, application workflows, contracts, infrastructure, PostgreSQL schema, migrations, and presentation routes where applicable. Modules communicate through versioned contracts, not cross-module database access. RabbitMQ carries at-least-once messages; transactional Outbox and Inbox records protect local state transitions. PostgreSQL transactions, unique constraints, conditional updates, leases, and fencing protect concurrent work.
