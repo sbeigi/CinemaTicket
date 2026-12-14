@@ -27,9 +27,9 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
     private static readonly Counter<long> Failures = Meter.CreateCounter<long>("outbox.publish.failed");
     private static readonly ConcurrentDictionary<string, OutboxBacklog> Backlogs = new(StringComparer.Ordinal);
     private static readonly ObservableGauge<long> BacklogCount = Meter.CreateObservableGauge("outbox.backlog.count",
-        () => Backlogs.Select(x => new Measurement<long>(x.Value.Count, new KeyValuePair<string, object?>("schema", x.Key))));
+        () => TelemetryGuard.Observe(() => Backlogs.Select(x => new Measurement<long>(x.Value.Count, new KeyValuePair<string, object?>("schema", x.Key)))));
     private static readonly ObservableGauge<double> BacklogAge = Meter.CreateObservableGauge("outbox.backlog.oldest_age",
-        () => Backlogs.Select(x => new Measurement<double>(x.Value.OldestAgeSeconds, new KeyValuePair<string, object?>("schema", x.Key))), "s");
+        () => TelemetryGuard.Observe(() => Backlogs.Select(x => new Measurement<double>(x.Value.OldestAgeSeconds, new KeyValuePair<string, object?>("schema", x.Key)))), "s");
     private readonly Guid _owner = Guid.NewGuid();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -104,7 +104,7 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
                     OperationCanceledException when timeout.IsCancellationRequested => OutboxFailure.Timeout,
                     _ => OutboxFailure.Transport
                 };
-                Failures.Add(1, new KeyValuePair<string, object?>("schema", store.Schema));
+                TelemetryGuard.Record(() => Failures.Add(1, new KeyValuePair<string, object?>("schema", store.Schema)));
                 logger.LogWarning("Outbox publication missed confirmation for {MessageId} in {Schema}, attempt {Attempt}, reason {Failure} ({FailureType})",
                     claim.MessageId, store.Schema, claim.AttemptCount, failure, exception.GetType().Name);
                 await store.RecordFailureAsync(claim, failure, token);
@@ -115,7 +115,7 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
                 logger.LogWarning("Outbox confirmation arrived without a valid lease for {MessageId} in {Schema}",
                     claim.MessageId, store.Schema);
             else
-                Published.Add(1, new KeyValuePair<string, object?>("schema", store.Schema));
+                TelemetryGuard.Record(() => Published.Add(1, new KeyValuePair<string, object?>("schema", store.Schema)));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

@@ -161,30 +161,4 @@ sequenceDiagram
 
 ## پرسش‌های مصاحبه
 
-### چرا Saga یک transaction طولانی روی چند ماژول باز نمی‌کند؟
-
-چون هر ماژول مالک persistence و invariant خودش است و دیتابیس مشترک/transaction توزیع‌شده coupling و failure mode نامناسب می‌سازد. Saga fact را durable می‌کند، effect مقصد را خارج از transaction اجرا می‌کند و در صورت crash با operation identity پایدار replay می‌کند. این الگو consistency نهایی می‌دهد، نه atomicity سراسری.
-
-### چرا هم MessageId و هم OperationId لازم‌اند؟
-
-MessageId هویت delivery/event است و Inbox همان delivery را dedupe می‌کند. OperationId هویت اثر تجاری است که ممکن است چند delivery یا چند اجرای worker داشته باشد. اگر فقط MessageId بود، event جدیدی که همان effect را می‌خواهد می‌توانست تکرار اثر بسازد؛ اگر فقط OperationId بود، تشخیص reuse یک MessageId با payload متفاوت دشوار می‌شد.
-
-### چه مشکلی را `FOR UPDATE SKIP LOCKED` حل می‌کند و چه مشکلی را حل نمی‌کند؟
-
-چند worker می‌توانند صف مشترک را بدون انتظار روی همان ردیف، موازی claim کنند. این روش تضمین exactly-once نمی‌دهد و جلوی stale worker پس از پایان lease را نمی‌گیرد؛ fencing token و idempotency مقصد لازم‌اند.
-
-### چرا Ticketing خودش Booking را می‌خواند، در حالی که Saga از Confirmed خبر دارد؟
-
-چون event یک trigger است، نه مدرک مجوز نهایی برای صدور ticket. Ticketing شناسهٔ payment متصل به confirmation و seats فعلی آن reservation را از read contract معتبر می‌گیرد؛ این دفاع مستقل مانع صدور ticket با payment اشتباه یا دادهٔ ناقص می‌شود.
-
-### چرا refund claim و provider receipt در دو transaction هستند؟
-
-در سامانهٔ واقعی، دیتابیس Payments و provider در یک commit اتمیک شرکت نمی‌کنند. ثبت claim پیش از تماس، operation/refund identity را پایدار می‌کند؛ receipt provider نتیجهٔ بیرونی را قابل‌بازیابی می‌کند. در timeout مبهم، retry همان identity و fingerprint را بررسی می‌کند تا اثر دوباره یا با مبلغ/ارز متفاوت اعمال نشود.
-
-### اگر timeout باعث شود refund انجام شده باشد اما پاسخ به Saga نرسد، چه اتفاقی می‌افتد؟
-
-job با همان operationId دوباره claim می‌شود. Payments claim و refundId قبلی را بازیابی می‌کند، simulator receipt را با fingerprint charge اعتبارسنجی می‌کند، status را complete می‌کند و `Refunded` می‌دهد. Saga سپس فقط با lease/fence جاری به `Refunded` می‌رود.
-
-### چه تضمینی دربارهٔ ترتیب پیام‌ها داریم؟
-
-State machine برای capture پس از Expired مسیر دارد و resolution می‌تواند قبل از capture effect را schedule کند. payment ID bind شده و transitionهای ناسازگار رد می‌شوند. این تضمین به تحمل eventهای شناخته‌شده و معتبر مربوط است؛ envelope ناسازگار یا contract ناشناخته عمداً خطا می‌دهد تا broker retry/dead-letter policy آن را مدیریت کند.
+پرسش‌های مصاحبهٔ این فاز در بانک یکپارچهٔ [Senior / Tech Lead / Architect](INTERVIEW-GUIDE.fa.md) دسته‌بندی شده‌اند؛ این راهنمای فاز روی مسیر پیاده‌سازی و شواهد فنی تمرکز دارد.

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="CinemaTicket.UnitTests" />
     <ProjectReference Include="../Payments.Application/Payments.Application.csproj" />
     <ProjectReference Include="../Payments.Contracts/Payments.Contracts.csproj" />
     <ProjectReference Include="../Payments.Domain/Payments.Domain.csproj" />

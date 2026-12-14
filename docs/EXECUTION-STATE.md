@@ -1,21 +1,46 @@
 # CinemaTicket execution state
 
-- Current phase/milestone: Phase 6 — final quality gate passed; status CONDITIONAL. Phase 7 has not started.
-- Resume baseline: `597f2ca9cad8ba5dc390f70e5d66cf991fb3e827`; Phase 5 hosted CI run [49167950646](https://github.com/sbeigi/CinemaTicket/actions/runs/49167950646) passed for this SHA. Local work is uncommitted and unpushed.
-- Architecture remains the approved Modular Monolith with module-owned PostgreSQL schemas, Outbox/Inbox, durable idempotency, and no cross-module FK. No dev DB/broker or real payment provider was used.
-- Test infrastructure: disposable `cinematicket-phase6-baseline` Compose project; PostgreSQL 18.7, RabbitMQ 4.3.6, ASP.NET 10, k6 2.4.0. API/PG capped at 2 CPU/2 GiB, broker 1 CPU/1 GiB, k6 1 CPU/1 GiB. Host: Windows 10.0.26300 / WSL2, i5-12400 6C/12T, Docker Engine 29.7.2, SDK 10.0.405. Digests and full workload inputs are in [the report](performance/LOAD-TEST-REPORT.md) and [runbook](performance/LOAD-TEST-RUNBOOK.md).
-- Phase 6.1 baseline completed: 400 deterministic seats; read, stress, soak, disjoint, hot-seat, mixed, duplicate replay, and Payment-to-Booking workloads; durable ticket/seat/outbox/inbox checks recorded. Invalid early runs due DNS or reused identities were excluded and explained in the report.
-- Implemented: optional OpenTelemetry host wiring and custom Outbox/reconciliation/consumer metrics; opt-in published Outbox retention (30-day horizon, bounded batch, PostgreSQL clock, `SKIP LOCKED`); Booking read-first idempotency claim with same unique-conflict path for first claims. Source paths and measured trade-offs are in the Phase 6 report.
-- Focused real-PostgreSQL tests: replay trigger rejecting redundant insert, concurrent first claim, and published Outbox retention all passed (3/3) on 2026-12-14; focused command and isolated test DB are recorded in the Phase 6 report/state history.
-- Telemetry runtime evidence: collector received trace and structured-log batches; `/metrics` exposed route-template counts, Npgsql operation/pool metrics, Outbox backlog/age and Payment reconciliation gauges. API readiness returned 200. Route labels showed templates without concrete screening IDs.
-- Replay before/after: 74,982 exact replays/60 s after change, 1,249.6 req/s, p95 9.1 ms, 0 unexpected errors; `n_tup_ins` stayed 101,900, 71 live claims, relation size 19,988,480 bytes. The database-write reduction is established; no general latency gain is claimed.
-- Broker recovery: one reservation Outbox message stayed pending with the same `message_id` across RabbitMQ outage and API restart; after broker recovery it published on attempt 3 and was processed once by Fulfillment. One reservation persisted. IDs and evidence are in the report.
-- Final Phase 6.5 loads completed sequentially: availability, 20-VU stress, 5-minute soak, 50 disjoint holds, hot-seat, mixed, 66,204 exact replays, and five Payment-to-Booking-to-Ticketing runs. All workload thresholds passed. Five issuances produced exactly one ticket per reserved seat; 142 Booking and 20 Payments Outbox rows were published, 162 Fulfillment signals processed, and final PostgreSQL deadlocks were zero. Final P50/P95/P99, throughput, and resource snapshots are in the report.
-- 20-VU hot-seat contention also sampled 0–9 PostgreSQL lock waiters/ungranted locks; final deadlocks were zero. A separate 20-VU resource sample measured API up to 201% of its 2-CPU cap / 190 MiB and PostgreSQL up to 143% / 105 MiB. No production capacity claim.
-- Retention decision: Outbox cleanup deletes only old `published` rows. Inbox receipts stay indefinitely because four Inbox identities/fingerprints reject conflicting message-ID reuse, while broker contracts have no maximum delayed-redelivery age. Luna High reviewed; no code changes were made. Inbox growth is an explicit remaining limitation pending a replay-expiry contract or approved permanent-tombstone policy.
-- PostgreSQL commit-ack-loss was not injected: the disposable database container lacks `tc` and `NET_ADMIN`; a network disconnect would not target post-commit/pre-ack reliably. RabbitMQ outage is not treated as evidence for this case.
-- Agent work actually completed: Luna Medium host OpenTelemetry instrumentation; Luna Medium custom metrics; Luna High Outbox retention; Luna High Booking idempotency replay optimization; Luna High Inbox retention safety review (no code). No agent is active. Available Luna model IDs were checked. The primary model could not be reassigned during execution; no Astra or Sol was used.
-- Final boundary gate: audited restore passed; full solution Release build passed with 0 warnings/errors; after test-only corrections the IntegrationTests Release build passed with 0 warnings/errors. Tests passed **253/253, zero skips**: 73 Unit, 32 Architecture, 26 infrastructure-independent Integration, 100 PostgreSQL, 22 RabbitMQ. Separate TRX files are under `TestResults/phase6-final/`. All six EF contexts reported no pending model changes. Transitive NuGet audit found no vulnerable packages across 34 projects. Both Compose configurations passed with placeholder values; actionlint 1.7.7 passed. `git diff --check` exited 0; Git emitted only LF/CRLF normalization notices.
-- Test-only corrections after the first PostgreSQL run: updated Scheduling/Booking migration-history expectations to include the published-Outbox-retention migrations; isolated the unknown-payment webhook scenario from retry timing with its own worker and scheduled retry delay. The eight affected focused tests passed, followed by the full PostgreSQL category 100/100.
-- Current readiness: **CONDITIONAL**. Inbox identity retention remains indefinite because replay age is not bounded by current message contracts; PostgreSQL commit-ack loss is untested because the disposable container lacks `tc` and `NET_ADMIN`. Detailed rationale is in the Phase 6 report. No Phase 7, commit, push, or deploy.
-- Exact next action: stop at the Phase 6 CONDITIONAL checkpoint. Do not start Phase 7 or perform repository operations.
+- **Current phase:** Phase 7 — Final Engineering Audit.
+- **Resume baseline:** `90c6bb8a41b4dd8d52b849761c2aacfd1340a657` (Phase 6). No Phase 7 commit, push, merge, or deploy was made.
+- **Phase 6 hosted CI prerequisite:** passed before Phase 7 began, GitHub Actions run [49216844134](https://github.com/sbeigi/CinemaTicket/actions/runs/49216844134).
+- **Phase 7 readiness:** **COMPLETE FOR EDUCATIONAL SCOPE** after local gates and documentation completed. This is not a production-readiness claim.
+
+## Phase 7 changes
+
+- PERF-01: added `TelemetryGuard` around Outbox counters and Outbox/Payment observable callbacks; callback failures no longer interfere with durable publisher/reconciliation work. Unit tests cover thrown measurements and enumeration failures.
+- PERF-02: documented the measured 1-second Outbox polling pass and default 2-second Payment idle poll/backlog refresh behavior. Backlog query scaling at large row counts remains unmeasured; no speculative index or poll tuning was applied.
+- PERF-03: released an abandoned half-open gateway probe on cancellation/shutdown; deterministic tests cover open cooldown, concurrent single-probe admission, success/failure transitions, and abandoned-probe recovery.
+- PERF-04: bounded VUs (1–20), duration-based k6 runs (1 second–5 minutes), finite iterations, E2E polling values/max duration, and abort-on-failure thresholds.
+- PERF-05: removed five tracked TRX outputs without rewriting history and added `**/TestResults/**` to `.gitignore`. Phase 7 TRX outputs are outside the repository at `/tmp/cinematicket-phase7-results/`.
+- PERF-06: reports now state that measured completion ends at Payment capture plus Booking confirmation; Ticketing issuance/seat matching was checked separately and its latency was not measured.
+- Consolidated the architecture reference with eleven editable Mermaid diagrams; replaced duplicate phase-level interview sections with links to the categorized Persian interview bank.
+
+## Final quality-gate evidence
+
+- `dotnet restore CinemaTicket.slnx -p:NuGetAuditMode=all`: passed, all projects up to date.
+- Release solution build: passed with 0 errors. The local VS Code C# Dev Kit MSBuild hook emitted 18 non-compiler ProjectData warnings in the workspace build and 34 in the fresh-copy build because `/home/codespace/.cache/dotnet-projectdata` is read-only. Source compilation succeeded; these environment warnings are not hidden.
+- Test results: **260 passed, 0 failed, 0 skipped** — 80 Unit, 32 Architecture, 26 infrastructure-independent Integration, 100 real-PostgreSQL Integration, and 22 real-RabbitMQ Integration. TRX files are in `/tmp/cinematicket-phase7-results/`.
+- PostgreSQL 18.7 and RabbitMQ 4.3.6 ran in isolated `cinematicket-phase7-gate` Compose containers on ports 15433 and 15673. Containers are stopped after the test run; their disposable named volumes remain. The development database/broker were not used or modified.
+- `dotnet ef migrations has-pending-model-changes`: no pending model changes for Catalog, Scheduling, Booking, Payments, Ticketing, or Fulfillment.
+- Transitive NuGet vulnerability audit: no vulnerable packages across 34 projects.
+- Root and performance Docker Compose configurations: both `config --quiet` passed.
+- `.github/workflows/ci.yml`: actionlint 1.7.7 passed. Updated k6 scripts parsed with pinned k6 2.4.0 `inspect` for availability, payment-ticket, disjoint-booking, and mixed scenarios.
+- Fresh source copy under `/tmp/cinematicket-phase7-clean`: audited restore and Release solution build passed. Full test results above were obtained against the same source state before this copy build.
+- Final `git diff --check`: passed. No full Phase 6 benchmark rerun was performed.
+
+## Known limitations and scope
+
+Inbox identity receipts remain indefinitely because message contracts do not bound delayed replay age. Network-level PostgreSQL commit acknowledgement loss remains untested because the disposable DB environment has no `tc`/`NET_ADMIN`; no unsafe Inbox expiry or privileged infrastructure was added. Gateways are simulated, `X-Actor-Id` is educational identity, throughput results are local only, migration application is explicit, and the repository has no production authentication/deployment guarantee. See [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md).
+
+## Agent assignments
+
+| Assignment | Model / effort | Ownership | Result |
+| --- | --- | --- | --- |
+| Root engineering lead | Session primary model (not reassigned) | Integration, implementation, docs, quality gate | Completed Phase 7 work; no commit/push/deploy. |
+| `audit_runtime` | Luna / High | Read-only PERF-01–03 and worker/circuit review | Identified half-open cancellation defect and coverage gap; findings resolved and tested. |
+| `audit_perf_docs` | Luna / Medium | Read-only PERF-04–06, TRX and performance document review | Identified k6 bounds, TRX privacy and terminology corrections; findings resolved. |
+| `education_inventory` | Luna / Medium | Read-only source/document inventory for study roadmap and interview bank | Supplied module paths and existing-guide consolidation map. |
+
+## Exact next action
+
+No required Phase 7 work remains. Review the uncommitted changes. Do not commit, push, merge, deploy, reset a development database, or claim production readiness.

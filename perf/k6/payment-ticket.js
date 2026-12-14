@@ -1,15 +1,15 @@
 import { check, sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
-import { options as makeOptions, required, base, screening, request, classify, unexpectedError } from './common.js';
+import { options as makeOptions, boundedVus, required, base, screening, request, classify, unexpectedError } from './common.js';
 
 const iterations = Number(__ENV.E2E_ITERATIONS || 1);
-const vus = Number(__ENV.VUS || 5);
+const vus = boundedVus();
 const seats = (__ENV.SEAT_IDS || '').split(',').filter(Boolean);
 const actorPrefix = __ENV.ACTOR_PREFIX || 'k6-e2e';
 export const options = makeOptions('payment_ticket_async', {
   executor: 'per-vu-iterations', vus, iterations, maxDuration: '10m',
 });
-options.thresholds.payment_booking_completion_latency = ['p(95)<90000'];
+options.thresholds.payment_booking_completion_latency = [{ threshold: 'p(95)<90000', abortOnFail: true, delayAbortEval: '30s' }];
 export const asyncCompletionLatency = new Trend('payment_booking_completion_latency', true);
 export const asyncCompleted = new Counter('payment_booking_completed');
 
@@ -41,8 +41,11 @@ export default function () {
   const paymentId = admitted.json('id');
   if (!paymentId) { unexpectedError.add(1); return; }
 
-  const deadline = Date.now() + Number(__ENV.POLL_TIMEOUT_MS || 60000);
+  const pollTimeoutMs = Number(__ENV.POLL_TIMEOUT_MS || 60000);
   const pollMs = Number(__ENV.POLL_INTERVAL_MS || 500);
+  required('POLL_TIMEOUT_MS must be an integer from 1000 through 60000', Number.isInteger(pollTimeoutMs) && pollTimeoutMs >= 1000 && pollTimeoutMs <= 60000);
+  required('POLL_INTERVAL_MS must be an integer from 100 through 5000', Number.isInteger(pollMs) && pollMs >= 100 && pollMs <= 5000);
+  const deadline = Date.now() + pollTimeoutMs;
   while (Date.now() < deadline) {
     const status = classify(request('GET', `/api/v1/payments/${paymentId}`, null, { 'X-Actor-Id': actorId }), [200], [], 'read');
     if (status.status !== 200) {

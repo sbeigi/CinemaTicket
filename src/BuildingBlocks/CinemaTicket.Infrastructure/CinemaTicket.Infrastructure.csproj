@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="Payments.Infrastructure" />
+    <InternalsVisibleTo Include="CinemaTicket.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../CinemaTicket.Application/CinemaTicket.Application.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />

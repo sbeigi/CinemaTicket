@@ -36,7 +36,7 @@
 - `dotnet test --no-build`: 88 passed (52 unit, 16 architecture, 20 integration), 0 failed.
 - `dotnet package list --include-transitive --vulnerable`: completed; no vulnerable packages reported across the solution.
 - Task 006.2: `dotnet restore` and `dotnet build --no-restore` succeeded; `dotnet test --no-build` passed 91 tests (52 unit, 16 architecture, 23 integration), including authenticated PostgreSQL connectivity; NuGet vulnerability audit reported none.
-- Task 006.2 live check: the Catalog health check authenticated to PostgreSQL 18.7 through `127.0.0.1:5432`. The API’s readiness and liveness routes were separately verified with an isolated unavailable-database test configuration.
+- Task 006.2 live check: the Catalog health check authenticated to PostgreSQL 18.7 through `127.0.0.1:5432`. The APIâ€™s readiness and liveness routes were separately verified with an isolated unavailable-database test configuration.
 - Task 006.3 converter tests exercise model/provider CLR types, round trips, invalid stored values, normalization, and record equality. These are converter-level tests; no entity mappings or PostgreSQL converter round trips are included.
 - Task 006.3 verification: restore/build succeeded with zero warnings and errors; 97 tests passed (58 unit, 16 architecture, 23 integration), and NuGet vulnerability audit found no vulnerable packages.
 - Task 006.4.1 originally used the fixed disposable database `cinematicket_task00641_test`; Task 006.4.R replaces that unsafe setup with uniquely named fixture-owned databases. Temporary test schema creation is test-only and is not production migration behavior.
@@ -64,7 +64,7 @@ Task 005 review findings deferred:
 
 Task 005.2 remains approved to proceed with documented limitations, not fully verified: additional regression tests pass, but the individual acceptance matrix and remaining edge-case coverage are incomplete.
 
-## Task 006.4.R � Independent Persistence Review Remediation
+## Task 006.4.R — Independent Persistence Review Remediation
 
 - REV-14: the PostgreSQL fixture now creates a unique `cinematicket_test_<guid>` database and tracks ownership only after successful creation. It only drops the database it owns. The two-fixture coexistence regression passed; after test runs, PostgreSQL contained `cinematicket` and no `cinematicket_test_*` databases.
 - REV-15: seat deletion counts are scoped to the deleted Auditorium. A second populated Auditorium's Seat IDs remain present after deletion. Other PostgreSQL entity queries were reviewed for shared-state assumptions.
@@ -73,7 +73,7 @@ Task 005.2 remains approved to proceed with documented limitations, not fully ve
 - Verification: restore and build succeeded with 0 warnings/errors. Database-independent tests passed (63 unit, 16 architecture, 20 integration); PostgreSQL tests passed (16); full suite passed (115: 63 unit, 16 architecture, 36 integration), with no skips. NuGet vulnerability audit found no vulnerable packages.
 - At Task 006.4.R completion, pending work included REV-13, REV-17, REV-19, REV-20, REV-21, and REV-22. REV-13 was resolved in Task 006.5.1; REV-17 and REV-19 through REV-22 remain open. See [Persistence Review 001](audits/PERSISTENCE-REVIEW-001.md).
 
-## Task 006.5.1 � Auditorium aggregate concurrency
+## Task 006.5.1 — Auditorium aggregate concurrency
 
 - Added application-managed `Auditorium.Revision` (initially 0), independent of `LayoutVersion`. Meaningful rename, layout, activation, and deactivation mutations increment Revision exactly once; meaningful layout changes also increment LayoutVersion once. No-op and rejected operations change neither. Checked values are computed before state mutation, with overflow regression coverage.
 - EF maps Revision to required PostgreSQL `bigint`, `revision`, `IsConcurrencyToken`, and `ValueGeneratedNever`; LayoutVersion is not a token. SQL interception verifies root update SQL includes the new revision and original revision predicate, even for seat-only changes. No-op SaveChanges emits no modification SQL.
@@ -81,7 +81,7 @@ Task 005.2 remains approved to proceed with documented limitations, not fully ve
 - Verification: restore/build succeeded with zero warnings/errors; database-independent tests passed (69 unit, 16 architecture, 20 integration); PostgreSQL tests passed (24, no skips); full suite passed (129: 69 unit, 16 architecture, 44 integration); NuGet audit reported no vulnerable packages.
 - REV-13 is resolved by application-managed aggregate Revision and the real PostgreSQL stale-write and rollback tests. REV-19 remains open: future application persistence workflows must guarantee complete aggregate loading. Cinema and Movie concurrency policies remain undecided before their mutable endpoints.
 
-## Task 006.5.F � Finalize Catalog Persistence
+## Task 006.5.F — Finalize Catalog Persistence
 
 - Added the initial Catalog migration and model snapshot. Test database fixtures apply migrations to an empty uniquely named database; they no longer use `EnsureCreated`. The migration history table remains `catalog.__CatalogMigrationsHistory`; applying twice and rolling back to `0` then reapplying passed.
 - Added unique auditorium name per cinema, positive seat coordinates, nonnegative layout/revision counters, positive Movie duration, and valid persisted enum checks. Persisted enum values now state their existing numeric assignments explicitly.
@@ -124,6 +124,13 @@ Task 005.2 remains approved to proceed with documented limitations, not fully ve
 ## Phase 6 - Performance, Observability, and Resilience
 
 - CONDITIONAL, local quality gate passed. Added opt-in OpenTelemetry, published-Outbox retention, read-first Booking idempotency replay, reproducible resource-capped k6/Compose workloads, and Persian performance/recovery guidance. See the [Phase 6 report](phases/PHASE-06-PERFORMANCE.md), [load report](performance/LOAD-TEST-REPORT.md), and [Persian guide](education/PHASE-06-PERFORMANCE.fa.md).
-- Final sequential workloads passed: 5-minute read soak (293,981 requests), 20-VU stress, 50/50 disjoint seat reservations, hot-seat with expected conflicts, 66,204 exact replays, and 5/5 simulated Payment-to-Booking-to-Ticketing flows with exact seat matching. RabbitMQ outage and API restart recovered the same durable Outbox ID once in Fulfillment.
+- Final sequential workloads passed: 5-minute read soak (293,981 requests), 20-VU stress, 50/50 disjoint seat reservations, hot-seat with expected conflicts, 66,204 exact replays, and 5/5 simulated Payment-to-Booking completion flows. Each measured run ended at Booking confirmation; post-run SQL separately verified Ticketing issuance and exact seat matching. RabbitMQ outage and API restart recovered the same durable Outbox ID once in Fulfillment.
 - Final gate: audited Release restore/build passed (0 warnings/errors); 253 tests passed with zero skips (73 unit, 32 architecture, 26 infrastructure-independent integration, 100 PostgreSQL, 22 RabbitMQ). All six EF contexts had no pending model changes; 34 projects had no transitive NuGet vulnerabilities; Compose, actionlint, and git diff --check passed. Separate TRX files are under TestResults/phase6-final/.
-- Status remains conditional because Inbox identities are retained indefinitely while replay age is unbounded, and PostgreSQL post-commit/pre-ack network loss was not reliably injectable in the disposable container (no tc or NET_ADMIN). No production-capacity or hosted-CI claim is made. Phase 7 has not started.
+- At Phase 6 close, readiness was conditional because Inbox identities are retained indefinitely while replay age is unbounded, and PostgreSQL post-commit/pre-ack network loss was not reliably injectable in the disposable container (no tc or NET_ADMIN). No production-capacity claim was made. Phase 7 subsequently resolved review findings while retaining these two accepted limits.
+
+## Phase 7 - Final Engineering Audit
+
+- **COMPLETE FOR EDUCATIONAL SCOPE.** Phase 6 hosted CI run 49216844134 passed on the resume commit before Phase 7 began. No Critical or High defects were demonstrated; PERF-01 and PERF-03 findings were corrected, PERF-04/05/06 addressed, and PERF-02 evaluated without speculative optimization.
+- Full local gate passed with 260 tests and zero skips: 80 Unit, 32 Architecture, 26 infrastructure-independent Integration, 100 PostgreSQL, 22 RabbitMQ. Separate TRX outputs are outside tracked files under `/tmp/cinematicket-phase7-results/`.
+- Six EF model/migration checks passed; transitive NuGet Audit reported no vulnerabilities across 34 projects; both Compose configurations, actionlint 1.7.7, k6 2.4.0 script inspection, and `git diff --check` passed. A fresh source copy restored and built successfully.
+- See [Phase 7 audit](phases/PHASE-07-FINAL-AUDIT.md), [architecture](ARCHITECTURE.md), [Persian roadmap](education/STUDY-ROADMAP.fa.md), [Persian interview guide](education/INTERVIEW-GUIDE.fa.md), [known limitations](KNOWN-LIMITATIONS.md), and [execution evidence](EXECUTION-STATE.md). Readiness is educational only; Inbox retention and PostgreSQL commit-ack-loss remain documented lab limits.

@@ -43,7 +43,7 @@ Compose محدودیت API و PostgreSQL را هر کدام به 2 CPU و 2 GiB 
 - Read stress با 20 VU و 60 ثانیه: 88,950 درخواست، حدود 1,482 req/s، P50=10.09 ms، P95=34.73 ms و P99=66.11 ms.
 - Read soak با 2 VU و 5 دقیقه: 293,981 درخواست، حدود 980 req/s، P50=1.84 ms، P95=2.80 ms و P99=3.29 ms.
 - 50 رزرو برای seatهای جداگانه همگی موفق شدند. در hot-seat با 5 VU، یک برنده و 47,169 conflict مورد انتظار داشتیم.
-- پنج جریان Payment → Booking → Ticketing کامل شدند؛ P95 زمان تکمیل 1.65 ثانیه بود. SQL نشان داد هر reservation پنج‌تایی دارای یک issuance و دقیقاً یک ticket برای هر seat رزروشده است.
+- پنج workload تا Payment Captured و Booking Confirmed کامل شدند؛ P95 این زمان 1.65 ثانیه بود. بررسی SQL پس از workload پنج issuance و دقیقاً یک ticket برای هر seat رزروشده را جداگانه تأیید کرد؛ latency صدور ticket اندازه‌گیری نشد.
 - هنگام hot-seat با 20 VU، نمونه‌گیری PostgreSQL بین صفر تا 9 lock waiter/ungranted lock را نشان داد؛ پس از اجرا deadlock صفر بود.
 
 `ObservabilityRegistration` فقط اگر `OpenTelemetry:Otlp:Endpoint` یک URI معتبر باشد exporter را فعال می‌کند. Sampling پیش‌فرض trace پنج درصد است. `http.route` الگوی route است تا شناسه‌های path به label تبدیل نشوند. Npgsql meter تعداد connectionهای idle/used و مدت query را ثبت می‌کند. Custom meterها تعداد و قدیمی‌ترین سن Outbox حل‌نشده، کارهای reconciliation، و latency مصرف Payment/Fulfillment را می‌دهند. تست runtime واقعی، trace و structured-log batch را به collector محلی رساند و metric endpoint route template و pool را نشان داد. labelهای metric نباید reservation ID، payment ID یا message ID داشته باشند.
@@ -58,12 +58,4 @@ Inboxها فعلاً بدون TTL می‌مانند. شناسه و fingerprint �
 
 ## پرسش‌های تمرینی Senior / Tech Lead
 
-1. **چرا unique constraint هنوز لازم است، با اینکه ابتدا SELECT می‌زنیم؟** دو درخواست هم‌زمان ممکن است هر دو پیش از INSERT چیزی نبینند؛ constraint و `ON CONFLICT` تعیین‌کنندهٔ برنده است.
-2. **چرا Outbox را قبل از انتشار حذف نمی‌کنیم؟** commit دیتابیس و publish به RabbitMQ یک تراکنش مشترک نیستند. حذف پیام در حالت نامعلوم می‌تواند event گم کند؛ فقط پیام‌های `published` عمرگذشته پاک می‌شوند.
-3. **چرا Inbox TTL نمی‌گذاریم؟** قرارداد broker حداکثر سن پیام را تضمین نمی‌کند و Inbox علاوه بر dedupe، تطبیق شناسه و fingerprint را انجام می‌دهد.
-4. **چرا بر اساس EXPLAIN برای 400 seat ایندکس اضافه نشد؟** اجرای query حدود 0.479ms بود و فقط یک screening کوچک وجود داشت؛ شواهد برای توجیه index با هزینهٔ write کافی نبود.
-5. **چرا نتایج محلی ظرفیت production نیست؟** میزبان محدود و اشتراکی، fixture کوچک و resource caps مشخص‌اند؛ رفتار شبکه، deployment topology، دادهٔ واقعی و load پایدار production در این آزمایش حاضر نیستند.
-
-در quality gate محلی Phase 6، همهٔ 253 تست Release بدون skip موفق شدند: 73 Unit، 32 Architecture، 26 Integration مستقل از زیرساخت، 100 تست PostgreSQL واقعی، و 22 تست RabbitMQ واقعی. هر شش EF model با migrationها سازگار بود و audit وابستگی‌ها برای 34 پروژه vulnerability پیدا نکرد. Restore، build (با صفر warning/error)، Docker Compose، `actionlint` و `git diff --check` نیز موفق شدند. گزارش نتیجه در [گزارش فاز](../phases/PHASE-06-PERFORMANCE.md) و checkpoint ثبت شده است.
-
-آمادگی Phase 6 به‌صورت **CONDITIONAL** ثبت شد: Inbox برای حفظ identity به شکل نامحدود نگه داشته می‌شود تا replay horizon تعریف شود؛ آزمایش از دست‌رفتن network acknowledgement تراکنش PostgreSQL هم با ابزار/قابلیت‌های موجود قابل زمان‌بندی دقیق نبود. Phase 7 شروع نشده است.
+پرسش‌های مصاحبهٔ این فاز در بانک یکپارچهٔ [Senior / Tech Lead / Architect](INTERVIEW-GUIDE.fa.md) دسته‌بندی شده‌اند؛ این راهنمای فاز روی مسیر پیاده‌سازی و شواهد فنی تمرکز دارد.
