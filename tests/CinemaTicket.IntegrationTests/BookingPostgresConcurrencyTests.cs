@@ -76,6 +76,44 @@ public sealed class BookingPostgresConcurrencyTests(CatalogPostgresFixture datab
     }
 
     [Fact]
+    public async Task Existing_exact_replay_does_not_attempt_a_second_idempotency_insert()
+    {
+        await using var harness = await CreateHarnessAsync();
+        var (screening, seats) = await harness.SeedSnapshotAsync(1);
+        using (var initialized = await harness.InitializeAsync(screening)) Assert.Equal(HttpStatusCode.OK, initialized.StatusCode);
+
+        const string actor = "replay-insert-guard";
+        const string key = "replay-insert-guard-key";
+        using (var first = await harness.ReserveAsync(screening, actor, key, seats))
+            Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+
+        await ExecuteSqlAsync(harness, """
+            CREATE OR REPLACE FUNCTION booking.qa_reject_existing_idempotency_insert() RETURNS trigger
+            LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.actor_id = 'replay-insert-guard' AND NEW.idempotency_key = 'replay-insert-guard-key' THEN
+                    RAISE EXCEPTION 'replay attempted a redundant idempotency insert';
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+            CREATE TRIGGER qa_reject_existing_idempotency_insert
+            BEFORE INSERT ON booking.reservation_idempotency
+            FOR EACH ROW EXECUTE FUNCTION booking.qa_reject_existing_idempotency_insert();
+            """);
+        try
+        {
+            using var replay = await harness.ReserveAsync(screening, actor, key, seats);
+            Assert.Equal(HttpStatusCode.Created, replay.StatusCode);
+            Assert.Equal((1L, 1L), await harness.CountReservationsAsync(screening));
+        }
+        finally
+        {
+            await ExecuteSqlAsync(harness, "DROP TRIGGER IF EXISTS qa_reject_existing_idempotency_insert ON booking.reservation_idempotency; DROP FUNCTION IF EXISTS booking.qa_reject_existing_idempotency_insert();");
+        }
+    }
+
+    [Fact]
     public async Task B_unavailable_member_rolls_back_the_entire_multi_seat_request()
     {
         await using var harness = await CreateHarnessAsync();

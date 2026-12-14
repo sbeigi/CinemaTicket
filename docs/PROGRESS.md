@@ -120,3 +120,10 @@ Task 005.2 remains approved to proceed with documented limitations, not fully ve
 
 - Phase 3 passed 226 local Release tests at b22e17c459a2515efe7991c0377cd0ea2cb3c388. [Phase 3 report](phases/PHASE-03-MESSAGING.md) and [hosted CI run](https://github.com/sbeigi/CinemaTicket/actions/runs/49007327925).
 - Phase 4 passed 238 local Release tests. Payments owns the simulated charge and reconciliation lifecycle. Booking confirms using stable payment identity. [Phase 4 report](phases/PHASE-04-PAYMENTS.md) and [Persian guide](education/PHASE-04-PAYMENTS.fa.md).
+
+## Phase 6 - Performance, Observability, and Resilience
+
+- CONDITIONAL, local quality gate passed. Added opt-in OpenTelemetry, published-Outbox retention, read-first Booking idempotency replay, reproducible resource-capped k6/Compose workloads, and Persian performance/recovery guidance. See the [Phase 6 report](phases/PHASE-06-PERFORMANCE.md), [load report](performance/LOAD-TEST-REPORT.md), and [Persian guide](education/PHASE-06-PERFORMANCE.fa.md).
+- Final sequential workloads passed: 5-minute read soak (293,981 requests), 20-VU stress, 50/50 disjoint seat reservations, hot-seat with expected conflicts, 66,204 exact replays, and 5/5 simulated Payment-to-Booking-to-Ticketing flows with exact seat matching. RabbitMQ outage and API restart recovered the same durable Outbox ID once in Fulfillment.
+- Final gate: audited Release restore/build passed (0 warnings/errors); 253 tests passed with zero skips (73 unit, 32 architecture, 26 infrastructure-independent integration, 100 PostgreSQL, 22 RabbitMQ). All six EF contexts had no pending model changes; 34 projects had no transitive NuGet vulnerabilities; Compose, actionlint, and git diff --check passed. Separate TRX files are under TestResults/phase6-final/.
+- Status remains conditional because Inbox identities are retained indefinitely while replay age is unbounded, and PostgreSQL post-commit/pre-ack network loss was not reliably injectable in the disposable container (no tc or NET_ADMIN). No production-capacity or hosted-CI claim is made. Phase 7 has not started.

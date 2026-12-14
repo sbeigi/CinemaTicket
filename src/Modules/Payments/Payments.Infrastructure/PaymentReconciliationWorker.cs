@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -60,6 +62,14 @@ internal sealed class PaymentReconciliationWorker(IServiceScopeFactory scopeFact
     IEnumerable<IPaymentGatewaySimulator> gateways, GatewayCircuitRegistry circuits,
     PaymentReconciliationSettings settings, ILogger<PaymentReconciliationWorker> logger) : BackgroundService
 {
+    private static readonly Meter Meter = new("CinemaTicket.Payments.Reconciliation");
+    private static readonly ConcurrentDictionary<string, ReconciliationBacklog> Backlog = new();
+    private static readonly ObservableGauge<long> Pending = Meter.CreateObservableGauge("payment.reconciliation.pending.count",
+        () => Backlog.Select(x => new Measurement<long>(x.Value.Pending, new KeyValuePair<string, object?>("schema", x.Key))));
+    private static readonly ObservableGauge<long> Running = Meter.CreateObservableGauge("payment.reconciliation.running.count",
+        () => Backlog.Select(x => new Measurement<long>(x.Value.Running, new KeyValuePair<string, object?>("schema", x.Key))));
+    private static readonly ObservableGauge<double> PendingAge = Meter.CreateObservableGauge("payment.reconciliation.pending.oldest_age",
+        () => Backlog.Select(x => new Measurement<double>(x.Value.OldestPendingAgeSeconds, new KeyValuePair<string, object?>("schema", x.Key))), "s");
     private readonly IReadOnlyDictionary<int, IPaymentGatewaySimulator> _gateways = gateways.ToDictionary(x => x.GatewayIndex);
     private readonly Guid _owner = Guid.CreateVersion7();
 
@@ -68,12 +78,18 @@ internal sealed class PaymentReconciliationWorker(IServiceScopeFactory scopeFact
         while (!stoppingToken.IsCancellationRequested)
         {
             var processed = 0;
+            var backlogRefreshed = false;
             while (processed < settings.BatchSize && !stoppingToken.IsCancellationRequested)
             {
                 try
                 {
                     using var scope = scopeFactory.CreateScope();
                     var store = scope.ServiceProvider.GetRequiredService<PaymentStore>();
+                    if (!backlogRefreshed)
+                    {
+                        Backlog["payments"] = await store.ReadReconciliationBacklogAsync(stoppingToken);
+                        backlogRefreshed = true;
+                    }
                     var claim = await store.ClaimAsync(_owner, settings.LeaseDuration, stoppingToken);
                     if (claim is null) break;
                     processed++;

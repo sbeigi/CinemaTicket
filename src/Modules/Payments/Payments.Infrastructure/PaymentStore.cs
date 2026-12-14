@@ -8,9 +8,22 @@ namespace Payments.Infrastructure;
 
 internal sealed record ChargeClaim(PaymentId PaymentId, PaymentAttemptId AttemptId, ProviderOperationId OperationId,
     int GatewayIndex, long AmountMinor, string Currency, DateTimeOffset ExpiresAtUtc, Guid Owner, long Fence);
+internal sealed record ReconciliationBacklog(long Pending, long Running, double OldestPendingAgeSeconds);
 
 internal sealed class PaymentStore(PaymentsDbContext db) : IPaymentIntents
 {
+    internal async Task<ReconciliationBacklog> ReadReconciliationBacklogAsync(CancellationToken token)
+    {
+        var rows = await db.Database.SqlQuery<ReconciliationBacklog>($"""
+            SELECT count(*) FILTER (WHERE lease_owner IS NULL AND next_run_at IS NOT NULL) AS "Pending",
+                   count(*) FILTER (WHERE lease_owner IS NOT NULL) AS "Running",
+                   COALESCE(GREATEST(0, EXTRACT(EPOCH FROM (clock_timestamp() - min(next_run_at)
+                       FILTER (WHERE lease_owner IS NULL AND next_run_at IS NOT NULL)))::double precision), 0) AS "OldestPendingAgeSeconds"
+            FROM payments.jobs
+            """).SingleAsync(token);
+        return rows;
+    }
+
     public Task<PaymentDto?> FindAdmissionAsync(Guid reservationId, string actorId, CancellationToken token) =>
         db.Intents.AsNoTracking().Where(x => x.ReservationId == reservationId && x.ActorId == actorId)
             .Select(x => new PaymentDto(x.Id.Value, x.ReservationId, x.AmountMinor, x.Currency,

@@ -6,6 +6,8 @@ public sealed record OutboxClaim(Guid MessageId, string EventType, int ContractV
     DateTimeOffset OccurredAtUtc, Guid CorrelationId, Guid? CausationId, Guid Owner, long FencingToken,
     int AttemptCount);
 
+public sealed record OutboxBacklog(long Count, double OldestAgeSeconds);
+
 public enum OutboxFailure { Timeout, Transport, Rejected, InvalidContract }
 
 public sealed class PostgresOutbox
@@ -26,6 +28,44 @@ public sealed class PostgresOutbox
     }
 
     public string Schema { get; }
+
+    public async Task<OutboxBacklog> ReadBacklogAsync(CancellationToken token)
+    {
+        await using var connection = await OpenAsync(token);
+        await using var command = new NpgsqlCommand($"""
+            SELECT count(*), COALESCE(EXTRACT(EPOCH FROM (clock_timestamp() - min(occurred_at_utc)))::double precision, 0)
+            FROM {_table} WHERE state IN ('pending', 'processing', 'failed')
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        await reader.ReadAsync(token);
+        return new OutboxBacklog(reader.GetInt64(0), reader.GetDouble(1));
+    }
+
+    public async Task<int> DeletePublishedBeforeAsync(TimeSpan retentionHorizon, int batchSize, CancellationToken token)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(retentionHorizon, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(batchSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(batchSize, 10_000);
+        await using var connection = await OpenAsync(token);
+        await using var transaction = await connection.BeginTransactionAsync(token);
+        await using var command = new NpgsqlCommand($"""
+            WITH expired AS (
+                SELECT ctid FROM {_table}
+                WHERE state = 'published' AND published_at_utc < clock_timestamp() - @horizon
+                ORDER BY published_at_utc, message_id
+                LIMIT @batch
+                FOR UPDATE SKIP LOCKED
+            )
+            DELETE FROM {_table} AS message
+            USING expired
+            WHERE message.ctid = expired.ctid
+            """, connection, transaction);
+        command.Parameters.AddWithValue("horizon", retentionHorizon);
+        command.Parameters.AddWithValue("batch", batchSize);
+        var deleted = await command.ExecuteNonQueryAsync(token);
+        await transaction.CommitAsync(token);
+        return deleted;
+    }
 
     public async Task<IReadOnlyList<OutboxClaim>> ClaimAsync(Guid owner, int batchSize, TimeSpan leaseDuration,
         CancellationToken token)

@@ -1,0 +1,96 @@
+services:
+  postgres:
+    image: postgres:18.7-alpine3.25@sha256:28d7b78a525431923d3d0131e6c35b0daea76c6f05d764fecfadc72f6203e607
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cinematicket_perf}
+      POSTGRES_USER: ${POSTGRES_USER:-cinematicket_perf}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-perf-only}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    cpus: ${POSTGRES_CPUS:-2.0}
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  rabbitmq:
+    image: rabbitmq:4.3.6-management@sha256:54cb013d76cd1fd6c0a0708f34062ad61c452bb6f016b434c6c33f1a765d2b58
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-cinematicket_perf}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-local-perf-only}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-15673}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15674}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    cpus: 1.0
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  api:
+    image: mcr.microsoft.com/dotnet/aspnet:10.0@sha256:e4f02c02f087efd118ac2d279306df7ef2c686945dd9e42e53a5666564830cd7
+    working_dir: /app
+    command: ["dotnet", "CinemaTicket.Api.dll"]
+    volumes:
+      - "${PUBLISH_DIR:?Set PUBLISH_DIR to the portable API publish directory}:/app:ro"
+    environment:
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      ConnectionStrings__Catalog: Host=postgres;Port=5432;Database=${POSTGRES_DB:-cinematicket_perf};Username=${POSTGRES_USER:-cinematicket_perf};Password=${POSTGRES_PASSWORD:-local-perf-only}
+      ConnectionStrings__Scheduling: Host=postgres;Port=5432;Database=${POSTGRES_DB:-cinematicket_perf};Username=${POSTGRES_USER:-cinematicket_perf};Password=${POSTGRES_PASSWORD:-local-perf-only}
+      ConnectionStrings__Booking: Host=postgres;Port=5432;Database=${POSTGRES_DB:-cinematicket_perf};Username=${POSTGRES_USER:-cinematicket_perf};Password=${POSTGRES_PASSWORD:-local-perf-only}
+      ConnectionStrings__Payments: Host=postgres;Port=5432;Database=${POSTGRES_DB:-cinematicket_perf};Username=${POSTGRES_USER:-cinematicket_perf};Password=${POSTGRES_PASSWORD:-local-perf-only}
+      ConnectionStrings__Ticketing: Host=postgres;Port=5432;Database=${POSTGRES_DB:-cinematicket_perf};Username=${POSTGRES_USER:-cinematicket_perf};Password=${POSTGRES_PASSWORD:-local-perf-only}
+      ConnectionStrings__Fulfillment: Host=postgres;Port=5432;Database=${POSTGRES_DB:-cinematicket_perf};Username=${POSTGRES_USER:-cinematicket_perf};Password=${POSTGRES_PASSWORD:-local-perf-only}
+      Messaging__Enabled: "true"
+      Messaging__Retention__Enabled: "true"
+      Messaging__Retention__HorizonDays: "30"
+      Messaging__Retention__BatchSize: "500"
+      Messaging__Retention__PollSeconds: "3600"
+      Messaging__Uri: amqp://${RABBITMQ_USER:-cinematicket_perf}:${RABBITMQ_PASSWORD:-local-perf-only}@rabbitmq:5672/%2F
+      Messaging__EndpointName: ${MESSAGING_ENDPOINT:-cinematicket-p6-perf}
+      Payments__Worker__Enabled: "true"
+      Fulfillment__Worker__Enabled: "true"
+      Booking__Expiration__Enabled: "false"
+      OpenTelemetry__Otlp__Endpoint: ${OTEL_ENDPOINT:-}
+      OpenTelemetry__Tracing__SampleRatio: ${OTEL_TRACE_SAMPLE_RATIO:-0.05}
+    ports:
+      - "127.0.0.1:${API_PORT:-18080}:8080"
+    cpus: ${API_CPUS:-2.0}
+    mem_limit: 2g
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  k6:
+    image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+    volumes:
+      - ./k6:/scripts:ro
+    cpus: 1.0
+    mem_limit: 1g
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    profiles: ["observability"]
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "127.0.0.1:${OTEL_PROMETHEUS_PORT:-19464}:9464"
+    cpus: 0.5
+    mem_limit: 512m
+
+volumes:
+  postgres_data:
+  rabbitmq_data:

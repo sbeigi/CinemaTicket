@@ -68,5 +68,7 @@ public sealed class OutboxMessage
             .HasFilter("state = 'pending'");
         entity.HasIndex(x => new { x.LeaseExpiresAtUtc, x.MessageId }).HasDatabaseName("ix_outbox_processing")
             .HasFilter("state = 'processing'");
+        entity.HasIndex(x => new { x.PublishedAtUtc, x.MessageId }).HasDatabaseName("ix_outbox_published_retention")
+            .HasFilter("state = 'published'");
     }
 }

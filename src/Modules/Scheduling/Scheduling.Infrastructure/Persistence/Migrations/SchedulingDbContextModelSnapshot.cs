@@ -103,6 +103,10 @@ namespace Scheduling.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_outbox_pending")
                         .HasFilter("state = 'pending'");
 
+                    b.HasIndex("PublishedAtUtc", "MessageId")
+                        .HasDatabaseName("ix_outbox_published_retention")
+                        .HasFilter("state = 'published'");
+
                     b.ToTable("outbox_messages", "scheduling", t =>
                         {
                             t.HasCheckConstraint("ck_outbox_counters", "contract_version > 0 AND attempt_count >= 0 AND fencing_token >= attempt_count");

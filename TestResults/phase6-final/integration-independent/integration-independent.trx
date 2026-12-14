@@ -1,0 +1,762 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="e6d28151-f5ec-4f07-ab93-442fa8149cb9" name="Siavash@SIAVASHLABRATOR 2026-12-14 02:59:16" runUser="SIAVASHLABRATOR\Siavash" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-14T02:59:16.5567718+03:30" queuing="2026-12-14T02:59:16.5567720+03:30" start="2026-12-14T02:59:15.0696616+03:30" finish="2026-12-14T02:59:19.2871555+03:30" />
+  <TestSettings name="default" id="dd8ffdff-c37f-475e-a5cc-9d37359d6e3e">
+    <Deployment runDeploymentRoot="Siavash_SIAVASHLABRATOR_2026-12-14_02_59_16" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="b97bbf22-ba89-4bda-b972-0bcb353b718e" testId="7ace9dd0-ee15-fc74-d2f4-ffbf1b1483b0" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;business&quot;, status: UnprocessableEntity, code: &quot;Catalog.Cinema.RuleRejected&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.0048420" startTime="2026-12-14T02:59:16.4551129+03:30" endTime="2026-12-14T02:59:16.4551881+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b97bbf22-ba89-4bda-b972-0bcb353b718e" />
+    <UnitTestResult executionId="4e0ea7ea-bb09-4f43-8ad3-598c4d1f4038" testId="51c87f65-1e41-d9ff-5309-b5abf0cd2da2" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Multiple_validators_return_model_and_field_errors_as_http_400" computerName="SIAVASHLABRATOR" duration="00:00:00.0152099" startTime="2026-12-14T02:59:19.0446062+03:30" endTime="2026-12-14T02:59:19.0599442+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4e0ea7ea-bb09-4f43-8ad3-598c4d1f4038" />
+    <UnitTestResult executionId="30041b48-8238-479f-8149-453a07043eb9" testId="ac678391-5067-a298-a8fe-a3f88bfba591" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Production_flag_does_not_register_test_endpoints" computerName="SIAVASHLABRATOR" duration="00:00:00.0253085" startTime="2026-12-14T02:59:19.2050259+03:30" endTime="2026-12-14T02:59:19.2306477+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="30041b48-8238-479f-8149-453a07043eb9" />
+    <UnitTestResult executionId="e25856d9-9c7a-4d0c-b154-40afc4533e6d" testId="1ec5d37e-87f5-8772-31f6-af52092d954d" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Health_endpoints_report_liveness_and_database_readiness(path: &quot;/health/live&quot;, status: OK, body: &quot;Healthy&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.0021474" startTime="2026-12-14T02:59:19.0422818+03:30" endTime="2026-12-14T02:59:19.0443942+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e25856d9-9c7a-4d0c-b154-40afc4533e6d" />
+    <UnitTestResult executionId="af423daa-835c-4b64-aa7d-2e6007ab3c25" testId="93aa2dc2-e399-7306-58ca-8890d20ee014" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;conflict&quot;, status: Conflict, code: &quot;Booking.Seat.AlreadyReserved&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.0010963" startTime="2026-12-14T02:59:16.4561080+03:30" endTime="2026-12-14T02:59:16.4561464+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="af423daa-835c-4b64-aa7d-2e6007ab3c25" />
+    <UnitTestResult executionId="97f8f4ea-6489-412e-bb33-94370c74ed5c" testId="401b6e1a-734f-e257-6ad8-01a6341ed7a7" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Validation_problem_contains_field_errors" computerName="SIAVASHLABRATOR" duration="00:00:00.0086115" startTime="2026-12-14T02:59:16.5305589+03:30" endTime="2026-12-14T02:59:16.5308613+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="97f8f4ea-6489-412e-bb33-94370c74ed5c" />
+    <UnitTestResult executionId="41cc3f77-9d7c-4fa6-98f9-de724e32614e" testId="40c6101b-09b4-8150-2131-e3adf9aafb4f" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Unauthorized_problem_preserves_authentication_challenge" computerName="SIAVASHLABRATOR" duration="00:00:00.0033605" startTime="2026-12-14T02:59:19.0601427+03:30" endTime="2026-12-14T02:59:19.0636246+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="41cc3f77-9d7c-4fa6-98f9-de724e32614e" />
+    <UnitTestResult executionId="61e2caa3-7318-4e94-b82b-96c8bf5c917a" testId="80fc4395-9320-67a8-a532-aab621f8a0ba" testName="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Empty_screening_id_is_rejected_before_database_access" computerName="SIAVASHLABRATOR" duration="00:00:00.4586477" startTime="2026-12-14T02:59:16.0115385+03:30" endTime="2026-12-14T02:59:16.4756816+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="61e2caa3-7318-4e94-b82b-96c8bf5c917a" />
+    <UnitTestResult executionId="7bce005c-1401-49f4-a57b-f3fa5e48d38a" testId="1014e5c5-99a7-8ce7-3925-bb0696e74594" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Unrelated_exceptions_are_logged_even_when_request_is_aborted(route: &quot;aborted-fault/io&quot;, status: 499, message: &quot;Unrelated transport failure&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.0078651" startTime="2026-12-14T02:59:16.5309677+03:30" endTime="2026-12-14T02:59:16.5326471+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7bce005c-1401-49f4-a57b-f3fa5e48d38a" />
+    <UnitTestResult executionId="d6a60ea2-a045-4df8-9d8e-be083ba30c08" testId="f121650b-8d79-2c4e-b5d9-efdff91903a0" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;forbidden&quot;, status: Forbidden, code: &quot;Catalog.Cinema.Forbidden&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.0011530" startTime="2026-12-14T02:59:16.4559237+03:30" endTime="2026-12-14T02:59:16.4559852+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d6a60ea2-a045-4df8-9d8e-be083ba30c08" />
+    <UnitTestResult executionId="b52af1ac-69c8-47a7-91ce-57296f19e543" testId="324eec01-ae61-53a0-34f8-795fa319daba" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Unexpected_exception_is_logged_as_safe_production_problem" computerName="SIAVASHLABRATOR" duration="00:00:00.0028330" startTime="2026-12-14T02:59:19.2019600+03:30" endTime="2026-12-14T02:59:19.2048409+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b52af1ac-69c8-47a7-91ce-57296f19e543" />
+    <UnitTestResult executionId="35acc873-b7d4-4b12-bd23-075e347ae5b2" testId="f436616b-6c57-460e-c4ea-c75c649a9903" testName="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Malformed_and_oversized_reservation_bodies_have_safe_client_errors" computerName="SIAVASHLABRATOR" duration="00:00:00.0043107" startTime="2026-12-14T02:59:16.5392081+03:30" endTime="2026-12-14T02:59:16.5414110+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="35acc873-b7d4-4b12-bd23-075e347ae5b2" />
+    <UnitTestResult executionId="c9c60695-a4e9-47bb-9231-74568817a658" testId="6a1be75c-59d6-70e5-9090-303fa8674269" testName="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Idempotency_key_validation_rejects_missing_duplicate_malformed_and_oversized_values" computerName="SIAVASHLABRATOR" duration="00:00:00.0112439" startTime="2026-12-14T02:59:16.5326033+03:30" endTime="2026-12-14T02:59:16.5390951+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c9c60695-a4e9-47bb-9231-74568817a658" />
+    <UnitTestResult executionId="f72fc03c-8e94-451d-bd4a-5e116c718ebd" testId="7c11f440-1015-64f3-5798-92af2b6740a4" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Unrelated_exceptions_are_logged_even_when_request_is_aborted(route: &quot;aborted-fault/foreign-token&quot;, status: 499, message: &quot;Cancellation with unrelated token&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.0014645" startTime="2026-12-14T02:59:16.5327509+03:30" endTime="2026-12-14T02:59:16.5327877+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f72fc03c-8e94-451d-bd4a-5e116c718ebd" />
+    <UnitTestResult executionId="fc25d8e8-c48c-4b44-bef6-5734ce6773ee" testId="ad7546bc-0492-d1fd-51da-54060eff46fe" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;not-found&quot;, status: NotFound, code: &quot;Catalog.Cinema.NotFound&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.0040326" startTime="2026-12-14T02:59:16.4562334+03:30" endTime="2026-12-14T02:59:16.4565430+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fc25d8e8-c48c-4b44-bef6-5734ce6773ee" />
+    <UnitTestResult executionId="d64eef7b-f2b5-48db-88bc-ff98812b21a2" testId="59a367da-9b23-694f-6ae6-1407ef99adbe" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Client_abort_is_not_converted_to_an_internal_server_error" computerName="SIAVASHLABRATOR" duration="00:00:00.0066584" startTime="2026-12-14T02:59:19.0638362+03:30" endTime="2026-12-14T02:59:19.0706044+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d64eef7b-f2b5-48db-88bc-ff98812b21a2" />
+    <UnitTestResult executionId="c7611f7e-8b94-4c61-8990-340d7a105dc4" testId="a60c6545-7e4c-4b54-26f4-24405cd2b993" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Unrelated_exceptions_are_logged_even_when_request_is_aborted(route: &quot;unexpected-cancellation&quot;, status: InternalServerError, message: &quot;Unrelated cancellation&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.0034138" startTime="2026-12-14T02:59:16.5387796+03:30" endTime="2026-12-14T02:59:16.5388402+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c7611f7e-8b94-4c61-8990-340d7a105dc4" />
+    <UnitTestResult executionId="aef8dd42-0a8c-4ea6-9e56-3fcbe40057a3" testId="cccbf248-7539-ed78-f1ca-0133dbb1e01a" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;failure&quot;, status: InternalServerError, code: &quot;Catalog.Operation.Failed&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:00.4261279" startTime="2026-12-14T02:59:16.0133215+03:30" endTime="2026-12-14T02:59:16.4436829+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aef8dd42-0a8c-4ea6-9e56-3fcbe40057a3" />
+    <UnitTestResult executionId="5d935165-7dba-43b6-9842-16b92857f875" testId="ba78b60b-2d5d-c40b-8602-d301831b7bda" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Openapi_document_contains_catalog_status" computerName="SIAVASHLABRATOR" duration="00:00:00.1307867" startTime="2026-12-14T02:59:19.0707539+03:30" endTime="2026-12-14T02:59:19.2017099+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5d935165-7dba-43b6-9842-16b92857f875" />
+    <UnitTestResult executionId="99ac6363-38fa-42aa-ac7a-d465bf8ff7c8" testId="2c3bdcbf-0441-4af3-f5a0-2a3365a52f5b" testName="CinemaTicket.IntegrationTests.SchedulingValidationTests.Invalid_command_is_rejected_by_pipeline_without_database_access" computerName="SIAVASHLABRATOR" duration="00:00:00.4958256" startTime="2026-12-14T02:59:16.0132741+03:30" endTime="2026-12-14T02:59:16.5306080+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="99ac6363-38fa-42aa-ac7a-d465bf8ff7c8" />
+    <UnitTestResult executionId="98b2f5fb-1f22-4526-81f5-412da2a3dd51" testId="5acff545-801c-cd4c-c537-0e63c5f8ace9" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Health_endpoints_report_liveness_and_database_readiness(path: &quot;/health/ready&quot;, status: ServiceUnavailable, body: &quot;Unhealthy&quot;)" computerName="SIAVASHLABRATOR" duration="00:00:02.4981160" startTime="2026-12-14T02:59:16.5435799+03:30" endTime="2026-12-14T02:59:19.0420223+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="98b2f5fb-1f22-4526-81f5-412da2a3dd51" />
+    <UnitTestResult executionId="295303fc-ae97-46be-a1ba-a37348385326" testId="da30d778-9e6c-f510-02f4-740208eb52ee" testName="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Reservation_validation_rejects_missing_actor_empty_and_duplicate_seats" computerName="SIAVASHLABRATOR" duration="00:00:00.0407149" startTime="2026-12-14T02:59:16.4758373+03:30" endTime="2026-12-14T02:59:16.5324463+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="295303fc-ae97-46be-a1ba-a37348385326" />
+    <UnitTestResult executionId="ef8b317f-1784-47b6-afea-527be85e6710" testId="c5c0fa60-5c25-3791-00d6-b95bf3c1e5e0" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Catalog_status_is_registered_and_available" computerName="SIAVASHLABRATOR" duration="00:00:00.0044922" startTime="2026-12-14T02:59:16.5415314+03:30" endTime="2026-12-14T02:59:16.5434666+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ef8b317f-1784-47b6-afea-527be85e6710" />
+    <UnitTestResult executionId="afc4e7ea-cf1a-4139-8e3e-92bf04e684f9" testId="ecfa96ba-c955-7d2a-9f0e-c4730ce83bea" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Started_response_cannot_be_replaced_with_problem_details" computerName="SIAVASHLABRATOR" duration="00:00:00.0457450" startTime="2026-12-14T02:59:16.4580652+03:30" endTime="2026-12-14T02:59:16.5037181+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="afc4e7ea-cf1a-4139-8e3e-92bf04e684f9" />
+    <UnitTestResult executionId="a035e235-1352-406b-87f7-9cfd560e433d" testId="4af72404-7b0b-2588-2233-47b79bd3ccbb" testName="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Reservation_validation_rejects_empty_and_oversized_seat_lists" computerName="SIAVASHLABRATOR" duration="00:00:00.0046314" startTime="2026-12-14T02:59:16.5416129+03:30" endTime="2026-12-14T02:59:16.5436244+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a035e235-1352-406b-87f7-9cfd560e433d" />
+    <UnitTestResult executionId="9fda3ff6-26a8-43bc-bfb4-95580d3d2c2b" testId="89c8f3cb-9af2-e3a8-a149-1331b2af4730" testName="CinemaTicket.IntegrationTests.ApiEndpointTests.Unsupported_accept_does_not_expose_exception_information" computerName="SIAVASHLABRATOR" duration="00:00:00.0062257" startTime="2026-12-14T02:59:16.5390292+03:30" endTime="2026-12-14T02:59:16.5392443+03:30" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9fda3ff6-26a8-43bc-bfb4-95580d3d2c2b" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Reservation_validation_rejects_missing_actor_empty_and_duplicate_seats" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="da30d778-9e6c-f510-02f4-740208eb52ee">
+      <Execution id="295303fc-ae97-46be-a1ba-a37348385326" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.BookingHttpValidationTests" name="Reservation_validation_rejects_missing_actor_empty_and_duplicate_seats" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Validation_problem_contains_field_errors" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="401b6e1a-734f-e257-6ad8-01a6341ed7a7">
+      <Execution id="97f8f4ea-6489-412e-bb33-94370c74ed5c" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Validation_problem_contains_field_errors" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Unrelated_exceptions_are_logged_even_when_request_is_aborted(route: &quot;aborted-fault/io&quot;, status: 499, message: &quot;Unrelated transport failure&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="1014e5c5-99a7-8ce7-3925-bb0696e74594">
+      <Execution id="7bce005c-1401-49f4-a57b-f3fa5e48d38a" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Unrelated_exceptions_are_logged_even_when_request_is_aborted" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;forbidden&quot;, status: Forbidden, code: &quot;Catalog.Cinema.Forbidden&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="f121650b-8d79-2c4e-b5d9-efdff91903a0">
+      <Execution id="d6a60ea2-a045-4df8-9d8e-be083ba30c08" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Expected_errors_use_problem_details_and_stable_codes" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Unsupported_accept_does_not_expose_exception_information" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="89c8f3cb-9af2-e3a8-a149-1331b2af4730">
+      <Execution id="9fda3ff6-26a8-43bc-bfb4-95580d3d2c2b" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Unsupported_accept_does_not_expose_exception_information" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;failure&quot;, status: InternalServerError, code: &quot;Catalog.Operation.Failed&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="cccbf248-7539-ed78-f1ca-0133dbb1e01a">
+      <Execution id="aef8dd42-0a8c-4ea6-9e56-3fcbe40057a3" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Expected_errors_use_problem_details_and_stable_codes" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Health_endpoints_report_liveness_and_database_readiness(path: &quot;/health/ready&quot;, status: ServiceUnavailable, body: &quot;Unhealthy&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="5acff545-801c-cd4c-c537-0e63c5f8ace9">
+      <Execution id="98b2f5fb-1f22-4526-81f5-412da2a3dd51" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Health_endpoints_report_liveness_and_database_readiness" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Client_abort_is_not_converted_to_an_internal_server_error" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="59a367da-9b23-694f-6ae6-1407ef99adbe">
+      <Execution id="d64eef7b-f2b5-48db-88bc-ff98812b21a2" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Client_abort_is_not_converted_to_an_internal_server_error" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Catalog_status_is_registered_and_available" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="c5c0fa60-5c25-3791-00d6-b95bf3c1e5e0">
+      <Execution id="ef8b317f-1784-47b6-afea-527be85e6710" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Catalog_status_is_registered_and_available" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Idempotency_key_validation_rejects_missing_duplicate_malformed_and_oversized_values" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="6a1be75c-59d6-70e5-9090-303fa8674269">
+      <Execution id="c9c60695-a4e9-47bb-9231-74568817a658" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.BookingHttpValidationTests" name="Idempotency_key_validation_rejects_missing_duplicate_malformed_and_oversized_values" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Reservation_validation_rejects_empty_and_oversized_seat_lists" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="4af72404-7b0b-2588-2233-47b79bd3ccbb">
+      <Execution id="a035e235-1352-406b-87f7-9cfd560e433d" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.BookingHttpValidationTests" name="Reservation_validation_rejects_empty_and_oversized_seat_lists" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;conflict&quot;, status: Conflict, code: &quot;Booking.Seat.AlreadyReserved&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="93aa2dc2-e399-7306-58ca-8890d20ee014">
+      <Execution id="af423daa-835c-4b64-aa7d-2e6007ab3c25" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Expected_errors_use_problem_details_and_stable_codes" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Openapi_document_contains_catalog_status" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="ba78b60b-2d5d-c40b-8602-d301831b7bda">
+      <Execution id="5d935165-7dba-43b6-9842-16b92857f875" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Openapi_document_contains_catalog_status" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Empty_screening_id_is_rejected_before_database_access" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="80fc4395-9320-67a8-a532-aab621f8a0ba">
+      <Execution id="61e2caa3-7318-4e94-b82b-96c8bf5c917a" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.BookingHttpValidationTests" name="Empty_screening_id_is_rejected_before_database_access" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;business&quot;, status: UnprocessableEntity, code: &quot;Catalog.Cinema.RuleRejected&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="7ace9dd0-ee15-fc74-d2f4-ffbf1b1483b0">
+      <Execution id="b97bbf22-ba89-4bda-b972-0bcb353b718e" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Expected_errors_use_problem_details_and_stable_codes" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Unauthorized_problem_preserves_authentication_challenge" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="40c6101b-09b4-8150-2131-e3adf9aafb4f">
+      <Execution id="41cc3f77-9d7c-4fa6-98f9-de724e32614e" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Unauthorized_problem_preserves_authentication_challenge" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Multiple_validators_return_model_and_field_errors_as_http_400" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="51c87f65-1e41-d9ff-5309-b5abf0cd2da2">
+      <Execution id="4e0ea7ea-bb09-4f43-8ad3-598c4d1f4038" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Multiple_validators_return_model_and_field_errors_as_http_400" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.SchedulingValidationTests.Invalid_command_is_rejected_by_pipeline_without_database_access" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="2c3bdcbf-0441-4af3-f5a0-2a3365a52f5b">
+      <Execution id="99ac6363-38fa-42aa-ac7a-d465bf8ff7c8" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.SchedulingValidationTests" name="Invalid_command_is_rejected_by_pipeline_without_database_access" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Unrelated_exceptions_are_logged_even_when_request_is_aborted(route: &quot;aborted-fault/foreign-token&quot;, status: 499, message: &quot;Cancellation with unrelated token&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="7c11f440-1015-64f3-5798-92af2b6740a4">
+      <Execution id="f72fc03c-8e94-451d-bd4a-5e116c718ebd" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Unrelated_exceptions_are_logged_even_when_request_is_aborted" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Health_endpoints_report_liveness_and_database_readiness(path: &quot;/health/live&quot;, status: OK, body: &quot;Healthy&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="1ec5d37e-87f5-8772-31f6-af52092d954d">
+      <Execution id="e25856d9-9c7a-4d0c-b154-40afc4533e6d" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Health_endpoints_report_liveness_and_database_readiness" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Production_flag_does_not_register_test_endpoints" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="ac678391-5067-a298-a8fe-a3f88bfba591">
+      <Execution id="30041b48-8238-479f-8149-453a07043eb9" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Production_flag_does_not_register_test_endpoints" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Unrelated_exceptions_are_logged_even_when_request_is_aborted(route: &quot;unexpected-cancellation&quot;, status: InternalServerError, message: &quot;Unrelated cancellation&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="a60c6545-7e4c-4b54-26f4-24405cd2b993">
+      <Execution id="c7611f7e-8b94-4c61-8990-340d7a105dc4" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Unrelated_exceptions_are_logged_even_when_request_is_aborted" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Expected_errors_use_problem_details_and_stable_codes(name: &quot;not-found&quot;, status: NotFound, code: &quot;Catalog.Cinema.NotFound&quot;)" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="ad7546bc-0492-d1fd-51da-54060eff46fe">
+      <Execution id="fc25d8e8-c48c-4b44-bef6-5734ce6773ee" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Expected_errors_use_problem_details_and_stable_codes" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Unexpected_exception_is_logged_as_safe_production_problem" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="324eec01-ae61-53a0-34f8-795fa319daba">
+      <Execution id="b52af1ac-69c8-47a7-91ce-57296f19e543" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Unexpected_exception_is_logged_as_safe_production_problem" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.BookingHttpValidationTests.Malformed_and_oversized_reservation_bodies_have_safe_client_errors" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="f436616b-6c57-460e-c4ea-c75c649a9903">
+      <Execution id="35acc873-b7d4-4b12-bd23-075e347ae5b2" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.BookingHttpValidationTests" name="Malformed_and_oversized_reservation_bodies_have_safe_client_errors" />
+    </UnitTest>
+    <UnitTest name="CinemaTicket.IntegrationTests.ApiEndpointTests.Started_response_cannot_be_replaced_with_problem_details" storage="s:\projects\cinematicker\cinematicket\tests\cinematicket.integrationtests\bin\release\net10.0\cinematicket.integrationtests.dll" id="ecfa96ba-c955-7d2a-9f0e-c4730ce83bea">
+      <Execution id="afc4e7ea-cf1a-4139-8e3e-92bf04e684f9" />
+      <TestMethod codeBase="S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\bin\Release\net10.0\CinemaTicket.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="CinemaTicket.IntegrationTests.ApiEndpointTests" name="Started_response_cannot_be_replaced_with_problem_details" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="7ace9dd0-ee15-fc74-d2f4-ffbf1b1483b0" executionId="b97bbf22-ba89-4bda-b972-0bcb353b718e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="51c87f65-1e41-d9ff-5309-b5abf0cd2da2" executionId="4e0ea7ea-bb09-4f43-8ad3-598c4d1f4038" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ac678391-5067-a298-a8fe-a3f88bfba591" executionId="30041b48-8238-479f-8149-453a07043eb9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1ec5d37e-87f5-8772-31f6-af52092d954d" executionId="e25856d9-9c7a-4d0c-b154-40afc4533e6d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="93aa2dc2-e399-7306-58ca-8890d20ee014" executionId="af423daa-835c-4b64-aa7d-2e6007ab3c25" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="401b6e1a-734f-e257-6ad8-01a6341ed7a7" executionId="97f8f4ea-6489-412e-bb33-94370c74ed5c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="40c6101b-09b4-8150-2131-e3adf9aafb4f" executionId="41cc3f77-9d7c-4fa6-98f9-de724e32614e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="80fc4395-9320-67a8-a532-aab621f8a0ba" executionId="61e2caa3-7318-4e94-b82b-96c8bf5c917a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1014e5c5-99a7-8ce7-3925-bb0696e74594" executionId="7bce005c-1401-49f4-a57b-f3fa5e48d38a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f121650b-8d79-2c4e-b5d9-efdff91903a0" executionId="d6a60ea2-a045-4df8-9d8e-be083ba30c08" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="324eec01-ae61-53a0-34f8-795fa319daba" executionId="b52af1ac-69c8-47a7-91ce-57296f19e543" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f436616b-6c57-460e-c4ea-c75c649a9903" executionId="35acc873-b7d4-4b12-bd23-075e347ae5b2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6a1be75c-59d6-70e5-9090-303fa8674269" executionId="c9c60695-a4e9-47bb-9231-74568817a658" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7c11f440-1015-64f3-5798-92af2b6740a4" executionId="f72fc03c-8e94-451d-bd4a-5e116c718ebd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ad7546bc-0492-d1fd-51da-54060eff46fe" executionId="fc25d8e8-c48c-4b44-bef6-5734ce6773ee" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="59a367da-9b23-694f-6ae6-1407ef99adbe" executionId="d64eef7b-f2b5-48db-88bc-ff98812b21a2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a60c6545-7e4c-4b54-26f4-24405cd2b993" executionId="c7611f7e-8b94-4c61-8990-340d7a105dc4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cccbf248-7539-ed78-f1ca-0133dbb1e01a" executionId="aef8dd42-0a8c-4ea6-9e56-3fcbe40057a3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ba78b60b-2d5d-c40b-8602-d301831b7bda" executionId="5d935165-7dba-43b6-9842-16b92857f875" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2c3bdcbf-0441-4af3-f5a0-2a3365a52f5b" executionId="99ac6363-38fa-42aa-ac7a-d465bf8ff7c8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5acff545-801c-cd4c-c537-0e63c5f8ace9" executionId="98b2f5fb-1f22-4526-81f5-412da2a3dd51" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="da30d778-9e6c-f510-02f4-740208eb52ee" executionId="295303fc-ae97-46be-a1ba-a37348385326" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c5c0fa60-5c25-3791-00d6-b95bf3c1e5e0" executionId="ef8b317f-1784-47b6-afea-527be85e6710" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ecfa96ba-c955-7d2a-9f0e-c4730ce83bea" executionId="afc4e7ea-cf1a-4139-8e3e-92bf04e684f9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4af72404-7b0b-2588-2233-47b79bd3ccbb" executionId="a035e235-1352-406b-87f7-9cfd560e433d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="89c8f3cb-9af2-e3a8-a149-1331b2af4730" executionId="9fda3ff6-26a8-43bc-bfb4-95580d3d2c2b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="26" executed="26" passed="26" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.16)&#xD;
+[xUnit.net 00:00:00.09]   Discovering: CinemaTicket.IntegrationTests&#xD;
+[xUnit.net 00:00:00.16]   Discovered:  CinemaTicket.IntegrationTests&#xD;
+[xUnit.net 00:00:00.18]   Starting:    CinemaTicket.IntegrationTests&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[1]&#xD;
+      Hosting starting&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[1]&#xD;
+      Hosting starting&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Production&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api&#xD;
+dbug: Microsoft.AspNetCore.HostFiltering.HostFilteringMiddleware[7]&#xD;
+      Middleware configuration started with options: {AllowedHosts = *, AllowEmptyHosts = True, IncludeFailureMessage = True}&#xD;
+dbug: Microsoft.AspNetCore.HostFiltering.HostFilteringMiddleware[7]&#xD;
+      Middleware configuration started with options: {AllowedHosts = *, AllowEmptyHosts = True, IncludeFailureMessage = True}&#xD;
+dbug: Microsoft.AspNetCore.HostFiltering.HostFilteringMiddleware[0]&#xD;
+      Wildcard detected, all requests with hosts will be allowed.&#xD;
+dbug: Microsoft.AspNetCore.HostFiltering.HostFilteringMiddleware[0]&#xD;
+      Wildcard detected, all requests with hosts will be allowed.&#xD;
+dbug: Microsoft.AspNetCore.Hosting.Diagnostics[13]&#xD;
+      Loaded hosting startup assembly CinemaTicket.Api&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Production&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[2]&#xD;
+      Hosting started&#xD;
+dbug: Microsoft.AspNetCore.Hosting.Diagnostics[13]&#xD;
+      Loaded hosting startup assembly CinemaTicket.Api&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Production&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[2]&#xD;
+      Hosting started&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/00000000-0000-0000-0000-000000000000/inventory - - -&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/failure - - -&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/scheduling/screenings - application/json;+charset=utf-8 196&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/inventory'&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/failure'&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/api/v1/scheduling/screenings'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: POST /api/v1/scheduling/screenings'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/failure'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/scheduling/screenings'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/failure'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 500.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/failure'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/failure - 500 - application/problem+json 86.2555ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/business - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/business'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/business'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/business'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 422.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/business'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/business - 422 - application/problem+json 3.2214ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/forbidden - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/forbidden'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/forbidden'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/forbidden'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 403.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/forbidden'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/forbidden - 403 - application/problem+json 0.2792ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/conflict - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/conflict'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/conflict'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/conflict'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 409.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/conflict'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/conflict - 409 - application/problem+json 0.2602ms&#xD;
+dbug: Microsoft.EntityFrameworkCore.Infrastructure[10401]&#xD;
+      An 'IServiceProvider' was created for internal use by Entity Framework.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/not-found - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/not-found'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/not-found'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/not-found'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 404.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/not-found'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/not-found - 404 - application/problem+json 0.3424ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/started - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/started'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/started'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/started'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/started'&#xD;
+warn: Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware[2]&#xD;
+      The response has already started, the error handler will not be executed.&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation InitializeInventoryCommand was rejected with Booking.ScreeningId.Required&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/inventory'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/00000000-0000-0000-0000-000000000000/inventory - 400 - application/problem+json 134.9342ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/7be0f60a-9cf5-4749-b62e-d140c665f613/reservations - application/json;+charset=utf-8 52&#xD;
+dbug: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Starting application operation CreateScreeningCommand&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/7be0f60a-9cf5-4749-b62e-d140c665f613/reservations - 400 - application/problem+json 5.4186ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2bfa8b7d-113b-4383-88ae-dc5476107e78/reservations - application/json;+charset=utf-8 52&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+fail: Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware[1]&#xD;
+      An unhandled exception has occurred while executing the request.&#xD;
+      System.InvalidOperationException: Started response failure&#xD;
+         at CinemaTicket.IntegrationTests.ErrorHandlingTestEndpoints.&lt;&gt;c.&lt;&lt;MapErrorHandlingTestEndpoints&gt;b__0_11&gt;d.MoveNext() in S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\ErrorHandlingTestEndpoints.cs:line 45&#xD;
+      --- End of stack trace from previous location ---&#xD;
+         at Microsoft.AspNetCore.Routing.EndpointMiddleware.&lt;Invoke&gt;g__AwaitRequestTask|7_0(Endpoint endpoint, Task requestTask, ILogger logger)&#xD;
+         at AbortedRequestMiddleware.InvokeAsync(HttpContext context) in S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api\AbortedRequestMiddleware.cs:line 7&#xD;
+         at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.&lt;Invoke&gt;g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/started - 202 - text/plain 35.4357ms&#xD;
+dbug: CinemaTicket.Application.Cqrs.PerformanceBehavior[0]&#xD;
+      Application operation CreateScreeningCommand took 17.1592 ms&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateScreeningCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateReservationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/validation - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/validation'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/validation'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/validation'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2bfa8b7d-113b-4383-88ae-dc5476107e78/reservations - 400 - application/problem+json 21.2920ms&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/scheduling/screenings'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/validation'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/validation - 400 - application/problem+json 4.0635ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/scheduling/screenings - 400 - application/problem+json 167.2285ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/5837d2ee-42f7-4249-8b31-13d45a8e0423/reservations - application/json;+charset=utf-8 91&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/aborted-fault/io - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/aborted-fault/io'&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateReservationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/5837d2ee-42f7-4249-8b31-13d45a8e0423/reservations - 400 - application/problem+json 7.2327ms&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1005]&#xD;
+      Endpoint 'HTTP: GET /__test/errors/aborted-fault/{kind}' with route pattern '/__test/errors/aborted-fault/{kind}' is valid for the request path '/__test/errors/aborted-fault/io'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/aborted-fault/{kind}'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/aborted-fault/{kind}'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/aborted-fault/{kind}'&#xD;
+fail: GlobalExceptionHandler[0]&#xD;
+      Unhandled request exception. TraceId: 00-0a20c9766528d787659b5949420e90ad-42f5e3f947134102-02; Method: GET; Path: /__test/errors/aborted-fault/io&#xD;
+      System.IO.IOException: Unrelated transport failure&#xD;
+         at CinemaTicket.IntegrationTests.ErrorHandlingTestEndpoints.&lt;&gt;c.&lt;MapErrorHandlingTestEndpoints&gt;b__0_10(HttpContext context, String kind) in S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\ErrorHandlingTestEndpoints.cs:line 35&#xD;
+         at lambda_method66(Closure, Object, HttpContext)&#xD;
+         at Microsoft.AspNetCore.Routing.EndpointMiddleware.Invoke(HttpContext httpContext)&#xD;
+         at AbortedRequestMiddleware.InvokeAsync(HttpContext context) in S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api\AbortedRequestMiddleware.cs:line 7&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2973402a-1bcb-48e8-b908-b2b0bf079d4a/reservations - application/json;+charset=utf-8 52&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/aborted-fault/io - 499 - - 5.6041ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/aborted-fault/foreign-token - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/aborted-fault/foreign-token'&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1005]&#xD;
+      Endpoint 'HTTP: GET /__test/errors/aborted-fault/{kind}' with route pattern '/__test/errors/aborted-fault/{kind}' is valid for the request path '/__test/errors/aborted-fault/foreign-token'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/aborted-fault/{kind}'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/aborted-fault/{kind}'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/aborted-fault/{kind}'&#xD;
+fail: GlobalExceptionHandler[0]&#xD;
+      Unhandled request exception. TraceId: 00-2e7cf197cff990bb80bb7fd98e5e974c-22d25809ced6d898-02; Method: GET; Path: /__test/errors/aborted-fault/foreign-token&#xD;
+      System.OperationCanceledException: Cancellation with unrelated token&#xD;
+         at CinemaTicket.IntegrationTests.ErrorHandlingTestEndpoints.&lt;&gt;c.&lt;MapErrorHandlingTestEndpoints&gt;b__0_10(HttpContext context, String kind) in S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\ErrorHandlingTestEndpoints.cs:line 34&#xD;
+         at lambda_method66(Closure, Object, HttpContext)&#xD;
+         at Microsoft.AspNetCore.Routing.EndpointMiddleware.Invoke(HttpContext httpContext)&#xD;
+         at AbortedRequestMiddleware.InvokeAsync(HttpContext context) in S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api\AbortedRequestMiddleware.cs:line 7&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/aborted-fault/foreign-token - 499 - - 0.5146ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/unexpected-cancellation - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/unexpected-cancellation'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/unexpected-cancellation'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/unexpected-cancellation'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/unexpected-cancellation'&#xD;
+fail: GlobalExceptionHandler[0]&#xD;
+      Unhandled request exception. TraceId: 00-d2232eeb9cffa248c6c1a0b12d8050b9-f9e351bee51e9f92-02; Method: GET; Path: /__test/errors/unexpected-cancellation&#xD;
+      System.OperationCanceledException: Unrelated cancellation&#xD;
+         at CinemaTicket.IntegrationTests.ErrorHandlingTestEndpoints.&lt;&gt;c.&lt;MapErrorHandlingTestEndpoints&gt;b__0_9() in S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\ErrorHandlingTestEndpoints.cs:line 29&#xD;
+         at lambda_method65(Closure, Object, HttpContext)&#xD;
+         at Microsoft.AspNetCore.Routing.EndpointMiddleware.Invoke(HttpContext httpContext)&#xD;
+         at AbortedRequestMiddleware.InvokeAsync(HttpContext context) in S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api\AbortedRequestMiddleware.cs:line 7&#xD;
+         at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.&lt;Invoke&gt;g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateReservationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2973402a-1bcb-48e8-b908-b2b0bf079d4a/reservations - 400 - application/problem+json 6.0799ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/unexpected-cancellation - 500 - application/problem+json 2.7262ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2973402a-1bcb-48e8-b908-b2b0bf079d4a/reservations - application/json;+charset=utf-8 52&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateReservationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2973402a-1bcb-48e8-b908-b2b0bf079d4a/reservations - 400 - application/problem+json 0.5243ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2973402a-1bcb-48e8-b908-b2b0bf079d4a/reservations - application/json;+charset=utf-8 52&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateReservationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2973402a-1bcb-48e8-b908-b2b0bf079d4a/reservations - 400 - application/problem+json 0.3553ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2973402a-1bcb-48e8-b908-b2b0bf079d4a/reservations - application/json;+charset=utf-8 52&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateReservationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/throw - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/throw'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/throw'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/throw'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/2973402a-1bcb-48e8-b908-b2b0bf079d4a/reservations - 400 - application/problem+json 0.3246ms&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/throw'&#xD;
+fail: GlobalExceptionHandler[0]&#xD;
+      Unhandled request exception. TraceId: 00-f0e5bbac298ff0f20d1526f6c364725f-8694558567c5e32f-02; Method: GET; Path: /__test/errors/throw&#xD;
+      System.InvalidOperationException: SENSITIVE test exception details&#xD;
+         at CinemaTicket.IntegrationTests.ErrorHandlingTestEndpoints.&lt;&gt;c.&lt;MapErrorHandlingTestEndpoints&gt;b__0_7() in S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\ErrorHandlingTestEndpoints.cs:line 23&#xD;
+         at lambda_method62(Closure, Object, HttpContext)&#xD;
+         at Microsoft.AspNetCore.Routing.EndpointMiddleware.Invoke(HttpContext httpContext)&#xD;
+         at AbortedRequestMiddleware.InvokeAsync(HttpContext context) in S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api\AbortedRequestMiddleware.cs:line 7&#xD;
+         at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.&lt;Invoke&gt;g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/throw - 500 0 - 1.0176ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/1f0826c1-1fed-441d-9fc3-49abd14505a8/reservations - application/json;+charset=utf-8 1&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/1f0826c1-1fed-441d-9fc3-49abd14505a8/reservations - 400 - application/problem+json 1.8501ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/01628682-2844-4bb2-b18e-eeacbf3bfc8b/reservations - application/json;+charset=utf-8 17422&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 413.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/01628682-2844-4bb2-b18e-eeacbf3bfc8b/reservations - 413 - application/problem+json 0.3321ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/api/v1/catalog/status - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/api/v1/catalog/status'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /api/v1/catalog/status'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /api/v1/catalog/status'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/0b625abd-8809-44e3-8d64-26b535b34f96/reservations - application/json;+charset=utf-8 14&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateReservationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/0b625abd-8809-44e3-8d64-26b535b34f96/reservations - 400 - application/problem+json 0.7924ms&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type '&lt;&gt;f__AnonymousType0`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /api/v1/catalog/status'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/api/v1/catalog/status - 200 - application/json;+charset=utf-8 2.4562ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/v1/booking/screenings/74eb5d44-d51b-4247-a79f-e9dd96b88809/reservations - application/json;+charset=utf-8 832&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation CreateReservationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/v1/booking/screenings/{screeningId:guid}/reservations'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/v1/booking/screenings/74eb5d44-d51b-4247-a79f-e9dd96b88809/reservations - 400 - application/problem+json 0.4193ms&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/health/ready - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/health/ready'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'Health checks'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'Health checks'&#xD;
+dbug: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[100]&#xD;
+      Running health checks&#xD;
+dbug: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[102]&#xD;
+      Running health check catalog-database&#xD;
+dbug: Microsoft.EntityFrameworkCore.Model[10601]&#xD;
+      The index {'CinemaId'} was not created on entity type 'Auditorium' as the properties are already covered by the index {'CinemaId', 'Name'}.&#xD;
+dbug: Microsoft.EntityFrameworkCore.Infrastructure[10403]&#xD;
+      Entity Framework Core 10.0.0 initialized 'CatalogDbContext' using provider 'Npgsql.EntityFrameworkCore.PostgreSQL:10.0.0+7624373747b28d693b45cea8174471d4b312e2a5' with options: MigrationsHistoryTable=catalog.__CatalogMigrationsHistory &#xD;
+dbug: Microsoft.EntityFrameworkCore.Database.Connection[20005]&#xD;
+      Creating DbConnection.&#xD;
+dbug: Microsoft.EntityFrameworkCore.Database.Connection[20006]&#xD;
+      Created DbConnection. (14ms).&#xD;
+dbug: Microsoft.EntityFrameworkCore.Database.Connection[20000]&#xD;
+      Opening connection to database 'unavailable' on server 'tcp://127.0.0.1:1'.&#xD;
+dbug: Microsoft.EntityFrameworkCore.Database.Connection[20004]&#xD;
+      An error occurred using the connection to database 'unavailable' on server 'tcp://127.0.0.1:1'.&#xD;
+fail: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[103]&#xD;
+      Health check catalog-database with status Unhealthy completed after 2472.932ms with message 'Catalog database is unavailable.'&#xD;
+dbug: Microsoft.EntityFrameworkCore.Infrastructure[10407]&#xD;
+      'CatalogDbContext' disposed.&#xD;
+dbug: Microsoft.EntityFrameworkCore.Database.Connection[20007]&#xD;
+      Disposing connection to database 'unavailable' on server 'tcp://127.0.0.1:1'.&#xD;
+dbug: Microsoft.EntityFrameworkCore.Database.Connection[20008]&#xD;
+      Disposed connection to database 'unavailable' on server 'tcp://127.0.0.1:1' (0ms).&#xD;
+dbug: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[101]&#xD;
+      Health check processing with combined status Unhealthy completed after 2487.3719ms&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'Health checks'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/health/ready - 503 - text/plain 2496.3850ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/health/live - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/health/live'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'Health checks'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'Health checks'&#xD;
+dbug: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[100]&#xD;
+      Running health checks&#xD;
+dbug: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[101]&#xD;
+      Health check processing with combined status Healthy completed after 0.1375ms&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'Health checks'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/health/live - 200 - text/plain 0.9752ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/validated-command - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/validated-command'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/validated-command'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/validated-command'&#xD;
+dbug: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Starting application operation ValidationCommand&#xD;
+dbug: CinemaTicket.Application.Cqrs.PerformanceBehavior[0]&#xD;
+      Application operation ValidationCommand took 0.6385 ms&#xD;
+info: CinemaTicket.Application.Cqrs.OperationLoggingBehavior[0]&#xD;
+      Application operation ValidationCommand was rejected with Application.Request.ValidationFailed&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/validated-command'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/validated-command - 400 - application/problem+json 4.7702ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/unauthorized - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/unauthorized'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/unauthorized'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/unauthorized'&#xD;
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]&#xD;
+      Setting HTTP status code 401.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/unauthorized'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/unauthorized - 401 - application/problem+json 0.5374ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/client-cancel - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/client-cancel'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/client-cancel'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/client-cancel'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/client-cancel'&#xD;
+dbug: GlobalExceptionHandler[0]&#xD;
+      Request aborted by client. TraceId: 0HNQPE3JME3SE&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/client-cancel - 499 - - 2.1331ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/openapi/v1.json - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/openapi/v1.json'&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1005]&#xD;
+      Endpoint 'HTTP: GET /openapi/{documentName}.json' with route pattern '/openapi/{documentName}.json' is valid for the request path '/openapi/v1.json'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /openapi/{documentName}.json'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /openapi/{documentName}.json'&#xD;
+info: Microsoft.AspNetCore.Mvc.Infrastructure.DefaultActionDescriptorCollectionProvider[1]&#xD;
+      No action descriptors found. This may indicate an incorrectly configured application or missing application parts. To learn more, visit https://aka.ms/aspnet/mvc/app-parts&#xD;
+dbug: Microsoft.AspNetCore.Mvc.ApiExplorer.ApiDescriptionGroupCollectionProvider[2]&#xD;
+      Executing API description provider 'EndpointMetadataApiDescriptionProvider' from assembly Microsoft.AspNetCore.Mvc.ApiExplorer v10.0.0.0.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /openapi/{documentName}.json'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/openapi/v1.json - 200 - application/json;charset=utf-8 128.9730ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/throw - - -&#xD;
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]&#xD;
+      1 candidate(s) found for the request path '/__test/errors/throw'&#xD;
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]&#xD;
+      Request matched endpoint 'HTTP: GET /__test/errors/throw'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /__test/errors/throw'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /__test/errors/throw'&#xD;
+fail: GlobalExceptionHandler[0]&#xD;
+      Unhandled request exception. TraceId: 00-ac26c5f423c6a98e01f4eb261623235c-447e5db50e3aa6ba-02; Method: GET; Path: /__test/errors/throw&#xD;
+      System.InvalidOperationException: SENSITIVE test exception details&#xD;
+         at CinemaTicket.IntegrationTests.ErrorHandlingTestEndpoints.&lt;&gt;c.&lt;MapErrorHandlingTestEndpoints&gt;b__0_7() in S:\Projects\CinemaTicker\CinemaTicket\tests\CinemaTicket.IntegrationTests\ErrorHandlingTestEndpoints.cs:line 23&#xD;
+         at lambda_method62(Closure, Object, HttpContext)&#xD;
+         at Microsoft.AspNetCore.Routing.EndpointMiddleware.Invoke(HttpContext httpContext)&#xD;
+         at AbortedRequestMiddleware.InvokeAsync(HttpContext context) in S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api\AbortedRequestMiddleware.cs:line 7&#xD;
+         at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.&lt;Invoke&gt;g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/throw - 500 - application/problem+json 1.1108ms&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Production&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: S:\Projects\CinemaTicker\CinemaTicket\src\Hosts\CinemaTicket.Api&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/__test/errors/throw - - -&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/__test/errors/throw - 404 - - 14.5611ms&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[16]&#xD;
+      Request reached the end of the middleware pipeline without being handled by application code. Request path: GET http://localhost/__test/errors/throw, Response status code: 404&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+[xUnit.net 00:00:03.43]   Finished:    CinemaTicket.IntegrationTests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

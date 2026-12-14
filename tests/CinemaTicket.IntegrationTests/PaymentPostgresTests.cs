@@ -154,7 +154,8 @@ public sealed class PaymentPostgresTests(CatalogPostgresFixture fixture)
 
         Guid operationId;
         Guid attemptId;
-        using (var firstWorker = CreateWorkerHost(database.ConnectionString, "timeout-after-effects"))
+        using (var firstWorker = CreateWorkerHost(database.ConnectionString, "timeout-after-effects",
+                   pollInterval: TimeSpan.FromMinutes(1)))
         {
             using var client = firstWorker.CreateClient();
             await WaitUntilAsync(async () => await ReadPaymentFailureCountAsync(database.ConnectionString, payment.Id) >= 1,
@@ -162,6 +163,16 @@ public sealed class PaymentPostgresTests(CatalogPostgresFixture fixture)
             operationId = await ReadOperationIdAsync(database.ConnectionString, payment.Id);
             attemptId = await ReadAttemptIdAsync(database.ConnectionString, payment.Id);
             Assert.Equal(1L, await CountForOperationAsync(database.ConnectionString, operationId));
+
+            // Keep this Unknown payment from being reconciled while the independent payment used
+            // for webhook conflict coverage is prepared and processed below.
+            await using (var delayConnection = new NpgsqlConnection(database.ConnectionString))
+            {
+                await delayConnection.OpenAsync();
+                await using var delay = new NpgsqlCommand("UPDATE payments.jobs SET next_run_at = clock_timestamp() + interval '5 minutes' WHERE payment_id = @payment_id", delayConnection);
+                delay.Parameters.AddWithValue("payment_id", payment.Id);
+                Assert.Equal(1, await delay.ExecuteNonQueryAsync());
+            }
 
             var (otherScreeningId, otherSeats) = await harness.SeedSnapshotAsync(1);
             (await harness.InitializeAsync(otherScreeningId)).EnsureSuccessStatusCode();
@@ -173,10 +184,16 @@ public sealed class PaymentPostgresTests(CatalogPostgresFixture fixture)
             Assert.Equal(HttpStatusCode.Accepted, otherAdmission.StatusCode);
             var otherPayment = await otherAdmission.Content.ReadFromJsonAsync<PaymentDto>(JsonOptions);
             Assert.NotNull(otherPayment);
-            await WaitUntilAsync(async () => await ReadPaymentFailureCountAsync(database.ConnectionString, otherPayment.Id) >= 1,
-                TimeSpan.FromSeconds(20), "The second worker claim did not create a durable operation for webhook conflict coverage.");
-            var otherOperationId = await ReadOperationIdAsync(database.ConnectionString, otherPayment.Id);
-            var otherAttemptId = await ReadAttemptIdAsync(database.ConnectionString, otherPayment.Id);
+            Guid otherOperationId;
+            Guid otherAttemptId;
+            using (var otherWorker = CreateWorkerHost(database.ConnectionString, "capture"))
+            {
+                using var otherClient = otherWorker.CreateClient();
+                await WaitUntilAsync(async () => await ReadPaymentStatusAsync(database.ConnectionString, otherPayment.Id) == (int)PaymentStatus.Captured,
+                    TimeSpan.FromSeconds(20), "The independent worker did not capture the second payment for webhook conflict coverage.");
+                otherOperationId = await ReadOperationIdAsync(database.ConnectionString, otherPayment.Id);
+                otherAttemptId = await ReadAttemptIdAsync(database.ConnectionString, otherPayment.Id);
+            }
 
             await using var webhookScope = firstWorker.Services.CreateAsyncScope();
             var webhook = webhookScope.ServiceProvider.GetRequiredService<IPaymentGatewayWebhookInbox>();
@@ -384,14 +401,14 @@ public sealed class PaymentPostgresTests(CatalogPostgresFixture fixture)
     }
 
     private static WebApplicationFactory<Program> CreateWorkerHost(string connectionString, string gateway0Mode,
-        string gateway1Mode = "capture", string gateway2Mode = "capture") =>
+        string gateway1Mode = "capture", string gateway2Mode = "capture", TimeSpan? pollInterval = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
             builder.UseSetting("ConnectionStrings:Catalog", connectionString);
             builder.UseSetting("ConnectionStrings:Payments", connectionString);
             builder.UseSetting("Payments:Worker:Enabled", "true");
-            builder.UseSetting("Payments:Worker:PollInterval", "00:00:01");
+            builder.UseSetting("Payments:Worker:PollInterval", (pollInterval ?? TimeSpan.FromSeconds(1)).ToString("c"));
             builder.UseSetting("Payments:Worker:LeaseDuration", "00:00:05");
             builder.UseSetting("Payments:Worker:GatewayTimeout", "00:00:01");
             builder.UseSetting("Payments:Gateways:0:Mode", gateway0Mode);

@@ -379,6 +379,9 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
 
     private async Task<ReservationIdempotencyEntity> AcquireIdempotencyClaimAsync(string actorId, string key, byte[] fingerprint, CancellationToken token)
     {
+        var existing = await FindIdempotencyClaimAsync(actorId, key, token);
+        if (existing is not null) return existing;
+
         for (var attempt = 0; attempt < 3; attempt++)
         {
             await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -387,12 +390,15 @@ internal sealed class BookingStore(BookingDbContext db, BookingPersistenceOption
                 VALUES ({actorId}, {BookingIdempotency.Operation}, {key}, {BookingIdempotency.FingerprintVersion}, {fingerprint}, clock_timestamp())
                 ON CONFLICT (actor_id, operation, idempotency_key) DO NOTHING
                 """, token);
-            var claim = await db.ReservationIdempotency.AsNoTracking().SingleOrDefaultAsync(x =>
-                x.ActorId == actorId && x.Operation == BookingIdempotency.Operation && x.IdempotencyKey == key, token);
+            var claim = await FindIdempotencyClaimAsync(actorId, key, token);
             if (claim is not null) return claim;
         }
         throw new InvalidOperationException("Idempotency claim was repeatedly removed while being acquired.");
     }
+
+    private Task<ReservationIdempotencyEntity?> FindIdempotencyClaimAsync(string actorId, string key, CancellationToken token) =>
+        db.ReservationIdempotency.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.ActorId == actorId && x.Operation == BookingIdempotency.Operation && x.IdempotencyKey == key, token);
 
     private static DateTimeOffset ToPostgresPrecision(DateTimeOffset value) =>
         new(value.UtcTicks - value.UtcTicks % TimeSpan.TicksPerMicrosecond, TimeSpan.Zero);

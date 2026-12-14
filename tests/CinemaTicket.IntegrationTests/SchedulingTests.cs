@@ -44,7 +44,8 @@ public sealed class SchedulingDatabaseTests(CatalogPostgresFixture fixture)
         await db.Database.MigrateAsync();
         Assert.Collection(await db.Database.GetAppliedMigrationsAsync(),
             migration => Assert.EndsWith("_InitialScheduling", migration, StringComparison.Ordinal),
-            migration => Assert.EndsWith("_TransactionalOutbox", migration, StringComparison.Ordinal));
+            migration => Assert.EndsWith("_TransactionalOutbox", migration, StringComparison.Ordinal),
+            migration => Assert.EndsWith("_PublishedOutboxRetention", migration, StringComparison.Ordinal));
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         Assert.False(db.Database.HasPendingModelChanges());
     }
@@ -215,6 +216,8 @@ public sealed class SchedulingDatabaseTests(CatalogPostgresFixture fixture)
         Assert.EndsWith("_InitialScheduling", reader.GetString(0));
         Assert.True(await reader.ReadAsync());
         Assert.EndsWith("_TransactionalOutbox", reader.GetString(0));
+        Assert.True(await reader.ReadAsync());
+        Assert.EndsWith("_PublishedOutboxRetention", reader.GetString(0));
         Assert.False(await reader.ReadAsync());
     }
 

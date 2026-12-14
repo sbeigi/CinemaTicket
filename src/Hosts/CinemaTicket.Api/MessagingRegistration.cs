@@ -66,6 +66,17 @@ internal static class MessagingRegistration
         services.AddScoped(_ => new PostgresOutbox(
             (configuration.GetConnectionString("Payments") ?? configuration.GetConnectionString("Catalog"))!,
             PaymentsDbContext.Schema));
+
+        var retention = messaging.GetSection("Retention");
+        if (retention.GetValue("Enabled", false))
+        {
+            var horizonDays = ReadInt(retention, "HorizonDays", 30, 1, 3650);
+            var retentionBatch = ReadInt(retention, "BatchSize", 500, 1, 10_000);
+            var retentionPoll = ReadSeconds(retention, "PollSeconds", 3600, 60, 86_400);
+            services.AddSingleton(new OutboxRetentionOptions(TimeSpan.FromDays(horizonDays), retentionBatch, retentionPoll));
+            services.AddHostedService<OutboxRetentionWorker>();
+        }
+
         services.AddSingleton(new OutboxRoute(ScreeningCreatedV1.LogicalEventType, ScreeningCreatedV1.Version, new Uri($"exchange:{exchange}")));
         var bookingEvents = new Uri($"queue:{reservationQueue}");
         services.AddSingleton(new OutboxRoute(ReservationCreatedV1.LogicalEventType, ReservationCreatedV1.Version, bookingEvents));

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Booking.Contracts;
@@ -14,29 +16,40 @@ public sealed class InvalidFulfillmentSignalException(string code) : Exception(c
 
 public sealed class FulfillmentConsumer(ICommandDispatcher dispatcher) : IConsumer<IntegrationEnvelope>
 {
+    private static readonly Meter Meter = new("CinemaTicket.Messaging.Fulfillment");
+    private static readonly Histogram<double> Duration = Meter.CreateHistogram<double>("consumer.processing.duration", "ms");
+
     public async Task Consume(ConsumeContext<IntegrationEnvelope> context)
     {
-        var envelope = context.Message;
-        if (envelope.ContractVersion != 1 || envelope.MessageId == Guid.Empty ||
-            context.MessageId != envelope.MessageId || context.CorrelationId != envelope.CorrelationId ||
-            context.Headers.Get<string>("CausationId") != envelope.CausationId?.ToString("D") ||
-            envelope.Payload.ValueKind != JsonValueKind.Object)
-            throw Invalid();
-
-        var fact = Parse(envelope);
-        if (fact.Reservation == Guid.Empty || fact.Reservation != envelope.CorrelationId ||
-            fact.Message != envelope.MessageId || fact.OccurredAt != envelope.OccurredAtUtc || fact.Payment == Guid.Empty)
-            throw Invalid();
-
-        var canonical = JsonSerializer.SerializeToUtf8Bytes(new
+        var started = Stopwatch.GetTimestamp();
+        try
         {
-            envelope.EventType, envelope.ContractVersion, envelope.CausationId, fact.Payload
-        }, JsonSerializerOptions.Web);
-        var result = await dispatcher.DispatchAsync(
-            new ObserveFulfillmentSignal(fact.Message, fact.Reservation, fact.Payment, fact.Kind, SHA256.HashData(canonical)),
-            context.CancellationToken);
-        if (result.IsFailure)
-            throw new InvalidFulfillmentSignalException(result.Error!.Code);
+            var envelope = context.Message;
+            if (envelope.ContractVersion != 1 || envelope.MessageId == Guid.Empty ||
+                context.MessageId != envelope.MessageId || context.CorrelationId != envelope.CorrelationId ||
+                context.Headers.Get<string>("CausationId") != envelope.CausationId?.ToString("D") ||
+                envelope.Payload.ValueKind != JsonValueKind.Object)
+                throw Invalid();
+
+            var fact = Parse(envelope);
+            if (fact.Reservation == Guid.Empty || fact.Reservation != envelope.CorrelationId ||
+                fact.Message != envelope.MessageId || fact.OccurredAt != envelope.OccurredAtUtc || fact.Payment == Guid.Empty)
+                throw Invalid();
+
+            var canonical = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                envelope.EventType, envelope.ContractVersion, envelope.CausationId, fact.Payload
+            }, JsonSerializerOptions.Web);
+            var result = await dispatcher.DispatchAsync(
+                new ObserveFulfillmentSignal(fact.Message, fact.Reservation, fact.Payment, fact.Kind, SHA256.HashData(canonical)),
+                context.CancellationToken);
+            if (result.IsFailure)
+                throw new InvalidFulfillmentSignalException(result.Error!.Code);
+        }
+        finally
+        {
+            Duration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        }
     }
 
     private static Fact Parse(IntegrationEnvelope envelope)

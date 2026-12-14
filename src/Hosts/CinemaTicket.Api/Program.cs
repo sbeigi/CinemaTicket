@@ -20,6 +20,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseDefaultServiceProvider(options => { options.ValidateScopes = true; options.ValidateOnBuild = true; });
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddCinemaTicketObservability(builder.Configuration, builder.Environment);
 builder.Services.AddCinemaTicketApplication(typeof(CreateScreeningValidator).Assembly, typeof(CreateReservationValidator).Assembly,
     typeof(InitiatePaymentValidator).Assembly);
 builder.Services.AddCatalogPersistence(builder.Configuration);

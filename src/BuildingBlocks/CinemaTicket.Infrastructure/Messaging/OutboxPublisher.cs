@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,8 +23,13 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
     ILogger<OutboxPublisher> logger) : BackgroundService
 {
     private static readonly Meter Meter = new("CinemaTicket.Messaging.Outbox");
-    private static readonly Counter<long> Confirmations = Meter.CreateCounter<long>("outbox.publish.confirmed");
+    private static readonly Counter<long> Published = Meter.CreateCounter<long>("outbox.publish.published");
     private static readonly Counter<long> Failures = Meter.CreateCounter<long>("outbox.publish.failed");
+    private static readonly ConcurrentDictionary<string, OutboxBacklog> Backlogs = new(StringComparer.Ordinal);
+    private static readonly ObservableGauge<long> BacklogCount = Meter.CreateObservableGauge("outbox.backlog.count",
+        () => Backlogs.Select(x => new Measurement<long>(x.Value.Count, new KeyValuePair<string, object?>("schema", x.Key))));
+    private static readonly ObservableGauge<double> BacklogAge = Meter.CreateObservableGauge("outbox.backlog.oldest_age",
+        () => Backlogs.Select(x => new Measurement<double>(x.Value.OldestAgeSeconds, new KeyValuePair<string, object?>("schema", x.Key))), "s");
     private readonly Guid _owner = Guid.NewGuid();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -36,6 +42,7 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
             {
                 try
                 {
+                    Backlogs[store.Schema] = await store.ReadBacklogAsync(stoppingToken);
                     await ProcessBatchAsync(store, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -88,7 +95,6 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
             {
                 await transport.PublishAsync(claim, timeout.Token);
                 timeout.Token.ThrowIfCancellationRequested();
-                Confirmations.Add(1);
             }
             catch (Exception exception) when (!token.IsCancellationRequested)
             {
@@ -98,7 +104,7 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
                     OperationCanceledException when timeout.IsCancellationRequested => OutboxFailure.Timeout,
                     _ => OutboxFailure.Transport
                 };
-                Failures.Add(1);
+                Failures.Add(1, new KeyValuePair<string, object?>("schema", store.Schema));
                 logger.LogWarning("Outbox publication missed confirmation for {MessageId} in {Schema}, attempt {Attempt}, reason {Failure} ({FailureType})",
                     claim.MessageId, store.Schema, claim.AttemptCount, failure, exception.GetType().Name);
                 await store.RecordFailureAsync(claim, failure, token);
@@ -108,6 +114,8 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, OutboxPublisher
             if (!await store.MarkPublishedAsync(claim, token))
                 logger.LogWarning("Outbox confirmation arrived without a valid lease for {MessageId} in {Schema}",
                     claim.MessageId, store.Schema);
+            else
+                Published.Add(1, new KeyValuePair<string, object?>("schema", store.Schema));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
